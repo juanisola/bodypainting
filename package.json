@@ -1,0 +1,23 @@
+{
+  "name": "emilia-pintura-negra",
+  "version": "6.2.0",
+  "description": "plataformero 2.5d web instalable",
+  "scripts": {
+    "dev": "vite --host",
+    "typecheck": "tsc",
+    "build": "tsc && vite build",
+    "standalone": "tsc && vite build --mode standalone && node scripts/buildStandalone.mjs",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@fontsource/poppins": "6.0.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "private": true,
+  "type": "module"
+}

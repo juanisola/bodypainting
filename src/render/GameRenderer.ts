@@ -1,0 +1,88 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { createGradePass } from './gradePass';
+import type { Reflection } from './Reflection';
+
+const TARGET_FRAME = 1 / 60;
+const QUALITY_WINDOW = 45;
+const MIN_QUALITY = 0.55;
+/** por debajo de esta calidad se apaga el reflejo, que dibuja la escena dos veces. */
+const REFLECTION_QUALITY = 0.8;
+
+/** dibuja la escena con postproceso y ajusta la resolucion segun los fps. */
+export class GameRenderer {
+  readonly webgl: THREE.WebGLRenderer;
+  private readonly composer: EffectComposer;
+  private readonly grade: ShaderPass;
+  private readonly bloom: UnrealBloomPass;
+  private readonly basePixelRatio: number;
+  private quality = 1;
+  private frameSum = 0;
+  private frameCount = 0;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly scene: THREE.Scene,
+    private readonly camera: THREE.PerspectiveCamera,
+    private readonly reflection: Reflection,
+    isTouch: boolean,
+  ) {
+    this.webgl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.webgl.shadowMap.enabled = true;
+    this.webgl.shadowMap.type = THREE.PCFShadowMap;
+    this.webgl.toneMapping = THREE.ACESFilmicToneMapping;
+    this.webgl.toneMappingExposure = 1.2;
+    this.basePixelRatio = Math.min(window.devicePixelRatio, isTouch ? 1.5 : 1.75);
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isTouch ? 2 : 4, stencilBuffer: true });
+    this.composer = new EffectComposer(this.webgl, target);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.55, 0.92);
+    this.grade = createGradePass();
+    this.composer.addPass(new RenderPass(scene, camera));
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+    this.composer.addPass(this.grade);
+    this.resize();
+  }
+
+  resize(): void {
+    this.reflection.resize(window.innerWidth, window.innerHeight);
+    this.composer.setPixelRatio(this.basePixelRatio * this.quality);
+    this.composer.setSize(window.innerWidth, window.innerHeight);
+    this.webgl.setPixelRatio(this.basePixelRatio * this.quality);
+    this.webgl.setSize(window.innerWidth, window.innerHeight, false);
+  }
+
+  /** define los acentos de pantalla por dano y por pintura. */
+  setMood(time: number, hurt: number, paint: number): void {
+    this.grade.uniforms.uTime.value = time;
+    this.grade.uniforms.uHurt.value = hurt;
+    this.grade.uniforms.uPaint.value = paint;
+  }
+
+  render(rawDelta: number): void {
+    this.reflection.render(this.webgl, this.scene, this.camera);
+    this.composer.render(rawDelta);
+    this.adaptQuality(rawDelta);
+  }
+
+  /**
+   * baja la resolucion solo tras una ventana de cuadros lentos:
+   * reaccionar a un cuadro aislado provocaria saltos visibles.
+   */
+  private adaptQuality(rawDelta: number): void {
+    if (rawDelta > 0.25) return;
+    this.frameSum += rawDelta;
+    if (++this.frameCount < QUALITY_WINDOW) return;
+    const average = this.frameSum / this.frameCount;
+    this.frameSum = 0;
+    this.frameCount = 0;
+    if (average < TARGET_FRAME * 1.25 || this.quality <= MIN_QUALITY) return;
+    this.quality = Math.max(MIN_QUALITY, this.quality - 0.12);
+    this.reflection.enabled = this.quality >= REFLECTION_QUALITY;
+    this.resize();
+  }
+}

@@ -1,0 +1,107 @@
+.touch {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stick-zone {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 42%;
+  height: 62%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.stick {
+  position: absolute;
+  left: calc(var(--edge) + 8px);
+  bottom: calc(var(--edge-bottom) + 12px);
+  display: grid;
+  place-items: center;
+  width: 148px;
+  height: 84px;
+  border-radius: 42px;
+  background: rgb(14 8 28 / 52%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+}
+
+.stick-arrows {
+  position: absolute;
+  width: 128px;
+  fill: none;
+  stroke: rgb(255 255 255 / 55%);
+  stroke-width: 3;
+}
+
+.stick-knob {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgb(243 237 255 / 82%);
+}
+
+.touch-actions {
+  position: absolute;
+  right: var(--edge-right);
+  bottom: var(--edge-bottom);
+  width: 196px;
+  height: 178px;
+}
+
+.touch-button {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  width: 82px;
+  height: 82px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(14 8 28 / 58%);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 34%);
+  color: var(--ink);
+  font: 700 13px/1.1 var(--font);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-button svg {
+  width: 26px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.touch-button.is-pressed {
+  background: rgb(150 92 255 / 82%);
+}
+
+.touch-jump {
+  right: 0;
+  bottom: 0;
+}
+
+.touch-shoot {
+  right: 96px;
+  bottom: 14px;
+}
+
+.touch-transform {
+  right: 14px;
+  bottom: 94px;
+  opacity: 0.55;
+}
+
+.touch-transform.is-ready {
+  background: rgb(130 60 240 / 88%);
+  opacity: 1;
+}

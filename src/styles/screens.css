@@ -1,0 +1,77 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge);
+  overflow-y: auto;
+}
+
+.lead {
+  max-width: 34ch;
+  margin-top: 16px;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.button {
+  min-width: 210px;
+  min-height: 52px;
+  margin-top: 24px;
+  padding: 12px 30px;
+  border: 0;
+  background: var(--ink);
+  color: #160a26;
+  font: 700 30px/1 var(--paint-font);
+  cursor: pointer;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+.button:hover {
+  background: #d3b6ff;
+}
+
+.button:active {
+  background: var(--violet);
+}
+
+.button:focus-visible {
+  background: #d3b6ff;
+  outline: 0;
+}
+
+.button-quiet {
+  margin-top: 12px;
+  background: rgb(120 76 200 / 55%);
+  color: var(--ink);
+}
+
+.button-quiet:hover,
+.button-quiet:focus-visible {
+  background: rgb(140 90 230 / 85%);
+}
+
+.screen-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgb(8 4 18 / 68%);
+  text-align: center;
+}
+
+h2 {
+  font: 700 clamp(48px, 9vw, 112px)/0.95 var(--paint-font);
+  text-wrap: balance;
+}
+
+@media (max-height: 460px) {
+  .button {
+    margin-top: 14px;
+  }
+}
+
+/* el cierre deja ver a la protagonista dentro de la cabina. */
+#screen-victory {
+  justify-content: flex-end;
+  padding-bottom: calc(var(--edge-bottom) + 4vh);
+  background: linear-gradient(0deg, rgb(8 4 18 / 92%) 12%, transparent 62%);
+}

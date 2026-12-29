@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Bodypainting: The Game</title>
+    <meta name="description" content="Plataformero 2.5D para navegador. Proyecto de fans no oficial." />
+    <meta name="theme-color" content="#0b0612" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Bodypainting" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Escena del juego"></canvas>
+
+    <section id="hud" class="hud" aria-label="Estado de la partida" hidden>
+      <img class="hud-emblem" src="./icons/logo.webp" alt="" />
+      <div class="hud-panel">
+        <div class="meter meter-health" id="health-bar" role="progressbar" aria-label="Vida" aria-valuemin="0" aria-valuemax="100">
+          <span class="meter-label">Vida</span>
+          <span class="meter-track"><span class="meter-fill" id="health-fill"></span></span>
+        </div>
+        <div class="meter meter-energy" id="energy-bar" role="progressbar" aria-label="Energía de pintura" aria-valuemin="0" aria-valuemax="100">
+          <span class="meter-label">Pintura</span>
+          <span class="meter-track"><span class="meter-fill" id="energy-fill"></span></span>
+        </div>
+        <p class="hud-status" id="status"></p>
+      </div>
+      <div class="boss-bar" id="boss-bar" role="progressbar" aria-label="Vida de la sombra" aria-valuemin="0" aria-valuemax="100" hidden>
+        <span>La sombra</span>
+        <span class="boss-track"><span class="boss-fill" id="boss-fill"></span></span>
+      </div>
+      <button class="hud-pause" id="pause-button" type="button" aria-label="Pausar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+      </button>
+    </section>
+
+    <div id="touch" class="touch" hidden>
+      <div id="stick-zone" class="stick-zone">
+        <div id="stick" class="stick">
+          <svg class="stick-arrows" viewBox="0 0 120 40" aria-hidden="true"><path d="M14 8 4 20l10 12M106 8l10 12-10 12" /></svg>
+          <div id="stick-knob" class="stick-knob"></div>
+        </div>
+      </div>
+      <div class="touch-actions">
+        <button class="touch-button touch-transform" id="touch-transform" data-touch="transform" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.6 4.6 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.4 6-11z" /></svg>
+          <span>Pintura</span>
+        </button>
+        <button class="touch-button touch-shoot" data-touch="shoot" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6M9.5 7a7 7 0 0 1 0 10M13.5 4.5a11 11 0 0 1 0 15" /></svg>
+          <span>Disparar</span>
+        </button>
+        <button class="touch-button touch-jump" data-touch="jump" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 7-8 7 8M12 6v13" /></svg>
+          <span>Saltar</span>
+        </button>
+      </div>
+    </div>
+
+    <main>
+      <section id="screen-title" class="screen menu" hidden>
+        <h1 class="visually-hidden">Bodypainting: The Game</h1>
+        <div class="menu-list" data-panel="main" role="group" aria-label="Menú principal">
+          <button class="menu-item" type="button" data-action="start" data-focus data-hint="Azoteas bajo la tormenta" id="menu-play"><span>Jugar</span></button>
+          <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><span>Jefa final</span></button>
+          <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><span>Tu look</span></button>
+          <button class="menu-item" type="button" data-open="controls" data-hint="Teclado y pantalla táctil"><span>Controles</span></button>
+          <button class="menu-item" type="button" data-open="options" data-hint="Sonido, cámara y pantalla"><span>Ajustes</span></button>
+        </div>
+
+        <div class="menu-list" data-panel="look" role="group" aria-label="Tu look" hidden>
+          <button class="menu-item" type="button" data-form="stage" aria-pressed="true" data-hint="Ondas y rayo desde los parlantes"><span>Escenario</span></button>
+          <button class="menu-item" type="button" data-form="paint" aria-pressed="false" data-hint="Diez segundos sin recibir daño"><span>Pintura negra</span></button>
+          <button class="menu-item" type="button" id="menu-view" aria-pressed="false" data-hint="Arrastra sobre ella para girarla"><span>De cerca</span></button>
+          <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
+        </div>
+
+        <div class="menu-list" data-panel="controls" role="group" aria-label="Controles" hidden>
+          <dl class="menu-sheet">
+            <div><dt>A D / flechas</dt><dd>Moverse</dd></div>
+            <div><dt>Espacio</dt><dd>Saltar</dd></div>
+            <div><dt>J / X</dt><dd>Disparar</dd></div>
+            <div><dt>Mantener J / X</dt><dd>Cargar el rayo</dd></div>
+            <div><dt>K / C</dt><dd>Pintura negra</dd></div>
+            <div><dt>Esc</dt><dd>Pausa</dd></div>
+          </dl>
+          <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
+        </div>
+
+        <div class="menu-list" data-panel="options" role="group" aria-label="Ajustes" hidden>
+          <div class="menu-sheet">
+            <label>Sonido<input id="option-sound" type="checkbox" checked /></label>
+            <label>Sacudidas de cámara<input id="option-shake" type="checkbox" checked /></label>
+            <label>Pantalla completa<input id="option-full" type="checkbox" /></label>
+          </div>
+          <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
+        </div>
+
+        <footer class="menu-foot">
+          <p class="menu-hint" id="menu-hint" aria-live="polite"></p>
+          <p class="menu-keys"><kbd>Flechas</kbd> Elegir <kbd>Enter</kbd> Confirmar <kbd>Esc</kbd> Volver</p>
+          <p class="legal">Proyecto de fans no oficial.</p>
+        </footer>
+      </section>
+
+      <section id="screen-pause" class="screen screen-center" hidden>
+        <h2>Pausa</h2>
+        <button class="button" data-action="resume" type="button">Continuar</button>
+        <button class="button button-quiet" data-action="start" type="button">Reiniciar nivel</button>
+        <button class="button button-quiet" data-action="menu" type="button">Volver al menú</button>
+      </section>
+
+      <section id="screen-victory" class="screen screen-center" hidden>
+        <h2>Nivel completado</h2>
+        <p class="lead" id="victory-text"></p>
+        <button class="button" data-action="start" type="button">Jugar de nuevo</button>
+        <button class="button button-quiet" data-action="menu" type="button">Volver al menú</button>
+      </section>
+
+      <section id="screen-game-over" class="screen screen-center" hidden>
+        <h2 id="defeat-title"></h2>
+        <p class="lead" id="defeat-text"></p>
+        <button class="button" data-action="retry" type="button">Reintentar</button>
+        <button class="button button-quiet" data-action="menu" type="button">Volver al menú</button>
+      </section>
+    </main>
+
+    <div id="loading" class="loading" role="status">Preparando el escenario</div>
+    <noscript>El juego necesita JavaScript.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

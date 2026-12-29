@@ -1,0 +1,141 @@
+import * as THREE from 'three';
+import { clamp, lerp } from '../../core/math';
+import type { BoneMap } from '../skeletonSpec';
+import { findBone } from '../skeletonSpec';
+import { drift } from './curves';
+import { FINGERS, GRIPS, PHALANX_DAMPING, PHALANX_FREQUENCY, PHALANX_LIMITS, PHALANX_SHARE, THUMB_SHARE, type GripName } from './gripShapes';
+import type { Side } from './PoseWriter';
+import { Spring } from './springs';
+
+const SUFFIX = ['L', 'R'] as const;
+/** la muneca extendida tira de los tendones y cierra los dedos; flexionada los abre. */
+const TENODESIS = 0.22;
+/** arrastre del aire y de la inercia cuando la mano gira rapido. */
+const WHIP = 0.035;
+const MAX_WHIP = 0.28;
+const MAX_STEP = 1 / 90;
+
+interface Phalanx {
+  readonly bone: THREE.Object3D;
+  readonly spring: Spring;
+}
+
+interface Finger {
+  readonly phalanges: readonly Phalanx[];
+  /** bisagra comun de las tres falanges, perpendicular al hueso y a la palma. */
+  readonly hinge: THREE.Vector3;
+  /** eje del abanico, solo para el nudillo. */
+  readonly fan: THREE.Vector3;
+  readonly spread: Spring;
+  curl: number;
+  open: number;
+}
+
+interface Hand {
+  readonly wrist: THREE.Object3D;
+  /** bisagra media de la mano, para leer cuanto esta doblada la muneca. */
+  readonly hinge: THREE.Vector3;
+  readonly fingers: readonly Finger[];
+  bend: number;
+  /** cuanto se atrasan los dedos por la velocidad de la muneca. */
+  whip: number;
+}
+
+/** peso de cada gesto sobre una mano; el gesto relajado es la base y siempre esta. */
+export type GripWeights = Record<Exclude<GripName, 'relaxed'>, number>;
+const createGrips = (): GripWeights => ({ run: 0, air: 0, dance: 0, rest: 0, tense: 0, burst: 0, hurt: 0 });
+const ORDER = Object.keys(createGrips()) as (keyof GripWeights)[];
+
+function buildHand(root: THREE.Object3D, bones: BoneMap, side: Side): Hand {
+  const suffix = SUFFIX[side];
+  const chains = FINGERS.map((name) => [1, 2, 3].map((link) => findBone(root, `${name}${link}${suffix}`)));
+  // el esqueleto no guarda ejes propios: se deducen de los nudillos, asi sirven igual para las dos manos.
+  const across = chains[1][0].position.clone().sub(chains[4][0].position).normalize();
+  const palm = across.clone().cross(chains[2][1].position).normalize();
+  if (palm.x * (side === 0 ? -1 : 1) < 0) palm.negate();
+  const buildFinger = (chain: readonly THREE.Object3D[], index: number): Finger => {
+    const isThumb = index === 0;
+    const along = chain[1].position.clone().normalize();
+    // el pulgar no cierra hacia la palma sino cruzandola, hacia la base del anular.
+    const toward = isThumb ? palm.clone().addScaledVector(across, -0.75) : palm.clone();
+    const outward = across.clone().multiplyScalar(index <= 1 ? 1 : -1);
+    const shareFrequency = isThumb ? 0.85 : 1 - index * 0.035;
+    return {
+      hinge: along.clone().cross(toward).normalize(), fan: along.clone().cross(outward).normalize(),
+      spread: new Spring(14, 0.8), curl: 0, open: 0,
+      phalanges: chain.map((bone, link) => ({ bone, spring: new Spring(PHALANX_FREQUENCY[link] * shareFrequency, PHALANX_DAMPING[link]) })),
+    };
+  };
+  const fingers = chains.map(buildFinger);
+  return { wrist: bones[`hand${suffix}`], hinge: fingers[2].hinge, fingers, bend: 0, whip: 0 };
+}
+
+/**
+ * da vida a las falanges: elige el gesto, lo reparte en cascada del nudillo a la punta
+ * y deja que cada hueso llegue a su tiempo.
+ */
+export class FingerMotion {
+  readonly grips: readonly GripWeights[] = [createGrips(), createGrips()];
+  private readonly hands: readonly Hand[];
+  private readonly fanTurn = new THREE.Quaternion();
+
+  constructor(root: THREE.Object3D, bones: BoneMap) {
+    this.hands = [buildHand(root, bones, 0), buildHand(root, bones, 1)];
+  }
+
+  /** se llama con las munecas ya ubicadas; tension acelera los dedos en el ataque. */
+  update(tension: number, delta: number, time: number): void {
+    if (delta <= 0) return;
+    this.hands.forEach((hand, side) => {
+      this.readWrist(hand, delta);
+      this.blend(hand, this.grips[side]);
+      hand.fingers.forEach((finger, index) => this.move(hand, finger, index, time + side * 31, tension, delta));
+    });
+  }
+
+  /** angulo de la muneca sobre su bisagra y retraso que provoca al girar. */
+  private readWrist(hand: Hand, delta: number): void {
+    const { x, y, z, w } = hand.wrist.quaternion;
+    const bend = 2 * Math.atan2(hand.hinge.x * x + hand.hinge.y * y + hand.hinge.z * z, w);
+    const wrapped = Math.atan2(Math.sin(bend), Math.cos(bend));
+    hand.whip = clamp(((wrapped - hand.bend) / delta) * WHIP, -MAX_WHIP, MAX_WHIP);
+    hand.bend = wrapped;
+  }
+
+  private blend({ fingers }: Hand, grips: GripWeights): void {
+    fingers.forEach((finger, index) => {
+      finger.curl = GRIPS.relaxed.curl[index];
+      finger.open = GRIPS.relaxed.spread[index];
+      for (const name of ORDER) {
+        if (grips[name] < 0.004) continue;
+        finger.curl = lerp(finger.curl, GRIPS[name].curl[index], grips[name]);
+        finger.open = lerp(finger.open, GRIPS[name].spread[index], grips[name]);
+      }
+    });
+  }
+
+  private move(hand: Hand, finger: Finger, index: number, time: number, tension: number, delta: number): void {
+    const share = index === 0 ? THUMB_SHARE : PHALANX_SHARE;
+    const quiet = 1 - clamp(tension, 0, 1);
+    // cada dedo se acomoda con su propio tiempo: moverlos juntos es lo que los hace ver de goma.
+    const alive = drift(time * 0.55, index * 2.3) * 0.045 * quiet;
+    const curl = finger.curl + alive - hand.bend * TENODESIS - hand.whip * (0.5 + index * 0.12);
+    const steps = Math.max(1, Math.ceil(delta / MAX_STEP));
+    // un puno cerrado no puede separar los dedos: el abanico se pliega al doblar.
+    const open = finger.open * (1 - clamp(curl, 0, 1) * 0.8);
+    for (let i = 0; i < steps; i++) {
+      finger.spread.update(open, delta / steps);
+      finger.phalanges.forEach(({ spring }, link) => {
+        // la punta sigue a la falange anterior ya demorada, no al gesto: asi nace la ola.
+        const lead = link === 0 ? curl : lerp(curl, finger.phalanges[link - 1].spring.value / share[link - 1], 0.6);
+        const [low, high] = PHALANX_LIMITS[link];
+        spring.update(clamp(lead * share[link], low, high), (delta / steps) * (1 + tension * 0.7));
+      });
+    }
+    finger.phalanges.forEach(({ bone, spring }, link) => {
+      const [low, high] = PHALANX_LIMITS[link];
+      bone.quaternion.setFromAxisAngle(finger.hinge, clamp(spring.value, low, high));
+    });
+    finger.phalanges[0].bone.quaternion.premultiply(this.fanTurn.setFromAxisAngle(finger.fan, finger.spread.value));
+  }
+}

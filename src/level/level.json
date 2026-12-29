@@ -1,0 +1,62 @@
+{
+  "startX": 4.2,
+  "startY": 0,
+  "killY": -9,
+  "elevatorX": 157.2,
+  "elevatorY": 8,
+  "arena": {"left": 134, "right": 153, "trigger": 137.5, "floor": 8, "storm": [138, 142, 146, 150]},
+  "platforms": [
+    {"kind": "interior", "x": -4, "top": 0, "width": 20, "height": 30},
+    {"kind": "roof", "x": 19, "top": -1, "width": 14, "height": 30},
+    {"kind": "block", "x": 24.5, "top": 0.6, "width": 2.6, "height": 1.6},
+    {"kind": "gantry", "x": 35.4, "top": 0.8, "width": 3.8, "height": 0.45},
+    {"kind": "gantry", "x": 41, "top": 2.5, "width": 3.8, "height": 0.45},
+    {"kind": "gantry", "x": 47, "top": 1.1, "width": 4.6, "height": 0.45},
+    {"kind": "roof", "x": 54, "top": 0, "width": 25, "height": 30},
+    {"kind": "gantry", "x": 60.6, "top": 2.6, "width": 6, "height": 0.35},
+    {"kind": "roof", "x": 80.6, "top": 1.9, "width": 4, "height": 32},
+    {"kind": "gantry", "x": 86.2, "top": 3.7, "width": 3.4, "height": 0.45},
+    {"kind": "gantry", "x": 91.4, "top": 5.3, "width": 3.4, "height": 0.45},
+    {"kind": "mover", "x": 96.4, "top": 5.2, "width": 3, "height": 0.4, "motion": {"x": 0, "y": 3, "period": 5}},
+    {"kind": "roof", "x": 101, "top": 8, "width": 18, "height": 38},
+    {"kind": "block", "x": 106, "top": 9.5, "width": 2.4, "height": 1.5},
+    {"kind": "mover", "x": 120, "top": 8, "width": 3, "height": 0.4, "motion": {"x": 4.2, "y": 0, "period": 5.5}},
+    {"kind": "roof", "x": 128.4, "top": 8, "width": 34, "height": 38}
+  ],
+  "lightning": [
+    {"x": 21.8, "groundY": -1, "period": 3, "delay": 0},
+    {"x": 30, "groundY": -1, "period": 3, "delay": 1.5},
+    {"x": 49.4, "groundY": 1.1, "period": 3.2, "delay": 0.6},
+    {"x": 58, "groundY": 0, "period": 3.3, "delay": 0},
+    {"x": 68.6, "groundY": 0, "period": 3.3, "delay": 0.55},
+    {"x": 71.6, "groundY": 0, "period": 3.3, "delay": 1.1},
+    {"x": 82.6, "groundY": 1.9, "period": 3, "delay": 0.8},
+    {"x": 103.6, "groundY": 8, "period": 3, "delay": 0},
+    {"x": 111.4, "groundY": 8, "period": 3, "delay": 1.4}
+  ],
+  "barriers": [
+    {"x": 77, "groundY": 0, "fuseX": 75.6},
+    {"x": 116.4, "groundY": 8, "fuseX": 115}
+  ],
+  "drones": [
+    {"x": 27, "y": 2.4, "range": 1.6},
+    {"x": 43, "y": 4.4, "range": 2},
+    {"x": 64, "y": 1.4, "range": 2.6},
+    {"x": 73.8, "y": 2, "range": 1},
+    {"x": 82.8, "y": 5.2, "range": 1.2},
+    {"x": 88, "y": 5.4, "range": 1.6},
+    {"x": 104, "y": 11.4, "range": 1.8},
+    {"x": 109.5, "y": 9.4, "range": 1.4},
+    {"x": 124, "y": 10.2, "range": 2.4}
+  ],
+  "pickups": [
+    {"kind": "paint", "x": 25.8, "y": 1.6},
+    {"kind": "paint", "x": 43, "y": 3.5},
+    {"kind": "paint", "x": 63.6, "y": 3.6},
+    {"kind": "health", "x": 87.9, "y": 4.7},
+    {"kind": "paint", "x": 93.1, "y": 6.3},
+    {"kind": "paint", "x": 107.2, "y": 10.5},
+    {"kind": "health", "x": 130.4, "y": 9},
+    {"kind": "paint", "x": 131.6, "y": 9}
+  ]
+}

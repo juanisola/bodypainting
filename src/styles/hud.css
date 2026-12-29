@@ -1,0 +1,154 @@
+.hud {
+  position: fixed;
+  top: var(--edge-top);
+  left: var(--edge);
+  right: var(--edge-right);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hud-emblem {
+  width: 44px;
+  height: 52px;
+  object-fit: contain;
+  filter: brightness(1.7);
+}
+
+.hud-panel {
+  width: min(270px, 52vw);
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.meter + .meter {
+  margin-top: 4px;
+}
+
+.meter-label {
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px #000;
+}
+
+.meter-track {
+  height: 12px;
+  overflow: hidden;
+  background: rgb(6 4 16 / 72%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+  transform: skewX(-24deg);
+}
+
+.meter-energy .meter-track {
+  height: 8px;
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--health);
+  transform-origin: left;
+  transition: transform 0.18s ease-out;
+}
+
+.meter-energy .meter-fill {
+  background: var(--violet);
+}
+
+.hud-status {
+  margin: 5px 0 0 66px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px #000;
+}
+
+.is-ready .meter-energy .meter-track {
+  box-shadow: inset 0 0 0 1px var(--violet), 0 0 14px var(--violet);
+}
+
+.is-ready .hud-status {
+  color: var(--ink);
+}
+
+.is-painted .meter-energy .meter-fill {
+  background: var(--magenta);
+}
+
+.is-painted .hud-status {
+  color: var(--magenta);
+}
+
+.is-critical .meter-health .meter-fill {
+  background: #ff5468;
+}
+
+.hud-pause {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 0;
+  background: rgb(11 6 18 / 55%);
+  color: var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hud-pause:hover {
+  background: rgb(60 30 110 / 75%);
+}
+
+.hud-pause svg {
+  width: 22px;
+  fill: currentcolor;
+}
+
+.boss-bar {
+  position: fixed;
+  top: calc(var(--edge-top) + 4px);
+  left: 50%;
+  width: min(520px, 62vw);
+  color: var(--ink);
+  font: 800 13px/1.2 var(--font);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.boss-track {
+  display: block;
+  height: 12px;
+  margin-top: 7px;
+  overflow: hidden;
+  background: rgb(8 4 18 / 78%);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.boss-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #5b1fd0, var(--magenta));
+  transform-origin: left;
+  transition: transform 0.15s;
+}
+
+@media (pointer: coarse) {
+  .boss-bar {
+    width: min(360px, 34vw);
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .boss-bar {
+    top: calc(var(--edge-top) + 96px);
+    width: 76vw;
+  }
+}

@@ -1,0 +1,7 @@
+/* negrita angostada a partir de arimo (tools/fonts/afiche.py): las letras altas y pegadas del videoclip. */
+@font-face {
+  font-family: 'Afiche';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/afiche.woff2') format('woff2');
+}
