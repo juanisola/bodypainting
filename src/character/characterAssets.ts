@@ -13,6 +13,7 @@ import headPaintUrl from '../assets/character/head-paint.webp?url';
 import headStageUrl from '../assets/character/head-stage.webp?url';
 import hairUrl from '../assets/character/hair.webp?url';
 import longHairUrl from '../assets/character/melena.webp?url';
+import longHairFineUrl from '../assets/character/melena-fine.webp?url';
 import longHairReliefUrl from '../assets/character/melena-normal.webp?url';
 import shadowUrl from '../assets/character/shadow.glb?url';
 import irisUrl from '../assets/character/iris.webp?url';
@@ -72,7 +73,7 @@ export async function loadCast(detailed: boolean): Promise<CastAssets> {
     loadColorMap(cardsUrl),
     loadColorMap(irisUrl),
     loadColorMap(hairUrl),
-    loadColorMap(longHairUrl),
+    loadColorMap(detailed ? longHairFineUrl : longHairUrl),
     loadDataMap(longHairReliefUrl),
     detailed ? loadColorMap(headFineUrl) : null,
   ]);

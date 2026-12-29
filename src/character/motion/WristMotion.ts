@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import { damp } from '../../core/math';
+import { boneIndex } from '../skeletonSpec';
+import type { PoseWriter } from './PoseWriter';
+
+const TORSO = [boneIndex('hips'), boneIndex('spine'), boneIndex('chest')];
+const ARMS = (['L', 'R'] as const).map((side) => ({
+  upper: boneIndex(`upperArm${side}`), fore: boneIndex(`foreArm${side}`), hand: boneIndex(`hand${side}`),
+}));
+/** segundos que la mano se atrasa respecto del antebrazo. */
+const LAG = 0.05;
+const MAX_LAG = 0.6;
+
+/** arrastre de la muneca: el antebrazo la lleva y la mano llega despues, como una pluma en el agua. */
+export class WristMotion {
+  private readonly states = ARMS.map(() => ({ last: new THREE.Quaternion(), drag: new THREE.Vector3(), ready: false }));
+  private readonly turn = new THREE.Quaternion();
+  private readonly change = new THREE.Quaternion();
+  private readonly target = new THREE.Vector3();
+
+  write({ turns }: PoseWriter, delta: number): void {
+    if (delta <= 0) return;
+    const { turn, change, target } = this;
+    ARMS.forEach(({ upper, fore, hand }, side) => {
+      const state = this.states[side];
+      turn.identity();
+      for (const index of TORSO) turn.multiply(turns[index]);
+      turn.multiply(turns[upper]).multiply(turns[fore]);
+      if (!state.ready) state.last.copy(turn);
+      state.ready = true;
+      change.copy(state.last).invert().multiply(turn);
+      const { x, y, z, w } = change;
+      // giro de este cuadro en los ejes del antebrazo; el doble del vector alcanza para angulos chicos.
+      target.set(x, y * 0.35, z).multiplyScalar(((w < 0 ? 2 : -2) * LAG) / delta).clampLength(0, MAX_LAG);
+      state.last.copy(turn);
+      state.drag.set(damp(state.drag.x, target.x, 13, delta), damp(state.drag.y, target.y, 13, delta), damp(state.drag.z, target.z, 13, delta));
+      const half = state.drag.length() / 2;
+      const scale = half < 1e-5 ? 0 : Math.sin(half) / (half * 2);
+      turns[hand].premultiply(change.set(state.drag.x * scale, state.drag.y * scale, state.drag.z * scale, Math.cos(half)));
+    });
+  }
+}

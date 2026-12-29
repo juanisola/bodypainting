@@ -64,48 +64,64 @@
 
     <main>
       <section id="screen-title" class="screen menu" hidden>
-        <h1 class="visually-hidden">Bodypainting: The Game</h1>
-        <div class="menu-list" data-panel="main" role="group" aria-label="Menú principal">
-          <button class="menu-item" type="button" data-action="start" data-focus data-hint="Azoteas bajo la tormenta" id="menu-play"><span>Jugar</span></button>
-          <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><span>Jefa final</span></button>
-          <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><span>Tu look</span></button>
-          <button class="menu-item" type="button" data-open="controls" data-hint="Teclado y pantalla táctil"><span>Controles</span></button>
-          <button class="menu-item" type="button" data-open="options" data-hint="Sonido, cámara y pantalla"><span>Ajustes</span></button>
-        </div>
+        <div class="menu-column">
+          <header class="menu-brand">
+            <img class="menu-emblem" src="./icons/logo.webp" alt="" />
+            <h1 class="visually-hidden">Bodypainting: The Game</h1>
+            <div class="menu-title-slot" id="menu-title-slot"></div>
+            <p class="menu-subtitle" aria-hidden="true">The Game</p>
+          </header>
 
-        <div class="menu-list" data-panel="look" role="group" aria-label="Tu look" hidden>
-          <button class="menu-item" type="button" data-form="stage" aria-pressed="true" data-hint="Ondas y rayo desde los parlantes"><span>Escenario</span></button>
-          <button class="menu-item" type="button" data-form="paint" aria-pressed="false" data-hint="Diez segundos sin recibir daño"><span>Pintura negra</span></button>
-          <button class="menu-item" type="button" id="menu-view" aria-pressed="false" data-hint="Arrastra sobre ella para girarla"><span>De cerca</span></button>
-          <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
-        </div>
-
-        <div class="menu-list" data-panel="controls" role="group" aria-label="Controles" hidden>
-          <dl class="menu-sheet">
-            <div><dt>A D / flechas</dt><dd>Moverse</dd></div>
-            <div><dt>Espacio</dt><dd>Saltar</dd></div>
-            <div><dt>J / X</dt><dd>Disparar</dd></div>
-            <div><dt>Mantener J / X</dt><dd>Cargar el rayo</dd></div>
-            <div><dt>K / C</dt><dd>Pintura negra</dd></div>
-            <div><dt>Esc</dt><dd>Pausa</dd></div>
-          </dl>
-          <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
-        </div>
-
-        <div class="menu-list" data-panel="options" role="group" aria-label="Ajustes" hidden>
-          <div class="menu-sheet">
-            <label>Sonido<input id="option-sound" type="checkbox" checked /></label>
-            <label>Sacudidas de cámara<input id="option-shake" type="checkbox" checked /></label>
-            <label>Pantalla completa<input id="option-full" type="checkbox" /></label>
+          <div class="menu-list" data-panel="main" role="group" aria-label="Menú principal">
+            <button class="menu-item" type="button" data-action="start" data-focus data-hint="Azoteas bajo la tormenta" id="menu-play"><span>Jugar</span></button>
+            <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><span>Jefa final</span></button>
+            <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><span>Tu look</span></button>
+            <button class="menu-item" type="button" data-open="controls" data-hint="Teclado y pantalla táctil"><span>Controles</span></button>
+            <button class="menu-item" type="button" data-open="options" data-hint="Sonido, cámara y pantalla"><span>Ajustes</span></button>
           </div>
-          <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
+
+          <div class="menu-list" data-panel="look" role="group" aria-label="Tu look" hidden>
+            <button class="menu-item" type="button" data-form="stage" aria-pressed="true" data-hint="Ondas y rayo desde los parlantes"><span>Escenario</span></button>
+            <button class="menu-item" type="button" data-form="paint" aria-pressed="false" data-hint="Diez segundos sin recibir daño"><span>Pintura negra</span></button>
+            <button class="menu-item" type="button" id="menu-view" aria-pressed="false" data-hint="Arrastra sobre ella para girarla"><span>De cerca</span></button>
+            <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
+          </div>
+
+          <div class="menu-list" data-panel="controls" role="group" aria-label="Controles" hidden>
+            <dl class="menu-sheet">
+              <div><dt>A D / flechas</dt><dd>Moverse</dd></div>
+              <div><dt>Espacio</dt><dd>Saltar</dd></div>
+              <div><dt>J / X</dt><dd>Disparar</dd></div>
+              <div><dt>Mantener J / X</dt><dd>Cargar el rayo</dd></div>
+              <div><dt>K / C</dt><dd>Pintura negra</dd></div>
+              <div><dt>Esc</dt><dd>Pausa</dd></div>
+            </dl>
+            <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
+          </div>
+
+          <div class="menu-list" data-panel="options" role="group" aria-label="Ajustes" hidden>
+            <div class="menu-sheet">
+              <label>Sonido<input id="option-sound" type="checkbox" checked /></label>
+              <label>Sacudidas de cámara<input id="option-shake" type="checkbox" checked /></label>
+              <label>Pantalla completa<input id="option-full" type="checkbox" /></label>
+            </div>
+            <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
+          </div>
+
+          <footer class="menu-close">
+            <svg class="menu-rule" viewBox="0 0 400 24" aria-hidden="true">
+              <path d="M0 8h176M224 8h176M176 8q12 0 24 13 12-13 24-13M187 3q13 0 13 8 0-8 13-8" />
+            </svg>
+            <p class="menu-hint" id="menu-hint" aria-live="polite"></p>
+          </footer>
         </div>
 
-        <footer class="menu-foot">
-          <p class="menu-hint" id="menu-hint" aria-live="polite"></p>
-          <p class="menu-keys"><kbd>Flechas</kbd> Elegir <kbd>Enter</kbd> Confirmar <kbd>Esc</kbd> Volver</p>
-          <p class="legal">Proyecto de fans no oficial.</p>
-        </footer>
+        <aside class="menu-card" aria-label="Tu marca">
+          <span>Mejor tiempo</span>
+          <strong id="menu-record"></strong>
+        </aside>
+        <p class="menu-keys"><kbd>Flechas</kbd> Elegir <kbd>Enter</kbd> Confirmar <kbd>Esc</kbd> Volver</p>
+        <p class="legal">Proyecto de fans no oficial.</p>
       </section>
 
       <section id="screen-pause" class="screen screen-center" hidden>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BEAT_SECONDS, LOOP_START } from '../character/motion/danceSteps';
 import { CAMERA } from '../config/gameConfig';
 import { PALETTE } from '../config/palette';
 import { CameraRig } from '../render/CameraRig';
@@ -29,8 +30,10 @@ import { World } from './World';
 
 type GameState = 'title' | 'playing' | 'paused' | 'riding' | 'victory' | 'gameOver';
 
-/** entrada, frase completa del baile y pose final antes de mostrar el resultado. */
-const RIDE_TIME = 12.4;
+/** la pose final se sostiene un momento antes de mostrar el resultado. */
+const DANCE_TIME = LOOP_START * BEAT_SECONDS + 1.1;
+/** tope por si algo impide llegar al centro de la cabina. */
+const RIDE_LIMIT = 18;
 
 /** coordina estados, actualizacion y dibujo; las reglas viven en el mundo. */
 export class Game {
@@ -90,8 +93,9 @@ export class Game {
     this.openMenu();
   }
 
-  /** arranca el bucle principal. */
-  run(): void {
+  /** arranca el bucle principal cuando la placa de video ya tiene todo preparado. */
+  async run(): Promise<void> {
+    await this.renderer.warmUp();
     new GameLoop((delta, rawDelta) => {
       this.update(delta);
       this.renderer.render(rawDelta);
@@ -125,7 +129,7 @@ export class Game {
 
   private resize(): void {
     this.cameraRig.resize(window.innerWidth, window.innerHeight);
-    this.menuStage.resize(window.innerWidth, window.innerHeight);
+    this.menuStage.layout();
     this.renderer.resize();
     this.effects.setViewport(this.renderer.webgl.domElement.height, CAMERA.fov);
   }
@@ -203,7 +207,8 @@ export class Game {
     this.rideTimer += delta;
     // quien ya vio el baile puede saltearlo con el boton de salto.
     const skipped = this.rideTimer > 2 && this.input.consumePress('jump');
-    if (this.rideTimer < RIDE_TIME && !skipped) return;
+    const isOver = this.world.player.danceTime >= DANCE_TIME || this.rideTimer > RIDE_LIMIT;
+    if (!isOver && !skipped) return;
     this.isRecord = this.isFullRun && saveRecord(this.playTime);
     this.events.emit('victory');
     this.setState('victory');

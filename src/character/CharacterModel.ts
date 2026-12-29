@@ -12,7 +12,11 @@ const MODEL_SCALE = 0.95;
 const SPEAKER_OFFSET = { x: 0.072, y: 0.021, z: 0.155 } as const;
 const SPEAKER_IDLE = new THREE.Color(0x9a3dff);
 const SPEAKER_PAINTED = new THREE.Color(0xff2fa8);
+/** corrimiento del dibujo del iris por unidad de seno del angulo. */
+const IRIS_TRAVEL = 0.42;
 const STAGE_PIECES = ['stage', 'plume', 'hairlong'] as const;
+/** piezas demasiado chicas para que su sombra se note. */
+const SHADOWLESS: ReadonlySet<string> = new Set(['lash', 'glow', 'eyes']);
 
 /** la sombra es el mismo cuerpo sin color: solo silueta, contorno violeta y ojos encendidos. */
 export type CharacterLook = 'emilia' | 'shadow';
@@ -48,7 +52,7 @@ export class CharacterModel {
   update(state: MotionState, painted: boolean, delta: number, time: number, flash = Number(state.hurt)): void {
     this.paint = damp(this.paint, painted ? 1 : 0, painted ? 4.2 : 6, delta);
     if (Math.abs(this.paint - Number(painted)) < 0.004) this.paint = Number(painted);
-    const { uPaint, uTime, uHit, uSway } = this.uniforms;
+    const { uPaint, uTime, uHit, uSway, uGaze } = this.uniforms;
     uPaint.value = this.paint;
     uTime.value = time;
     uHit.value = damp(uHit.value, flash, 14, delta);
@@ -57,6 +61,9 @@ export class CharacterModel {
       .multiplyScalar(1.1 + Math.sin(time * 5) * 0.15 + state.recoil * 1.6 + state.charge * (1.4 + Math.sin(time * 30) * 0.5));
     this.showPieces();
     this.animator.update(state, delta, time, 0);
+    // el iris es un dibujo sobre el globo: mirar a un lado es correr el dibujo.
+    const { x, y } = this.animator.gaze;
+    uGaze.value.set(-Math.sin(x), Math.sin(y)).multiplyScalar(IRIS_TRAVEL);
     this.mounts.forEach((mount, index) => mount.getWorldPosition(this.speakers[index]));
   }
 
@@ -83,7 +90,7 @@ export class CharacterModel {
     return {
       skinHead: createPieceMaterial(uniforms, { skin: head, features: ['SKIN'], rim: 0.16 }),
       skinBody: createPieceMaterial(uniforms, { skin: body, features: ['SKIN'], rim: 0.55 }),
-      eyes: createPieceMaterial(uniforms, { map: iris, rim: 0, envMapIntensity: 0.8 }),
+      eyes: createPieceMaterial(uniforms, { map: iris, features: ['EYES'], rim: 0, envMapIntensity: 0.8 }),
       wear: createPieceMaterial(uniforms, { side: THREE.DoubleSide, features: ['BEADS'] }),
       stage: createPieceMaterial(uniforms, { side: THREE.DoubleSide, features: ['STAGE_ONLY', 'BEADS'] }),
       plume: createPieceMaterial(uniforms, { ...cutout(cards, 0.3), features: ['STAGE_ONLY', 'FLUTTER'], color: 0x8a7a90, rim: 0.06, envMapIntensity: 0.35 }),
@@ -118,7 +125,7 @@ export class CharacterModel {
         geometry.deleteAttribute('color').deleteAttribute('_finish');
       }
       object.material = materials[object.name];
-      object.castShadow = object.name !== 'lash' && object.name !== 'glow';
+      object.castShadow = !SHADOWLESS.has(object.name);
       object.receiveShadow = true;
       // las poses superan la caja original y el recorte ocultaria partes visibles.
       object.frustumCulled = false;

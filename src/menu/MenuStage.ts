@@ -3,14 +3,13 @@ import type { CharacterAssets } from '../character/characterAssets';
 import { createMotion } from '../character/motionState';
 import { CAMERA, MENU_FRAME } from '../config/gameConfig';
 import { clamp, damp } from '../core/math';
+import { requireElement } from '../ui/dom';
 import { MenuTitle } from './MenuTitle';
 import { MenuVeil } from './MenuVeil';
 
 const FRONT_YAW = -0.1;
 /** distancia del titulo detras del personaje: lo tapa un poco sin atravesarlo. */
 const TITLE_DEPTH = 0.62;
-/** pixeles de alto de un telefono acostado. */
-const SHORT_SCREEN = 520;
 const TURN_PER_PIXEL = 0.009;
 const TRANSFORM_POSE_TIME = 1.1;
 
@@ -21,8 +20,8 @@ export class MenuStage {
   readonly veil: MenuVeil;
   isPainted = false;
   private readonly motion = createMotion();
-  private aspect = 1;
-  private titleScale = 1;
+  private readonly slot = requireElement('menu-title-slot');
+  private readonly column = this.slot.closest<HTMLElement>('.menu-column')!;
   private originX = 0;
   private originY = 0;
   private yaw = FRONT_YAW;
@@ -33,6 +32,11 @@ export class MenuStage {
   constructor(assets: CharacterAssets, surface: HTMLElement) {
     this.model = new CharacterModel(assets);
     this.veil = new MenuVeil(this.model.group);
+    this.motion.presenting = true;
+    // la columna recien tiene medidas cuando la pantalla del menu se muestra.
+    const watcher = new ResizeObserver(() => this.layout());
+    watcher.observe(this.column);
+    watcher.observe(this.slot);
     surface.addEventListener('pointerdown', (event) => { this.dragX = event.clientX; });
     window.addEventListener('pointerup', () => { this.dragX = null; });
     window.addEventListener('pointercancel', () => { this.dragX = null; });
@@ -55,22 +59,18 @@ export class MenuStage {
     this.layout();
   }
 
-  /** en pantallas bajas el titulo cede lugar a la lista. */
-  resize(width: number, height: number): void {
-    this.aspect = width / height;
-    this.titleScale = height < SHORT_SCREEN ? 0.8 : 1;
-    this.layout();
-  }
-
-  /** calcula cuanta pared se ve a esa profundidad y apoya el titulo contra el margen. */
-  private layout(): void {
-    const isTall = this.aspect < 1;
+  /** el titulo vive en la escena pero su lugar lo reserva la hoja de estilos: se pasa de pixeles a metros. */
+  layout(): void {
+    const { innerWidth, innerHeight } = window;
+    const slot = this.slot.getBoundingClientRect();
+    if (slot.width === 0) return;
+    const isTall = innerWidth < innerHeight;
     const { distance, height, shift } = isTall ? MENU_FRAME.tall : MENU_FRAME.wide;
-    const viewHeight = 2 * (distance + TITLE_DEPTH) * Math.tan((CAMERA.fov * Math.PI) / 360);
-    const viewWidth = viewHeight * this.aspect;
-    const width = isTall ? viewWidth * 0.92 : Math.min(viewWidth * 0.635, viewHeight * 1.14);
-    const left = this.originX + shift - viewWidth * (isTall ? 0.46 : 0.455);
-    this.title.place(left, this.originY + height + viewHeight * (isTall ? 0.42 : 0.455), -TITLE_DEPTH, width * this.titleScale, isTall);
+    const metersPerPixel = (2 * (distance + TITLE_DEPTH) * Math.tan((CAMERA.fov * Math.PI) / 360)) / innerHeight;
+    const left = this.originX + shift + (slot.left - innerWidth / 2) * metersPerPixel;
+    const top = this.originY + height + (innerHeight / 2 - slot.top) * metersPerPixel;
+    this.title.place(left, top, -TITLE_DEPTH, slot.width * metersPerPixel);
+    this.veil.setPanel(isTall ? null : this.column.getBoundingClientRect(), innerWidth, innerHeight);
   }
 
   setPainted(painted: boolean): void {

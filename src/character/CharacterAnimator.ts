@@ -5,11 +5,13 @@ import { airPose, hurtPose, transformPose } from './motion/actionPoses';
 import { AttackMotion } from './motion/AttackMotion';
 import { BodyInertia } from './motion/BodyInertia';
 import { DanceMotion } from './motion/DanceMotion';
+import { FaceMotion } from './motion/FaceMotion';
 import { FingerMotion } from './motion/FingerMotion';
 import { FootPlanter } from './motion/FootPlanter';
 import { PoseWriter } from './motion/PoseWriter';
 import { Skeleton } from './motion/Skeleton';
 import { TurnSpring } from './motion/springs';
+import { WristMotion } from './motion/WristMotion';
 import { StanceMotion } from './motion/StanceMotion';
 import type { MotionState } from './motionState';
 import { SpringChains } from './SpringChains';
@@ -54,6 +56,8 @@ export class CharacterAnimator {
   private readonly attack = new AttackMotion();
   private readonly dance = new DanceMotion();
   private readonly fingers: FingerMotion;
+  private readonly wrists = new WristMotion();
+  private readonly face: FaceMotion;
   private readonly inertia = new BodyInertia();
   private readonly follow = BONE_NAMES.map(() => new TurnSpring());
   private readonly layers = {
@@ -83,7 +87,13 @@ export class CharacterAnimator {
     this.standHeight = this.skeleton.restHip.y;
     this.shoulders = [this.bones.upperArmL, this.bones.upperArmR].map((bone) => ({ bone, rest: bone.position.clone() }));
     this.fingers = new FingerMotion(root, this.bones);
+    this.face = new FaceMotion(root, this.bones.head);
     this.chains = new SpringChains(root, this.bones);
+  }
+
+  /** hacia donde miran los ojos, para el material del iris. */
+  get gaze(): THREE.Vector2 {
+    return this.face.gaze;
   }
 
   /** gust es el viento lateral que mueve pelo y falda. */
@@ -100,9 +110,11 @@ export class CharacterAnimator {
     this.placeFeet();
     skeleton.placeHands(pose);
     this.followThrough(ARMS, state, delta);
+    this.wrists.write(pose, delta);
     this.apply();
     this.writeFingers(state, delta, time);
     this.chains.update(delta, time, gust);
+    this.face.update(state, delta);
   }
 
   /** paso y carrera comparten fase, que avanza con la distancia: los pies no patinan al acelerar. */
@@ -235,6 +247,7 @@ export class CharacterAnimator {
       grips.burst = attack.fingers.burst;
       grips.hurt = layers.hurt.weight;
     });
+    fingers.beat = this.dance.beat * Math.PI;
     fingers.update(Math.max(running * 0.5, attack.weight, layers.hurt.weight), delta, time);
   }
 

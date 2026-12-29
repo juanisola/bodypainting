@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { clamp, lerp } from '../../core/math';
+import { clamp, damp, lerp, randomRange } from '../../core/math';
 import type { BoneMap } from '../skeletonSpec';
 import { findBone } from '../skeletonSpec';
-import { drift } from './curves';
-import { FINGERS, GRIPS, PHALANX_DAMPING, PHALANX_FREQUENCY, PHALANX_LIMITS, PHALANX_SHARE, THUMB_SHARE, type GripName } from './gripShapes';
+import { drift, pulse } from './curves';
+import { CLOSE_RATE, CUP, FINGERS, GRIPS, OPEN_RATE, PHALANX_DAMPING, PHALANX_FREQUENCY, PHALANX_LIMITS, PHALANX_SHARE, THUMB_SHARE, type GripName } from './gripShapes';
 import type { Side } from './PoseWriter';
 import { Spring } from './springs';
 
@@ -14,6 +14,9 @@ const TENODESIS = 0.22;
 const WHIP = 0.035;
 const MAX_WHIP = 0.28;
 const MAX_STEP = 1 / 90;
+/** demora entre un dedo y el siguiente en la ola del baile y en el tamborileo. */
+const WAVE_STEP = 0.62;
+const RIPPLE_STEP = 0.085;
 
 interface Phalanx {
   readonly bone: THREE.Object3D;
@@ -27,6 +30,8 @@ interface Finger {
   /** eje del abanico, solo para el nudillo. */
   readonly fan: THREE.Vector3;
   readonly spread: Spring;
+  /** base del dedo: al cerrar la mano avanza hacia la palma, que se ahueca. */
+  readonly knuckle: THREE.Vector3;
   curl: number;
   open: number;
 }
@@ -36,6 +41,9 @@ interface Hand {
   /** bisagra media de la mano, para leer cuanto esta doblada la muneca. */
   readonly hinge: THREE.Vector3;
   readonly fingers: readonly Finger[];
+  readonly palm: THREE.Vector3;
+  /** tiempo desde el ultimo tamborileo de dedos. */
+  ripple: number;
   bend: number;
   /** cuanto se atrasan los dedos por la velocidad de la muneca. */
   whip: number;
@@ -62,12 +70,12 @@ function buildHand(root: THREE.Object3D, bones: BoneMap, side: Side): Hand {
     const shareFrequency = isThumb ? 0.85 : 1 - index * 0.035;
     return {
       hinge: along.clone().cross(toward).normalize(), fan: along.clone().cross(outward).normalize(),
-      spread: new Spring(14, 0.8), curl: 0, open: 0,
+      knuckle: chain[0].position.clone(), spread: new Spring(14, 0.8), curl: 0, open: 0,
       phalanges: chain.map((bone, link) => ({ bone, spring: new Spring(PHALANX_FREQUENCY[link] * shareFrequency, PHALANX_DAMPING[link]) })),
     };
   };
   const fingers = chains.map(buildFinger);
-  return { wrist: bones[`hand${suffix}`], hinge: fingers[2].hinge, fingers, bend: 0, whip: 0 };
+  return { wrist: bones[`hand${suffix}`], hinge: fingers[2].hinge, fingers, palm, ripple: -randomRange(2, 5), bend: 0, whip: 0 };
 }
 
 /**
@@ -77,6 +85,8 @@ function buildHand(root: THREE.Object3D, bones: BoneMap, side: Side): Hand {
 export class FingerMotion {
   readonly grips: readonly GripWeights[] = [createGrips(), createGrips()];
   private readonly hands: readonly Hand[];
+  /** fase de la musica, en radianes, para la ola de dedos del baile. */
+  beat = 0;
   private readonly fanTurn = new THREE.Quaternion();
 
   constructor(root: THREE.Object3D, bones: BoneMap) {
@@ -88,7 +98,9 @@ export class FingerMotion {
     if (delta <= 0) return;
     this.hands.forEach((hand, side) => {
       this.readWrist(hand, delta);
-      this.blend(hand, this.grips[side]);
+      this.blend(hand, this.grips[side], delta);
+      hand.ripple += delta;
+      if (hand.ripple > 1) hand.ripple = -randomRange(3, 8);
       hand.fingers.forEach((finger, index) => this.move(hand, finger, index, time + side * 31, tension, delta));
     });
   }
@@ -102,15 +114,18 @@ export class FingerMotion {
     hand.bend = wrapped;
   }
 
-  private blend({ fingers }: Hand, grips: GripWeights): void {
+  private blend({ fingers }: Hand, grips: GripWeights, delta: number): void {
     fingers.forEach((finger, index) => {
-      finger.curl = GRIPS.relaxed.curl[index];
+      let curl: number = GRIPS.relaxed.curl[index];
       finger.open = GRIPS.relaxed.spread[index];
       for (const name of ORDER) {
         if (grips[name] < 0.004) continue;
-        finger.curl = lerp(finger.curl, GRIPS[name].curl[index], grips[name]);
+        curl = lerp(curl, GRIPS[name].curl[index], grips[name]);
         finger.open = lerp(finger.open, GRIPS[name].spread[index], grips[name]);
       }
+      curl += Math.sin(this.beat - index * WAVE_STEP) * 0.2 * grips.dance * (1 - grips.rest);
+      // al cerrar empieza el menique y al abrir el indice: la mano se enrolla y se despliega como un abanico.
+      finger.curl = damp(finger.curl, curl, curl > finger.curl ? CLOSE_RATE[index] : OPEN_RATE[index], delta);
     });
   }
 
@@ -119,7 +134,8 @@ export class FingerMotion {
     const quiet = 1 - clamp(tension, 0, 1);
     // cada dedo se acomoda con su propio tiempo: moverlos juntos es lo que los hace ver de goma.
     const alive = drift(time * 0.55, index * 2.3) * 0.045 * quiet;
-    const curl = finger.curl + alive - hand.bend * TENODESIS - hand.whip * (0.5 + index * 0.12);
+    const tap = pulse(hand.ripple, index * RIPPLE_STEP, index * RIPPLE_STEP + 0.12, index * RIPPLE_STEP + 0.34) * 0.2 * quiet;
+    const curl = finger.curl + alive + tap - hand.bend * TENODESIS - hand.whip * (0.5 + index * 0.12);
     const steps = Math.max(1, Math.ceil(delta / MAX_STEP));
     // un puno cerrado no puede separar los dedos: el abanico se pliega al doblar.
     const open = finger.open * (1 - clamp(curl, 0, 1) * 0.8);
@@ -136,6 +152,8 @@ export class FingerMotion {
       const [low, high] = PHALANX_LIMITS[link];
       bone.quaternion.setFromAxisAngle(finger.hinge, clamp(spring.value, low, high));
     });
-    finger.phalanges[0].bone.quaternion.premultiply(this.fanTurn.setFromAxisAngle(finger.fan, finger.spread.value));
+    const [{ bone: base, spring: root }] = finger.phalanges;
+    base.position.copy(finger.knuckle).addScaledVector(hand.palm, CUP[index] * clamp(root.value, 0, 1));
+    base.quaternion.premultiply(this.fanTurn.setFromAxisAngle(finger.fan, finger.spread.value));
   }
 }

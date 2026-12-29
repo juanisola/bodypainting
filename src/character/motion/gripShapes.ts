@@ -22,7 +22,7 @@ export const GRIPS = {
   /** en el aire la mano busca equilibrio. */
   air: { curl: [0.02, 0.1, 0.18, 0.26, 0.28], spread: [0.18, 0.15, 0.01, 0.09, 0.2] },
   /** linea de baile: indice largo y el resto escalonado. */
-  dance: { curl: [0.16, 0.02, 0.2, 0.3, 0.16], spread: [0.02, 0.07, 0, 0.02, 0.14] },
+  dance: { curl: [0.14, 0.06, 0.22, 0.3, 0.2], spread: [0.1, 0.08, 0, 0.03, 0.15] },
   /** apoyada sobre el cuerpo: los dedos se adaptan a la curva y no la atraviesan. */
   rest: { curl: [0.02, 0.1, 0.15, 0.21, 0.28], spread: [0.22, 0.07, 0, 0.04, 0.1] },
   /** tendones tensos: nudillos abiertos y puntas en garra. */
@@ -33,6 +33,12 @@ export const GRIPS = {
 } as const satisfies Record<string, GripShape>;
 
 export type GripName = keyof typeof GRIPS;
+
+/** metros que avanza cada nudillo hacia la palma con el dedo cerrado: el metacarpo del menique es el mas movil. */
+export const CUP = [0.003, 0, 0.001, 0.004, 0.0075] as const;
+/** rapidez con que cada dedo toma el gesto, segun cierre o abra. */
+export const CLOSE_RATE = [11, 12, 14, 17, 21] as const;
+export const OPEN_RATE = [17, 21, 17, 14, 11] as const;
 
 /** cuanto acompana cada falange al nudillo: la del medio dobla mas y la punta la sigue a medias. */
 export const PHALANX_SHARE = [1, 1.18, 0.72] as const;

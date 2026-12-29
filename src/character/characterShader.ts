@@ -12,6 +12,7 @@ varying vec3 vStrand;
 #endif
 uniform float uTime;
 uniform float uSway;
+uniform vec2 uGaze;
 `;
 
 /** las plumas y los flecos ondulan mas cuanto mas lejos estan de su raiz. */
@@ -19,6 +20,9 @@ export const VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
 vBind = position;
 vPieceUv = uv;
+#ifdef EYES
+  vMapUv += uGaze;
+#endif
 #ifdef HAIR
   // la fibra viaja en los canales de acabado, que en el pelo son constantes.
   vStrand = normalMatrix * mat3(skinMatrix) * (finish.xyz * 2.0 - 1.0);

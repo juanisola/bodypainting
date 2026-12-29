@@ -127,6 +127,6 @@ export const CAMERA = {
 
 /** encuadre de la portada: apaisado con el personaje a un costado y vertical con el personaje al centro. */
 export const MENU_FRAME = {
-  wide: { distance: 4.1, height: 0.93, shift: -0.95 },
+  wide: { distance: 4.1, height: 0.93, shift: -0.72 },
   tall: { distance: 7.2, height: 0.45, shift: 0 },
 } as const;

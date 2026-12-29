@@ -16,7 +16,7 @@ const PREVIOUS_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'KeyW']);
 /** lista del menu principal y sus paneles; se maneja igual con teclado, mouse y dedo. */
 export class MainMenu {
   private readonly root = requireElement('screen-title');
-  private readonly play = requireElement('menu-play');
+  private readonly record = requireElement('menu-record');
   private readonly hint = requireElement('menu-hint');
   private readonly view = requireElement<HTMLButtonElement>('menu-view');
   private readonly sound = requireElement<HTMLInputElement>('option-sound');
@@ -35,7 +35,7 @@ export class MainMenu {
   /** vuelve al estado inicial cada vez que se entra al menu. */
   refresh(): void {
     const best = readRecord();
-    this.play.dataset.hint = `Azoteas bajo la tormenta. ${best === null ? 'Sin marca todavía' : `Mejor tiempo ${formatTime(best)}`}`;
+    this.record.textContent = best === null ? 'Sin marca todavía' : formatTime(best);
     this.openPanel('main');
   }
 
@@ -127,6 +127,7 @@ export class MainMenu {
   private setCloseUp(close: boolean): void {
     this.view.setAttribute('aria-pressed', String(close));
     this.view.firstElementChild!.textContent = close ? 'De lejos' : 'De cerca';
+    this.root.classList.toggle('is-close', close);
     this.actions.setCloseUp(close);
   }
 }

@@ -20,11 +20,13 @@ export interface MotionState {
   beaming: boolean;
   hurt: boolean;
   transforming: boolean;
+  /** posa para quien mira, como en la portada: busca la camara con los ojos. */
+  presenting: boolean;
   /** baile del ascensor: negativo mientras no empieza, despues cuenta segundos. */
   danceTime: number;
 }
 
 export const createMotion = (): MotionState => ({
   grounded: true, speed: 0, thrust: 0, velocityY: 0, driftX: 0, driftZ: 0, spin: 0,
-  windup: 0, recoil: 0, charge: 0, beaming: false, hurt: false, transforming: false, danceTime: -1,
+  windup: 0, recoil: 0, charge: 0, beaming: false, hurt: false, transforming: false, presenting: false, danceTime: -1,
 });

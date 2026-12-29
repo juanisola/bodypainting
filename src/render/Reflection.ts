@@ -26,6 +26,7 @@ function createBlackTexture(): THREE.DataTexture {
 export class Reflection {
   readonly uniforms: MirrorUniforms;
   enabled = true;
+  private isSkipped = false;
   private readonly black = createBlackTexture();
   private readonly camera = new THREE.PerspectiveCamera();
   private readonly target = new THREE.WebGLRenderTarget(1, 1, {
@@ -63,6 +64,9 @@ export class Reflection {
 
   render(webgl: THREE.WebGLRenderer, scene: THREE.Scene, viewer: THREE.PerspectiveCamera): void {
     if (this.uniforms.uMirrorPower.value < 0.02) return;
+    // cuadro por medio: la matriz guardada mantiene firme la imagen y las ondas del agua tapan el atraso.
+    this.isSkipped = !this.isSkipped;
+    if (this.isSkipped) return;
     this.placeCamera(viewer);
     const { shadowMap } = webgl;
     // la textura no puede leerse mientras se escribe, por eso se cambia por una negra.

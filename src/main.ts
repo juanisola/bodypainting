@@ -19,7 +19,7 @@ async function boot(): Promise<void> {
   try {
     const game = new Game(requireElement<HTMLCanvasElement>('game'), await loadGameAssets());
     if (import.meta.env.DEV) Object.assign(window, { game });
-    game.run();
+    await game.run();
     loading.hidden = true;
   } catch (error) {
     console.error(error);

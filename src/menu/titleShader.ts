@@ -40,13 +40,14 @@ float runner(float x, float seed, float reach) {
 
 void main() {
   float glyph = letters(vUv);
-  float ink = smoothstep(0.35, 0.65, glyph);
+  // el borde se abre a un pixel de pantalla: con el titulo chico un corte fijo dejaba dientes.
+  float soft = clamp(fwidth(glyph) * 0.6, 0.12, 0.5);
+  float ink = smoothstep(0.5 - soft, 0.5 + soft, glyph);
 
-  // hasta donde bajo la pintura en este punto, medido desde el borde de arriba de cada renglon.
-  vec4 marks = texture2D(uLetters, vUv);
-  float row = marks.g;
-  float edge = uPaint * (1.0 - 0.6 * step(0.5, marks.b)) * (0.62 + 0.55 * noise(vUv.x * 7.0 + 3.0)) + runner(vUv.x, 7.0, 0.34) * (1.0 - 0.5 * step(0.5, marks.b)) * smoothstep(0.02, 0.3, uPaint);
-  float covered = smoothstep(-0.012, 0.012, edge - (1.0 - row)) * ink;
+  // hasta donde bajo la pintura en este punto, medido desde el borde de arriba.
+  float row = texture2D(uLetters, vUv).g;
+  float edge = uPaint * (0.62 + 0.55 * noise(vUv.x * 7.0 + 3.0)) + runner(vUv.x, 7.0, 0.34) * smoothstep(0.02, 0.3, uPaint);
+  float covered = smoothstep(-0.02, 0.02, edge - (1.0 - row)) * ink;
 
   // lo que cae por debajo de la letra: se busca hacia arriba el borde del que cuelga.
   float reach = runner(vUv.x, 21.0, 0.2) * smoothstep(0.05, 0.6, uPaint);
@@ -76,8 +77,8 @@ void main() {
   float rim = pow(1.0 - normal.z, 1.6);
 
   // el violeta es plano, como en el afiche: solo la pintura que cae tiene volumen.
-  vec3 flatInk = vec3(0.13, 0.013, 0.46);
-  vec3 paint = vec3(0.012, 0.004, 0.022) + vec3(0.42, 0.16, 0.95) * sheen * 0.42 + vec3(0.95, 0.12, 0.55) * rim * 0.32 + vec3(1.0, 0.94, 1.0) * gloss * 1.5;
+  vec3 flatInk = vec3(0.17, 0.016, 0.56);
+  vec3 paint = vec3(0.020, 0.008, 0.045) + vec3(0.42, 0.16, 0.95) * sheen * 0.6 + vec3(0.62, 0.14, 0.95) * rim * 0.75 + vec3(1.0, 0.94, 1.0) * gloss * 1.5;
 
   vec3 color = mix(flatInk, paint, max(covered, drip));
   gl_FragColor = vec4(color, shape * uOpacity);
