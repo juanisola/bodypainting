@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BEAT_SECONDS, LOOP_START } from '../character/motion/danceSteps';
+import { BEAT_SECONDS, DANCE_BEATS } from '../character/motion/danceSteps';
 import { CAMERA } from '../config/gameConfig';
 import { PALETTE } from '../config/palette';
 import { CameraRig } from '../render/CameraRig';
@@ -32,9 +32,9 @@ import { World } from './World';
 type GameState = 'title' | 'playing' | 'paused' | 'riding' | 'victory' | 'gameOver';
 
 /** la pose final se sostiene un momento antes de mostrar el resultado. */
-const DANCE_TIME = LOOP_START * BEAT_SECONDS + 1.1;
+const DANCE_TIME = DANCE_BEATS * BEAT_SECONDS + 1.9;
 /** tope por si algo impide llegar al centro de la cabina. */
-const RIDE_LIMIT = 18;
+const RIDE_LIMIT = 24;
 
 /** coordina estados, actualizacion y dibujo; las reglas viven en el mundo. */
 export class Game {

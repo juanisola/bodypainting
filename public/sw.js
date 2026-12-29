@@ -1,5 +1,5 @@
 /* la version forma parte del nombre para descartar caches viejas al publicar. */
-const CACHE_NAME = 'emilia-v64';
+const CACHE_NAME = 'emilia-v651';
 
 /** guarda la portada y los archivos con hash que ella menciona. */
 async function precacheShell() {
@@ -18,7 +18,8 @@ async function precacheReferences(cache, sources) {
   for (const path of sources) {
     const response = await cache.match(path, { ignoreVary: true });
     const text = await response.text();
-    const names = [...text.matchAll(/[\w-]+\.(?:woff2|webp|glb)/g)].map((match) => new URL(match[0], response.url).href);
+    // la firma de compilacion distingue un archivo de una propiedad del codigo como "dato.bin".
+    const names = [...text.matchAll(/[\w-]+-[\w-]{8}\.(?:woff2|webp|glb|bin)/g)].map((match) => new URL(match[0], response.url).href);
     await cache.addAll([...new Set(names)]);
   }
 }

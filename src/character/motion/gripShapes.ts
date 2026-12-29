@@ -23,6 +23,8 @@ export const GRIPS = {
   air: { curl: [0.02, 0.1, 0.18, 0.26, 0.28], spread: [0.18, 0.15, 0.01, 0.09, 0.2] },
   /** linea de baile: indice largo y el resto escalonado. */
   dance: { curl: [0.14, 0.06, 0.22, 0.3, 0.2], spread: [0.1, 0.08, 0, 0.03, 0.15] },
+  /** puno cerrado, para los acentos que ella marca asi en el video. */
+  fist: { curl: [0.62, 1.22, 1.3, 1.36, 1.4], spread: [-0.08, 0, 0, 0, 0] },
   /** apoyada sobre el cuerpo: los dedos se adaptan a la curva y no la atraviesan. */
   rest: { curl: [0.02, 0.1, 0.15, 0.21, 0.28], spread: [0.22, 0.07, 0, 0.04, 0.1] },
   /** tendones tensos: nudillos abiertos y puntas en garra. */

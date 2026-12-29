@@ -18,7 +18,8 @@ export class WristMotion {
   private readonly change = new THREE.Quaternion();
   private readonly target = new THREE.Vector3();
 
-  write({ turns }: PoseWriter, delta: number): void {
+  /** amount baja cuando la mano ya viene resuelta por una captura. */
+  write({ turns }: PoseWriter, delta: number, amount: number): void {
     if (delta <= 0) return;
     const { turn, change, target } = this;
     for (let side = 0; side < ARMS.length; side++) {
@@ -36,8 +37,8 @@ export class WristMotion {
       state.last.copy(turn);
       state.drag.set(damp(state.drag.x, target.x, 13, delta), damp(state.drag.y, target.y, 13, delta), damp(state.drag.z, target.z, 13, delta));
       const half = state.drag.length() / 2;
-      const scale = half < 1e-5 ? 0 : Math.sin(half) / (half * 2);
-      turns[hand].premultiply(change.set(state.drag.x * scale, state.drag.y * scale, state.drag.z * scale, Math.cos(half)));
+      const scale = half < 1e-5 ? 0 : (Math.sin(half * amount) / (half * 2));
+      turns[hand].premultiply(change.set(state.drag.x * scale, state.drag.y * scale, state.drag.z * scale, Math.cos(half * amount)));
     }
   }
 }

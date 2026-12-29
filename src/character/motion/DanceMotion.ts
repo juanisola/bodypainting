@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { lerp } from '../../core/math';
+import { lerp, smoothstep } from '../../core/math';
 import { minimumJerk } from './curves';
-import { BEAT_SECONDS, DANCE_KEYS, LOOP_START, type DanceKey, type HandKey } from './danceSteps';
+import type { MotionClip } from '../MotionClip';
+import { BEAT_SECONDS, DANCE_BEATS, DANCE_KEYS, FISTS, type DanceKey, type HandKey } from './danceSteps';
 import type { PoseWriter, Side } from './PoseWriter';
 
 /** cuanto tarda el movimiento en subir desde la pelvis, en pulsos. */
@@ -10,6 +11,9 @@ type DanceBone = keyof typeof TRAIL;
 const BONES = Object.keys(TRAIL) as DanceBone[];
 /** parte del recorrido en que la mano ya llego: el resto lo sostiene y se lee el acento. */
 const ARRIVAL = 0.74;
+/** pulsos que tarda la ultima pose de la captura en ceder al balanceo. */
+const FADE_BEATS = 1.5;
+const LOOP_BEATS = DANCE_KEYS[DANCE_KEYS.length - 1].beat;
 const NO_WRIST = [0, 0, 0] as const;
 
 /** canal numerico de tres valores con todos los momentos ya completos. */
@@ -44,10 +48,12 @@ function sample({ beats, values }: Channel, beat: number, out: THREE.Vector3): T
   return out.set(axis(0), axis(1), axis(2));
 }
 
-/** coreografia del ascensor: una frase con principio y cierre sobre un ritmo que nunca se corta. */
+/** baile del ascensor: movimiento capturado de un video de emilia y, al terminar, un balanceo sin fin. */
 export class DanceMotion {
   /** pulso actual, para que dedos y rostro sigan la misma musica. */
   beat = 0;
+  /** uno mientras manda la captura, que trae sus propios pies. */
+  captured = 0;
   private readonly hip = buildChannel((key) => key.hip);
   private readonly turns = BONES.map((bone) => buildChannel((key) => key.turns?.[bone]));
   private readonly feet = [0, 1].map((side) => buildChannel((key) => key.feet?.[side]));
@@ -56,10 +62,34 @@ export class DanceMotion {
     DANCE_KEYS.filter((key) => key.right).map((key) => ({ beat: key.beat, hand: key.right! })),
   ];
   private readonly scratch = new THREE.Vector3();
+  private readonly turnScratch = new THREE.Quaternion();
+
+  constructor(private readonly clip: MotionClip) {}
+
+  /** uno mientras esa mano marca el paso con el puno; la suavidad la ponen los dedos. */
+  fist(side: Side): number {
+    return Number(FISTS[side].some(([from, to]) => this.beat >= from && this.beat < to));
+  }
 
   write(pose: PoseWriter, seconds: number): void {
-    const beat = this.wrap(seconds / BEAT_SECONDS);
-    this.beat = beat;
+    this.beat = seconds / BEAT_SECONDS;
+    this.captured = 1 - smoothstep(DANCE_BEATS, DANCE_BEATS + FADE_BEATS, this.beat);
+    if (this.captured < 1) this.sway(pose, Math.max(0, this.beat - DANCE_BEATS) % LOOP_BEATS);
+    if (this.captured > 0) this.writeClip(pose, seconds);
+  }
+
+  private writeClip(pose: PoseWriter, seconds: number): void {
+    const phase = Math.min(0.9999, seconds / this.clip.duration);
+    const weight = pose.weight;
+    pose.weight *= this.captured;
+    this.clip.blendInto(pose.turns, phase, pose.weight, this.turnScratch);
+    this.clip.place(phase, this.scratch);
+    pose.shiftHip(this.scratch.x, 0, this.scratch.z);
+    pose.releaseHands();
+    pose.weight = weight;
+  }
+
+  private sway(pose: PoseWriter, beat: number): void {
     // el golpe cae rapido y sube lento: una flexion pareja se ve como un resorte y no como baile.
     const hit = (1 - (beat % 1)) ** 2 * Math.min(1, (beat % 1) * 9);
     const hip = sample(this.hip, beat, this.scratch);
@@ -87,11 +117,6 @@ export class DanceMotion {
       const turn = beat * Math.PI + side * Math.PI;
       pose.shoulder(side, 0, 0.013 * Math.sin(turn), 0.015 * Math.cos(turn));
     }
-  }
-
-  private wrap(beat: number): number {
-    const end = DANCE_KEYS[DANCE_KEYS.length - 1].beat;
-    return beat < end ? beat : LOOP_START + ((beat - LOOP_START) % (end - LOOP_START));
   }
 
   private writeHand(pose: PoseWriter, side: Side, beat: number): void {

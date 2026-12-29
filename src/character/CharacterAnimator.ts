@@ -54,14 +54,14 @@ export class CharacterAnimator {
   private readonly planter = new FootPlanter();
   private readonly stance = new StanceMotion();
   private readonly attack = new AttackMotion();
-  private readonly dance = new DanceMotion();
+  private readonly dance: DanceMotion;
   private readonly fingers: FingerMotion;
   private readonly wrists = new WristMotion();
   private readonly face: FaceMotion;
   private readonly inertia = new BodyInertia();
   private readonly follow = BONE_NAMES.map(() => new TurnSpring());
   private readonly layers = {
-    air: { weight: 0, enter: 14, leave: 9 }, dance: { weight: 0, enter: 3.4, leave: 8 },
+    air: { weight: 0, enter: 14, leave: 9 }, dance: { weight: 0, enter: 6, leave: 8 },
     transform: { weight: 0, enter: 8, leave: 4 }, hurt: { weight: 0, enter: 22, leave: 7 },
   } satisfies Record<string, Layer>;
   private readonly shoulders: readonly { bone: THREE.Object3D; rest: THREE.Vector3 }[];
@@ -82,6 +82,7 @@ export class CharacterAnimator {
       return new MotionClip(found);
     };
     this.clips = { idle: clip('idle'), walk: clip('walk'), run: clip('run') };
+    this.dance = new DanceMotion(clip('dance'));
     this.bones = collectBones(root);
     this.skeleton = new Skeleton(this.bones);
     this.standHeight = this.skeleton.restHip.y;
@@ -94,6 +95,11 @@ export class CharacterAnimator {
   /** hacia donde miran los ojos, para el material del iris. */
   get gaze(): THREE.Vector2 {
     return this.face.gaze;
+  }
+
+  /** peso de la captura del baile, que trae sus pies y no admite que otro los clave. */
+  private get captured(): number {
+    return this.layers.dance.weight * this.dance.captured;
   }
 
   /** gust es el viento lateral que mueve pelo y falda. */
@@ -110,7 +116,7 @@ export class CharacterAnimator {
     this.placeFeet();
     skeleton.placeHands(pose);
     this.followThrough(ARMS, state, delta);
-    this.wrists.write(pose, delta);
+    this.wrists.write(pose, delta, 1 - this.captured);
     this.apply();
     this.writeFingers(state, delta, time);
     this.chains.update(delta, time, gust);
@@ -160,7 +166,8 @@ export class CharacterAnimator {
       const [frequency, damping] = FOLLOW[name]!;
       const spring = this.follow[index];
       spring.update(this.pose.turns[index], frequency * tension, damping, delta);
-      this.pose.turns[index].copy(spring.value);
+      // la captura ya trae su propio peso: demorarla la sacaria de ritmo.
+      this.pose.turns[index].slerp(spring.value, 1 - this.captured);
     }
   }
 
@@ -168,7 +175,7 @@ export class CharacterAnimator {
   private placeBody(state: MotionState, gaitHeight: number, delta: number): void {
     const { pose, skeleton, planter } = this;
     const { hips, restHip } = skeleton;
-    const standing = state.grounded && state.speed < SPEED_STANDING && !state.hurt;
+    const standing = state.grounded && state.speed < SPEED_STANDING && !state.hurt && this.captured < 0.5;
     const before = this.planted;
     this.planted = damp(before, Number(standing), standing ? 11 : 17, delta);
     hips.position.copy(restHip).add(pose.hip);
@@ -242,6 +249,7 @@ export class CharacterAnimator {
       grips.run = running;
       grips.air = layers.air.weight * 0.9;
       grips.dance = layers.dance.weight;
+      grips.fist = this.captured * this.dance.fist(side as 0 | 1);
       grips.rest = pose.contact(side as 0 | 1);
       grips.tense = attack.fingers.tense;
       grips.burst = attack.fingers.burst;

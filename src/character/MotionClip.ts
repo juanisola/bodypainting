@@ -19,6 +19,16 @@ export class MotionClip {
     this.heights = values('hips.position');
   }
 
+  /** recorrido de la cadera en esa fase. */
+  place(phase: number, out: THREE.Vector3): THREE.Vector3 {
+    const cursor = phase * (this.heights.length / 3 - 1);
+    const from = Math.floor(cursor) * 3;
+    const mix = cursor % 1;
+    const { heights } = this;
+    const axis = (k: number): number => THREE.MathUtils.lerp(heights[from + k], heights[from + 3 + k], mix);
+    return out.set(axis(0), axis(1), axis(2));
+  }
+
   /** mezcla la fase pedida sobre la pose recibida y devuelve la altura de cadera. */
   blendInto(pose: readonly THREE.Quaternion[], phase: number, weight: number, scratch: THREE.Quaternion): number {
     const last = this.heights.length / 3 - 1;

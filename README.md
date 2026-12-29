@@ -75,7 +75,8 @@ Las medidas del nivel están en `src/level/level.json` y el balance en `src/conf
 - `BodyInertia.ts`: inclinación al arrancar, frenada y caída.
 - `FootPlanter.ts`: los pies quedan donde pisaron y dan un paso cuando hace falta.
 - `AttackMotion.ts`: preparación, impacto y retroceso.
-- `danceSteps.ts`: coreografía del ascensor, en pulsos de la música.
+- `danceSteps.ts`: balanceo de cierre del ascensor, en pulsos de la música.
+- `danceClip.ts`: lee el baile capturado (`assets/character/dance.bin`).
 
 ## Regenerar el escenario
 
@@ -103,7 +104,7 @@ Los carteles de neón se editan en `src/render/NeonSigns.ts` y los haces de luz 
 - Cuerpo y cabeza: malla de [Google GNM](https://github.com/google/GNM), licencia Apache 2.0, modificada. Copia en `licenses/`.
 - Rostro: forma y color base tomados de un busto generado con Hi3D (hi3d.ai) desde la cuenta del autor, con licencia privada, y adaptados a esa malla.
 - Carrera, paso y reposo: captura de movimiento de Carnegie Mellon (tomas 35_22, 08_01 y 40_11). The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
-- Coreografía final: secuencia propia inspirada en el dance break de Emilia en A Coruña (Mp3 Tour).
+- Baile final: movimiento reconstruido a partir de un video público de Emilia bailando (tiktok.com/@emiliamernes/video/7704443753750088978). El video no se incluye; `dance.bin` guarda solo los giros del esqueleto.
 - Tipografías, con licencia SIL OFL 1.1: Afiche para el título y los botones, una versión angostada de Arimo negrita hecha con `tools/fonts/afiche.py` (licencia en `src/assets/fonts/OFL.txt`), y Poppins para los textos (`@fontsource/poppins`).
 - Hebras del pelo: [Hair Alphas For Days](https://opengameart.org/content/hair-alphas-for-days), de OwlishMedia, CC0.
 - Brillo del pelo y del iris: ideas de [Humanoit](https://github.com/azakhary/humanoit), sin incluir su código ni su modelo base.

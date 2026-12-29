@@ -51,7 +51,7 @@ interface Hand {
 
 /** peso de cada gesto sobre una mano; el gesto relajado es la base y siempre esta. */
 export type GripWeights = Record<Exclude<GripName, 'relaxed'>, number>;
-const createGrips = (): GripWeights => ({ run: 0, air: 0, dance: 0, rest: 0, tense: 0, burst: 0, hurt: 0 });
+const createGrips = (): GripWeights => ({ run: 0, air: 0, dance: 0, fist: 0, rest: 0, tense: 0, burst: 0, hurt: 0 });
 const ORDER = Object.keys(createGrips()) as (keyof GripWeights)[];
 
 function buildHand(root: THREE.Object3D, bones: BoneMap, side: Side): Hand {
@@ -125,7 +125,7 @@ export class FingerMotion {
         curl = lerp(curl, GRIPS[name].curl[index], grips[name]);
         finger.open = lerp(finger.open, GRIPS[name].spread[index], grips[name]);
       }
-      curl += Math.sin(this.beat - index * WAVE_STEP) * 0.2 * grips.dance * (1 - grips.rest);
+      curl += Math.sin(this.beat - index * WAVE_STEP) * 0.2 * grips.dance * (1 - grips.rest) * (1 - grips.fist);
       // al cerrar empieza el menique y al abrir el indice: la mano se enrolla y se despliega como un abanico.
       finger.curl = damp(finger.curl, curl, curl > finger.curl ? CLOSE_RATE[index] : OPEN_RATE[index], delta);
     }

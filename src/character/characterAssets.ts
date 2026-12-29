@@ -6,6 +6,7 @@ import bodyFinishUrl from '../assets/character/body-finish.webp?url';
 import bodyPaintUrl from '../assets/character/body-paint.webp?url';
 import bodyStageUrl from '../assets/character/body-stage.webp?url';
 import cardsUrl from '../assets/character/cards.webp?url';
+import danceUrl from '../assets/character/dance.bin?url';
 import portraitUrl from '../assets/character/emilia-menu.glb?url';
 import headFineUrl from '../assets/character/head-fine.webp?url';
 import headFinishUrl from '../assets/character/head-finish.webp?url';
@@ -19,6 +20,7 @@ import shadowUrl from '../assets/character/shadow.glb?url';
 import irisUrl from '../assets/character/iris.webp?url';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { loadColorMap, loadDataMap } from '../core/textures';
+import { loadDance } from './danceClip';
 
 /** piel con dos estados: maquillaje de escenario y pintura negra. */
 export interface SkinMaps {
@@ -64,7 +66,7 @@ export const cloneCharacter = (assets: CharacterAssets): CharacterAssets => ({ .
 
 /** detailed agrega el modelo del menu; en equipos moviles se reutiliza el de juego para cuidar la memoria. */
 export async function loadCast(detailed: boolean): Promise<CastAssets> {
-  const [model, shadow, portrait, head, body, cards, iris, hair, longHair, longHairRelief, fineStage] = await Promise.all([
+  const [model, shadow, portrait, head, body, cards, iris, hair, longHair, longHairRelief, fineStage, dance] = await Promise.all([
     loadModel(modelUrl),
     loadModel(shadowUrl),
     detailed ? loadModel(portraitUrl) : null,
@@ -76,14 +78,15 @@ export async function loadCast(detailed: boolean): Promise<CastAssets> {
     loadColorMap(detailed ? longHairFineUrl : longHairUrl),
     loadDataMap(longHairReliefUrl),
     detailed ? loadColorMap(headFineUrl) : null,
+    loadDance(danceUrl),
   ]);
   const shared = { head, body, cards, iris, hair, longHair, longHairRelief };
-  const player = { ...shared, scene: model.scene, clips: model.animations };
+  const player = { ...shared, scene: model.scene, clips: [...model.animations, dance] };
   return {
     player,
-    shadow: { ...shared, scene: shadow.scene, clips: shadow.animations },
+    shadow: { ...shared, scene: shadow.scene, clips: [...shadow.animations, dance] },
     portrait: portrait && fineStage
-      ? { ...shared, head: { ...head, stage: fineStage }, scene: portrait.scene, clips: portrait.animations }
+      ? { ...shared, head: { ...head, stage: fineStage }, scene: portrait.scene, clips: [...portrait.animations, dance] }
       : cloneCharacter(player),
   };
 }
