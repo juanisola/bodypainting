@@ -18,6 +18,7 @@ export class Hud {
   private lastBoss = -1;
   private lastEnergy = -1;
   private lastStatus = '';
+  private isBossShown = false;
 
   onPause(callback: () => void): void {
     requireElement('pause-button').addEventListener('click', callback);
@@ -47,7 +48,12 @@ export class Hud {
   }
 
   private updateBoss(boss: ShadowBoss): void {
-    this.bossBar.hidden = !boss.isFighting || boss.isDefeated;
+    const isBossShown = boss.isFighting && !boss.isDefeated;
+    if (isBossShown !== this.isBossShown) {
+      this.isBossShown = isBossShown;
+      this.bossBar.hidden = !isBossShown;
+    }
+    if (!isBossShown) return;
     const health = Math.ceil(boss.health);
     if (health === this.lastBoss) return;
     this.lastBoss = health;

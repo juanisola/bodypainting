@@ -117,10 +117,15 @@ export const LOOP = { maxDelta: 1 / 30, physicsStep: 1 / 90 } as const;
 /** encuadre de la camara lateral. */
 export const CAMERA = {
   fov: 32,
-  viewHeight: 7.2,
-  minViewWidth: 9,
-  lookAhead: 1.9,
-  heightOffset: 1.5,
+  /** metros de alto que se ven en computadora y en un telefono acostado. */
+  viewHeight: { desktop: 7.2, touch: 6 },
+  /** metros de ancho garantizados con el telefono parado; con mas, el personaje queda diminuto. */
+  minViewWidth: 5.4,
+  /** parado se ve menos hacia los costados: la camara se adelanta menos para no perder al personaje. */
+  lookAhead: { wide: 1.9, tall: 0.95 },
+  /** parado los botones tapan la parte de abajo y sobra cielo: el encuadre se apoya mas cerca del piso. */
+  heightOffset: { wide: 1.5, tall: 0.75 },
+  duelZoom: 1.45,
   tilt: 1.15,
   minX: -4,
 } as const;

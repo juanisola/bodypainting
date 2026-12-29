@@ -51,7 +51,7 @@ void main() {
   tone = mix(tone, mix(vec3(1.0, 0.1, 0.55), vec3(0.62, 0.16, 1.0), rainbow.x), uPaint * 0.75);
   vec3 color;
   if (vStrand < 0.5) {
-    float core = pow(1.0 - across, 2.4);
+    float core = pow(max(0.0, 1.0 - across), 2.4);
     color = mix(tone * 1.5, vec3(1.9), pow(core, 3.0)) * core;
   } else {
     // los anillos se curvan como frentes de onda que salen de un cono.

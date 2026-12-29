@@ -18,7 +18,7 @@ varying vec2 vPlane;
 ${NOISE_GLSL}
 void main() {
   float cloud = fbm(vec3(vWorld.x * 0.16 - uTime * 0.12, vWorld.y * 0.24, uTime * 0.06));
-  float band = exp(-pow((vPlane.y - 0.5) * 3.1, 2.0));
+  float band = exp(-(vPlane.y - 0.5) * (vPlane.y - 0.5) * 9.61);
   // haces oblicuos: simulan luz volumetrica sin trazar rayos.
   float slant = vWorld.x + vWorld.y * 0.42;
   float shaft = smoothstep(0.52, 0.95, valueNoise(vec3(slant * 0.42, 3.0, uTime * 0.05)));

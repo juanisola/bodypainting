@@ -74,7 +74,7 @@ void main() {
   vec3 key = normalize(vec3(uGlint, 0.75));
   float gloss = pow(max(dot(normal, key), 0.0), 46.0);
   float sheen = pow(max(dot(normal, normalize(vec3(-0.75, 0.35, 0.4))), 0.0), 7.0);
-  float rim = pow(1.0 - normal.z, 1.6);
+  float rim = pow(max(0.0, 1.0 - normal.z), 1.6);
 
   // el violeta es plano, como en el afiche: solo la pintura que cae tiene volumen.
   vec3 flatInk = vec3(0.17, 0.016, 0.56);

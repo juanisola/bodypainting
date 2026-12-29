@@ -4,6 +4,7 @@ import '@fontsource/poppins/latin-800.css';
 import './styles/fonts.css';
 import './styles/base.css';
 import './styles/hud.css';
+import './styles/controls-hint.css';
 import './styles/menu.css';
 import './styles/menu-small.css';
 import './styles/screens.css';

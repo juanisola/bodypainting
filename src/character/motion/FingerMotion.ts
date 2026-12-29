@@ -96,13 +96,14 @@ export class FingerMotion {
   /** se llama con las munecas ya ubicadas; tension acelera los dedos en el ataque. */
   update(tension: number, delta: number, time: number): void {
     if (delta <= 0) return;
-    this.hands.forEach((hand, side) => {
+    for (let side = 0; side < this.hands.length; side++) {
+      const hand = this.hands[side];
       this.readWrist(hand, delta);
       this.blend(hand, this.grips[side], delta);
       hand.ripple += delta;
       if (hand.ripple > 1) hand.ripple = -randomRange(3, 8);
-      hand.fingers.forEach((finger, index) => this.move(hand, finger, index, time + side * 31, tension, delta));
-    });
+      for (let index = 0; index < hand.fingers.length; index++) this.move(hand, hand.fingers[index], index, time + side * 31, tension, delta);
+    }
   }
 
   /** angulo de la muneca sobre su bisagra y retraso que provoca al girar. */
@@ -115,7 +116,8 @@ export class FingerMotion {
   }
 
   private blend({ fingers }: Hand, grips: GripWeights, delta: number): void {
-    fingers.forEach((finger, index) => {
+    for (let index = 0; index < fingers.length; index++) {
+      const finger = fingers[index];
       let curl: number = GRIPS.relaxed.curl[index];
       finger.open = GRIPS.relaxed.spread[index];
       for (const name of ORDER) {
@@ -126,10 +128,11 @@ export class FingerMotion {
       curl += Math.sin(this.beat - index * WAVE_STEP) * 0.2 * grips.dance * (1 - grips.rest);
       // al cerrar empieza el menique y al abrir el indice: la mano se enrolla y se despliega como un abanico.
       finger.curl = damp(finger.curl, curl, curl > finger.curl ? CLOSE_RATE[index] : OPEN_RATE[index], delta);
-    });
+    }
   }
 
   private move(hand: Hand, finger: Finger, index: number, time: number, tension: number, delta: number): void {
+    const { phalanges } = finger;
     const share = index === 0 ? THUMB_SHARE : PHALANX_SHARE;
     const quiet = 1 - clamp(tension, 0, 1);
     // cada dedo se acomoda con su propio tiempo: moverlos juntos es lo que los hace ver de goma.
@@ -141,18 +144,19 @@ export class FingerMotion {
     const open = finger.open * (1 - clamp(curl, 0, 1) * 0.8);
     for (let i = 0; i < steps; i++) {
       finger.spread.update(open, delta / steps);
-      finger.phalanges.forEach(({ spring }, link) => {
+      for (let link = 0; link < phalanges.length; link++) {
         // la punta sigue a la falange anterior ya demorada, no al gesto: asi nace la ola.
-        const lead = link === 0 ? curl : lerp(curl, finger.phalanges[link - 1].spring.value / share[link - 1], 0.6);
-        const [low, high] = PHALANX_LIMITS[link];
-        spring.update(clamp(lead * share[link], low, high), (delta / steps) * (1 + tension * 0.7));
-      });
+        const lead = link === 0 ? curl : lerp(curl, phalanges[link - 1].spring.value / share[link - 1], 0.6);
+        const range = PHALANX_LIMITS[link];
+        phalanges[link].spring.update(clamp(lead * share[link], range[0], range[1]), (delta / steps) * (1 + tension * 0.7));
+      }
     }
-    finger.phalanges.forEach(({ bone, spring }, link) => {
-      const [low, high] = PHALANX_LIMITS[link];
-      bone.quaternion.setFromAxisAngle(finger.hinge, clamp(spring.value, low, high));
-    });
-    const [{ bone: base, spring: root }] = finger.phalanges;
+    for (let link = 0; link < phalanges.length; link++) {
+      const { bone, spring } = phalanges[link];
+      const range = PHALANX_LIMITS[link];
+      bone.quaternion.setFromAxisAngle(finger.hinge, clamp(spring.value, range[0], range[1]));
+    }
+    const { bone: base, spring: root } = phalanges[0];
     base.position.copy(finger.knuckle).addScaledVector(hand.palm, CUP[index] * clamp(root.value, 0, 1));
     base.quaternion.premultiply(this.fanTurn.setFromAxisAngle(finger.fan, finger.spread.value));
   }

@@ -1,0 +1,66 @@
+/* cartel de la primera partida: entra, espera y se va usando solo opacidad y desplazamiento. */
+.controls-hint {
+  position: fixed;
+  top: 13vh;
+  left: 60%;
+  width: min(400px, 88vw);
+  padding: 12px 20px 10px;
+  background: rgb(8 4 18 / 84%);
+  border-block: 1px solid rgb(182 140 255 / 55%);
+  text-align: center;
+  cursor: pointer;
+  animation: controls-hint 9s ease both;
+}
+
+.controls-hint strong {
+  font: 700 26px/1 var(--paint-font);
+  letter-spacing: 0.05em;
+}
+
+.controls-hint dl {
+  margin-top: 8px;
+}
+
+.controls-hint dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgb(205 180 245 / 16%);
+  font-size: 14px;
+  text-align: left;
+}
+
+.controls-hint dt {
+  font-weight: 700;
+}
+
+.controls-hint dd {
+  color: #cfc0ea;
+  text-align: right;
+}
+
+@keyframes controls-hint {
+  0% { opacity: 0; transform: translate(-50%, 14px); }
+  5%, 92% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -10px); }
+}
+
+@media (orientation: portrait) {
+  .controls-hint {
+    top: 12vh;
+    left: 50%;
+  }
+}
+
+@media (max-height: 520px) {
+  .controls-hint {
+    top: 10px;
+    padding-block: 10px 8px;
+  }
+
+  .controls-hint dl > div {
+    padding: 2px 0;
+    font-size: 13px;
+  }
+}

@@ -28,8 +28,8 @@ Para instalar el juego en iOS o Android, `dist/` debe publicarse en un sitio con
 | --- | --- | --- |
 | Moverse | A y D, o flechas | Joystick |
 | Saltar | Espacio, W o flecha arriba | Saltar |
-| Onda normal | J o X | Tocar Disparar |
-| Rayo cargado | Mantener J o X y soltar | Mantener Disparar y soltar |
+| Onda normal | Q o E | Tocar Disparar |
+| Rayo cargado | Mantener Q o E y soltar | Mantener Disparar y soltar |
 | Pintura negra | K, C o Shift izquierdo | Pintura |
 | Pausa | Escape o P | Botón superior |
 | Silenciar | M | |
@@ -105,4 +105,5 @@ Los carteles de neón se editan en `src/render/NeonSigns.ts` y los haces de luz 
 - Carrera, paso y reposo: captura de movimiento de Carnegie Mellon (tomas 35_22, 08_01 y 40_11). The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - Coreografía final: secuencia propia inspirada en el dance break de Emilia en A Coruña (Mp3 Tour).
 - Tipografías, con licencia SIL OFL 1.1: Afiche para el título y los botones, una versión angostada de Arimo negrita hecha con `tools/fonts/afiche.py` (licencia en `src/assets/fonts/OFL.txt`), y Poppins para los textos (`@fontsource/poppins`).
+- Hebras del pelo: [Hair Alphas For Days](https://opengameart.org/content/hair-alphas-for-days), de OwlishMedia, CC0.
 - Brillo del pelo y del iris: ideas de [Humanoit](https://github.com/azakhary/humanoit), sin incluir su código ni su modelo base.

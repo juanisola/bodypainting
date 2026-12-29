@@ -141,14 +141,17 @@
 }
 
 @media (pointer: coarse) {
+  /* corrida a la derecha: centrada se montaba sobre la vida en un teléfono acostado. */
   .boss-bar {
-    width: min(360px, 34vw);
+    left: 65%;
+    width: min(360px, 32vw);
   }
 }
 
 @media (pointer: coarse) and (orientation: portrait) {
   .boss-bar {
     top: calc(var(--edge-top) + 96px);
+    left: 50%;
     width: 76vw;
   }
 }

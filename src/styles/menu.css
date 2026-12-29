@@ -98,11 +98,13 @@
   letter-spacing: 0.05em;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.18s, letter-spacing 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition: color 0.18s;
 }
 
 .menu-item span {
   position: relative;
+  display: inline-block;
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 /* la marca se abre desde el centro: una franja de luz entre dos filetes. */
@@ -121,7 +123,11 @@
 
 .menu-item.is-current {
   color: #fff;
-  letter-spacing: 0.09em;
+}
+
+/* crece con transform: animar el espaciado obligaba a recalcular la pagina en cada cuadro. */
+.menu-item.is-current span {
+  transform: scale(1.08);
 }
 
 .menu-item.is-current::before {

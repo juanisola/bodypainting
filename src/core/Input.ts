@@ -5,7 +5,7 @@ const KEY_BINDINGS: Readonly<Record<string, Action>> = {
   ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyZ: 'jump',
-  KeyJ: 'shoot', KeyX: 'shoot',
+  KeyQ: 'shoot', KeyE: 'shoot',
   KeyK: 'transform', KeyC: 'transform', ShiftLeft: 'transform',
   Escape: 'pause', KeyP: 'pause',
   KeyM: 'mute',

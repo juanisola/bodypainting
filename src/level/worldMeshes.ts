@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repairNormals } from '../render/safeLight';
 import type { LevelMaterials } from '../render/worldMaterials';
 
 /** solo los volumenes grandes proyectan sombra: los detalles finos costarian mas de lo que aportan. */
@@ -15,13 +16,19 @@ export function dressWorld(scene: THREE.Object3D, materials: LevelMaterials): TH
     const [zone, name] = mesh.name.split('-');
     const { geometry } = mesh;
     geometry.setAttribute('normal', geometry.getAttribute('_packed_normal'));
+    repairNormals(geometry.getAttribute('normal'));
     geometry.setAttribute('bake', geometry.getAttribute('_bake'));
     geometry.deleteAttribute('_packed_normal').deleteAttribute('_bake');
     mesh.material = materials[name];
     const isSolid = !mesh.material.transparent && mesh.material instanceof THREE.MeshStandardMaterial;
     mesh.receiveShadow = isSolid;
     mesh.castShadow = SHADOW_CASTERS.has(name);
-    if (!zone.startsWith('mover')) continue;
+    if (!zone.startsWith('mover')) {
+      // lo que nunca se mueve no necesita rehacer su matriz en cada cuadro.
+      mesh.updateMatrix();
+      mesh.matrixAutoUpdate = false;
+      continue;
+    }
     const index = Number(zone.slice('mover'.length));
     movers[index] ??= new THREE.Group();
     movers[index].add(mesh);

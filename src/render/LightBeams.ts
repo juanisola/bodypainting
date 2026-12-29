@@ -67,7 +67,7 @@ void main() {
   float across = 1.0 - abs(vPlane.x);
   float along = 1.0 - vPlane.y;
   float body = across * across * (3.0 - 2.0 * across);
-  float fade = pow(1.0 - along, 1.5) * smoothstep(0.0, 0.03, along);
+  float fade = pow(max(0.0, 1.0 - along), 1.5) * smoothstep(0.0, 0.03, along);
   float dust = 0.55 + 0.75 * fbm(vec3(vWorld.xy * vec2(0.8, 0.5) + vec2(uTime * 0.25, uTime * 0.12), uTime * 0.1));
   gl_FragColor = vec4(vTint.rgb * body * fade * dust * vTint.a, 1.0);
 }`;

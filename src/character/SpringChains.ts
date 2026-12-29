@@ -20,7 +20,9 @@ interface Link {
   readonly bone: THREE.Object3D;
   readonly axis: THREE.Vector3;
   readonly length: number;
-  readonly limit: number;
+  /** angulo maximo ya resuelto en coseno y seno. */
+  readonly limitCos: number;
+  readonly limitSin: number;
   /** distancia minima a cada parte del cuerpo, nunca mayor que la que ya tiene peinado. */
   readonly clearance: readonly number[];
   readonly tail: THREE.Vector3;
@@ -69,7 +71,7 @@ export class SpringChains {
         const offset = next ? findBone(root, next).position.clone() : new THREE.Vector3(...spec.tip);
         const tail = offset.clone().applyMatrix4(bone.matrixWorld);
         return {
-          bone, axis: offset.clone().normalize(), length: offset.length() * scale.y, limit: spec.limits[index],
+          bone, axis: offset.clone().normalize(), length: offset.length() * scale.y, limitCos: Math.cos(spec.limits[index]), limitSin: Math.sin(spec.limits[index]),
           clearance: this.colliders.clearances(bone.getWorldPosition(new THREE.Vector3()), tail), tail, velocity: new THREE.Vector3(),
         };
       }),
@@ -147,7 +149,7 @@ export class SpringChains {
   }
 
   /** saca el eslabon del cuerpo, conserva su largo y no lo deja abrirse mas de lo que cubre el craneo. */
-  private constrain({ tail, velocity, length, limit, clearance }: Link, { front }: ChainSpec): void {
+  private constrain({ tail, velocity, length, limitCos, limitSin, clearance }: Link, { front }: ChainSpec): void {
     this.colliders.expel(this.head, tail, velocity, clearance);
     this.push.copy(tail).sub(this.head);
     if (front !== undefined) {
@@ -159,8 +161,8 @@ export class SpringChains {
     }
     this.push.normalize();
     const along = this.push.dot(this.guide);
-    if (along < Math.cos(limit)) {
-      this.push.addScaledVector(this.guide, -along).setLength(Math.sin(limit)).addScaledVector(this.guide, Math.cos(limit));
+    if (along < limitCos) {
+      this.push.addScaledVector(this.guide, -along).setLength(limitSin).addScaledVector(this.guide, limitCos);
       velocity.multiplyScalar(0.6);
     }
     tail.copy(this.head).addScaledVector(this.push, length);

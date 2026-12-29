@@ -153,6 +153,10 @@ export const OCCLUSION = /* glsl */ `
 reflectedLight.indirectDiffuse *= vTint.a;
 reflectedLight.indirectSpecular *= vTint.a;
 reflectedLight.directDiffuse *= mix(0.55, 1.0, vTint.a);
+#ifdef HAIR
+  // el pelo negro casi no devuelve luz difusa: con toda, donde apoya en los hombros se veia gris.
+  reflectedLight.directDiffuse *= 0.42;
+#endif
 // relleno propio: separa a la protagonista del fondo sin aclarar el resto de la escena.
 float facing = 0.5 + 0.5 * dot(normal, uKeyDirection);
 #ifdef SKIN
@@ -192,8 +196,8 @@ vec3 rimSide = mix(vec3(0.5, 0.18, 1.0), vec3(0.25, 0.55, 1.0), smoothstep(-0.5,
   float primary = dot(normalize(strand + normal * (shift + 0.05)), halfway);
   float secondary = dot(normalize(strand + normal * (shift - 0.16)), halfway);
   float lit = smoothstep(-0.25, 0.45, dot(normal, uKeyDirection));
-  totalEmissiveRadiance += vec3(0.40, 0.44, 0.62) * pow(max(0.0, 1.0 - primary * primary), 110.0) * lit * 0.15;
-  totalEmissiveRadiance += vec3(0.30, 0.17, 0.34) * pow(max(0.0, 1.0 - secondary * secondary), 26.0) * lit * 0.04;
+  totalEmissiveRadiance += vec3(0.40, 0.44, 0.62) * pow(max(0.0, 1.0 - primary * primary), 110.0) * lit * 0.24;
+  totalEmissiveRadiance += vec3(0.30, 0.17, 0.34) * pow(max(0.0, 1.0 - secondary * secondary), 26.0) * lit * 0.06;
   fresnel *= 0.35;
 #endif
 #ifdef SHADOW

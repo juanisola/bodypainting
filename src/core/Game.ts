@@ -15,6 +15,7 @@ import { Reflection } from '../render/Reflection';
 import { Sky } from '../render/Sky';
 import { Skyline } from '../render/Skyline';
 import { MenuStage } from '../menu/MenuStage';
+import { ControlsHint } from '../ui/ControlsHint';
 import { Hud } from '../ui/Hud';
 import { MainMenu } from '../ui/MainMenu';
 import { Screens, type ScreenName } from '../ui/Screens';
@@ -40,7 +41,8 @@ export class Game {
   private readonly scene = new THREE.Scene();
   private readonly events = new EventBus();
   private readonly input = new Input();
-  private readonly cameraRig = new CameraRig();
+  private readonly touch = new TouchControls(this.input);
+  private readonly cameraRig = new CameraRig(this.touch.isTouchDevice);
   private readonly sky = new Sky();
   private readonly skyline = new Skyline(-20, 176);
   private readonly mist = new Mist();
@@ -50,7 +52,7 @@ export class Game {
   private readonly reflection: Reflection;
   private readonly hud = new Hud();
   private readonly audio = new AudioEngine(this.events);
-  private readonly touch = new TouchControls(this.input);
+  private readonly controlsHint = new ControlsHint();
   private readonly renderer: GameRenderer;
   private readonly lights: LightRig;
   private readonly effects: Effects;
@@ -63,6 +65,7 @@ export class Game {
   private playTime = 0;
   private rideTimer = 0;
   private paintMood = 0;
+  private needsFrame = true;
   /** una practica o un reintento no recorren todo el nivel y no cuentan para la marca. */
   private isFullRun = true;
   private isRecord = false;
@@ -98,6 +101,9 @@ export class Game {
     await this.renderer.warmUp();
     new GameLoop((delta, rawDelta) => {
       this.update(delta);
+      // en pausa la imagen no cambia: dibujarla una vez alcanza y el telefono descansa.
+      if (this.state === 'paused' && !this.needsFrame) return;
+      this.needsFrame = false;
       this.renderer.render(rawDelta);
     }).start();
   }
@@ -128,6 +134,7 @@ export class Game {
   }
 
   private resize(): void {
+    this.needsFrame = true;
     this.cameraRig.resize(window.innerWidth, window.innerHeight);
     this.menuStage.layout();
     this.renderer.resize();
@@ -153,6 +160,7 @@ export class Game {
     const { body } = this.world.player;
     this.cameraRig.snapTo(body.x, body.y);
     this.setState('playing');
+    this.controlsHint.showOnce(this.touch.isTouchDevice);
   }
 
   private pause(): void {
@@ -166,6 +174,7 @@ export class Game {
 
   private setState(state: GameState): void {
     this.state = state;
+    this.needsFrame = true;
     this.input.reset();
     const screens: Partial<Record<GameState, ScreenName>> = {
       title: 'title', paused: 'pause', victory: 'victory', gameOver: 'gameOver',
@@ -174,6 +183,7 @@ export class Game {
       playTime: this.playTime, isRecord: this.isRecord, lostToShadow: this.world.boss.isFighting,
     });
     const isPlaying = state === 'playing';
+    if (!isPlaying) this.controlsHint.hide();
     this.hud.setVisible(isPlaying);
     this.touch.setVisible(isPlaying);
   }
@@ -229,6 +239,7 @@ export class Game {
     this.effects.update(delta);
     // el viaje en ascensor se mira de cerca, como el plano de la cabina en el videoclip.
     this.cameraRig.offCenter = isTitle;
+    this.cameraRig.isDuel = this.world.boss.isFighting && !this.world.boss.isDefeated;
     const closeness = Number(isTitle || this.state === 'riding' || this.state === 'victory');
     this.cameraRig.update(player.body.x, player.body.y, player.facing, closeness, delta, this.time);
     const { x, y } = this.cameraRig;

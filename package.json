@@ -1,6 +1,6 @@
 {
   "name": "emilia-pintura-negra",
-  "version": "6.3.0",
+  "version": "6.4.0",
   "description": "plataformero 2.5d web instalable",
   "scripts": {
     "dev": "vite --host",

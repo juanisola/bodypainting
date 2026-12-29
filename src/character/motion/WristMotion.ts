@@ -21,7 +21,8 @@ export class WristMotion {
   write({ turns }: PoseWriter, delta: number): void {
     if (delta <= 0) return;
     const { turn, change, target } = this;
-    ARMS.forEach(({ upper, fore, hand }, side) => {
+    for (let side = 0; side < ARMS.length; side++) {
+      const { upper, fore, hand } = ARMS[side];
       const state = this.states[side];
       turn.identity();
       for (const index of TORSO) turn.multiply(turns[index]);
@@ -37,6 +38,6 @@ export class WristMotion {
       const half = state.drag.length() / 2;
       const scale = half < 1e-5 ? 0 : Math.sin(half) / (half * 2);
       turns[hand].premultiply(change.set(state.drag.x * scale, state.drag.y * scale, state.drag.z * scale, Math.cos(half)));
-    });
+    }
   }
 }

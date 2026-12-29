@@ -21,7 +21,7 @@ varying float vSide;
 void main() {
   float distance = abs(vSide);
   float core = smoothstep(0.1, 0.03, distance);
-  float glow = pow(1.0 - distance, 3.0) * 0.8;
+  float glow = pow(max(0.0, 1.0 - distance), 3.0) * 0.8;
   gl_FragColor = vec4((uColor * glow + vec3(0.75, 0.9, 1.0) * core * 1.7) * uPower, 1.0);
 }`;
 
