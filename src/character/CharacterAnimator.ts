@@ -22,7 +22,7 @@ import { BONE_NAMES, boneIndex, collectBones, type BoneMap, type BoneName } from
 
 const TOP_SPEED = 7.2;
 /** metros que avanza un ciclo completo de cada marcha. */
-const STRIDE = { walk: 1.69, run: 3.15 } as const;
+const STRIDE = { walk: 1.7, run: 3.18 } as const;
 /** punta y talon respecto del tobillo, para apoyar el zapato y no el hueso. */
 const TOE = 0.1;
 const HEEL = -0.06;

@@ -7,10 +7,10 @@ import type { MotionState } from './motionState';
 import { PlumeDrag } from './motion/PlumeDrag';
 import { findBone } from './skeletonSpec';
 
-/** la malla mide un metro ochenta y dos; el nivel esta pensado para algo menos. */
-const MODEL_SCALE = 0.95;
+/** la malla mide un metro ochenta y cuatro; el nivel esta pensado para algo menos. */
+const MODEL_SCALE = 0.935;
 /** centro de cada cono respecto del hueso del pecho, medido sobre la malla. */
-const SPEAKER_OFFSET = { x: 0.072, y: 0.021, z: 0.155 } as const;
+const SPEAKER_OFFSET = { x: 0.074, y: 0.059, z: 0.156 } as const;
 const SPEAKER_IDLE = new THREE.Color(0x9a3dff);
 const SPEAKER_PAINTED = new THREE.Color(0xff2fa8);
 /** corrimiento del dibujo del iris por unidad de seno del angulo. */

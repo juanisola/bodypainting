@@ -63,14 +63,14 @@ export interface ColliderSpec {
 }
 
 export const COLLIDERS: readonly ColliderSpec[] = [
-  { from: 'head', fromOffset: [0, 0.05, 0.01], radius: 0.1 },
+  { from: 'head', fromOffset: [0, 0.047, 0.01], radius: 0.094 },
   { from: 'neck', fromOffset: [0, 0, 0], to: 'head', toOffset: [0, 0, 0], radius: 0.062 },
   { from: 'spine', fromOffset: [0, 0.02, 0], to: 'chest', toOffset: [0, 0.1, 0.01], radius: 0.1 },
   { from: 'chest', fromOffset: [0, 0.12, 0], to: 'upperArmL', toOffset: [0, 0, 0], radius: 0.06 },
   { from: 'chest', fromOffset: [0, 0.12, 0], to: 'upperArmR', toOffset: [0, 0, 0], radius: 0.06 },
-  { from: 'hips', fromOffset: [0, -0.02, 0], radius: 0.1 },
-  { from: 'thighL', fromOffset: [0, -0.1, 0], radius: 0.088 },
-  { from: 'thighR', fromOffset: [0, -0.1, 0], radius: 0.088 },
+  { from: 'hips', fromOffset: [0, -0.02, 0], radius: 0.106 },
+  { from: 'thighL', fromOffset: [0, -0.1, 0], radius: 0.099 },
+  { from: 'thighR', fromOffset: [0, -0.1, 0], radius: 0.099 },
 ];
 
 /** ubica un hueso por nombre dentro del modelo cargado. */

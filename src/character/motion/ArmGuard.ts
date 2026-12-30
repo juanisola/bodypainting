@@ -7,11 +7,11 @@ import type { Skeleton } from './Skeleton';
 /** nudillos y yemas, en metros desde la muneca: son los que se clavan aunque la muneca quede afuera. */
 const HAND_POINTS = [0, 0.085, 0.16] as const;
 /** elipsoide de la cabeza sin pelo, con lugar para el grosor de un dedo; medido sobre la malla en reposo. */
-const HEAD = { offset: new THREE.Vector3(0, 0.06, 0.02), radii: new THREE.Vector3(0.1, 0.155, 0.128) } as const;
+const HEAD = { offset: new THREE.Vector3(0, 0.057, 0.02), radii: new THREE.Vector3(0.094, 0.145, 0.12) } as const;
 /** medio ancho y media profundidad del torso, desde el muslo hasta la axila; height cuenta desde la cadera. */
 const TORSO = [
-  { height: -0.24, wide: 0.185, deep: 0.1 }, { height: -0.04, wide: 0.195, deep: 0.122 },
-  { height: 0.18, wide: 0.135, deep: 0.095 }, { height: 0.42, wide: 0.165, deep: 0.13 },
+  { height: -0.24, wide: 0.2, deep: 0.112 }, { height: -0.04, wide: 0.209, deep: 0.133 },
+  { height: 0.18, wide: 0.142, deep: 0.1 }, { height: 0.45, wide: 0.17, deep: 0.135 },
 ] as const;
 
 const ARMS = (['L', 'R'] as const).map((side) => ({

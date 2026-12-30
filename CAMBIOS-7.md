@@ -1,3 +1,16 @@
+# Versión 7.4.0
+
+Cuerpo ajustado a cuatro fotos de Emilia. Se puso el modelo en la misma pose y cámara de cada foto y se corrigió la diferencia. Los rasgos, el maquillaje, el peinado y las texturas no se tocaron.
+
+- Cabezas de alto: de 7,7 a 8,3. La cabeza con el pelo se achica pareja un 5 por ciento; la forma de la cara es la misma.
+- Torso: más largo, con el corpiño y los parlantes unos 4 cm más arriba y su banda más corta. Cintura apenas más llena, sobre todo de perfil, y costillas un poco más anchas que la cintura.
+- Cadera y muslos más llenos, rodilla y pantorrilla con más forma, pierna baja más larga. Brazos un 4 por ciento más cortos, clavículas 7 mm más anchas por lado.
+- Postura en reposo: pecho más abierto, cuello más erguido y más quiebre de cadera (`StanceMotion.ts`).
+- La ropa, el pelo, los huesos y la jefa sombra pasan por la misma deformación, así nada se despega. El alto en el juego y el tamaño de choque son los de antes (`CharacterModel.ts`).
+- Medidas que dependen del cuerpo: `ArmGuard.ts`, `danceSteps.ts`, `skeletonSpec.ts`, `CharacterAnimator.ts`.
+- Se reemplazan `emilia.glb`, `emilia-menu.glb` y `shadow.glb`. Sin archivos agregados, borrados ni renombrados.
+- Límites: no hay foto de perfil ni de espalda, así que la profundidad se dedujo de las dos fotos de tres cuartos. Los zapatos no cambian: las plataformas de las fotos dan unos centímetros más.
+
 # Versión 7.3.0
 
 Refinado de las animaciones de Emilia. El rostro 6.11, los modelos, las texturas y la coreografía del video no se tocaron.

@@ -44,11 +44,11 @@ export class StanceMotion {
     const breath = breathe(time, BREATH_PERIOD);
     const load = Math.abs(w);
     // mientras el peso cruza de una pierna a la otra, las rodillas ceden un poco.
-    pose.shiftHip(0.046 * w + drift(time, 3) * 0.004, 0.012 - 0.014 * (1 - load) + breath * 0.0015, -0.006 + drift(time, 8) * 0.004);
+    pose.shiftHip(0.052 * w + drift(time, 3) * 0.004, 0.012 - 0.014 * (1 - load) + breath * 0.0015, -0.006 + drift(time, 8) * 0.004);
     // la cadera sube del lado que carga y el torso se quiebra al reves para no caerse.
-    pose.turn('hips', 0.02, -0.07 * w, 0.085 * w);
-    pose.turn('spine', 0.015 - breath * 0.012, 0.03 * w, -0.075 * w);
-    pose.turn('chest', -0.045 - breath * 0.026, 0.05 * w, -0.028 * w);
+    pose.turn('hips', 0.035, -0.07 * w, 0.105 * w);
+    pose.turn('spine', 0.002 - breath * 0.012, 0.03 * w, -0.09 * w);
+    pose.turn('chest', -0.062 - breath * 0.026, 0.05 * w, -0.042 * w);
     this.writeFeet(pose, w);
     this.writeArms(pose, time, w, breath);
     this.writeHead(pose, time, delta, w, breath);
@@ -110,8 +110,8 @@ export class StanceMotion {
     // cuello y cabeza siguen la misma linea que el pecho: si cada uno se inclina para su lado, se ve torcido.
     // la mirada reparte el giro entre cuello, cabeza y una parte minima del pecho.
     pose.add('chest', 0, yaw * 0.12);
-    pose.turn('neck', 0.05 + breath * 0.012 + pitch * 0.3, yaw * 0.45, 0.008 * w);
-    pose.turn('head', -0.035 - breath * 0.008 + pitch * 0.7, yaw * 0.46, 0.012 * w + drift(time, 2) * 0.008);
+    pose.turn('neck', 0.03 + breath * 0.012 + pitch * 0.3, yaw * 0.45, 0.008 * w);
+    pose.turn('head', 0.005 - breath * 0.008 + pitch * 0.7, yaw * 0.46, 0.012 * w + drift(time, 2) * 0.008);
   }
 
   private writeGesture(pose: PoseWriter): void {
