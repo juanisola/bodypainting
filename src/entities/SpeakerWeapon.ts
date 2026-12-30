@@ -1,12 +1,12 @@
-import { BEAM, CHARGE, NORMAL_SHOT, PAINT_SHOT, SHOT_WINDUP } from '../config/gameConfig';
+import { BEAM, CHARGE, NORMAL_SHOT, SHOT_WINDUP } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import type { Input } from '../core/Input';
 
 /** lo que el arma necesita de quien la lleva puesta. */
 export interface WeaponCarrier {
   readonly isPainted: boolean;
-  /** lanza la onda corta. */
-  fireShot(): void;
+  /** lanza la onda corta o el golpe cercano y devuelve la espera hasta el siguiente. */
+  attack(): number;
   /** abre el rayo sostenido. */
   fireBeam(): void;
 }
@@ -67,12 +67,11 @@ export class SpeakerWeapon {
   private prepare(): void {
     this.buffer = 0;
     this.pending = SHOT_WINDUP;
-    this.cooldown = (this.carrier.isPainted ? PAINT_SHOT : NORMAL_SHOT).cooldown;
   }
 
   private countDown(delta: number): void {
     this.pending -= delta;
-    if (this.pending <= 0) this.carrier.fireShot();
+    if (this.pending <= 0) this.cooldown = this.carrier.attack();
   }
 
   private accumulate(delta: number, x: number, y: number): void {

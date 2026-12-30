@@ -20,7 +20,14 @@ Abre la dirección que muestra la terminal. Con el teléfono en la misma red Wi-
 | `npm run preview` | Sirve `dist/` y permite probar la PWA |
 | `npm run standalone` | Genera `emilia-jugable.html`, un único archivo que se abre con doble clic |
 
-Para instalar el juego en iOS o Android, `dist/` debe publicarse en un sitio con HTTPS.
+## Instalar en el teléfono
+
+`dist/` debe publicarse en un sitio con HTTPS. Desde esa página, el botón Instalar del menú abre el pedido del navegador cuando existe y, si no, muestra los pasos:
+
+- Android con Chrome o Samsung Internet: queda como una aplicación con ícono y ventana propia.
+- iPhone y iPad: Compartir y Agregar a inicio. Apple no permite hacerlo con un botón.
+
+Después de la primera carga funciona sin conexión. `emilia-jugable.html` no se puede instalar: los navegadores solo lo permiten desde un sitio.
 
 ## Controles
 
@@ -28,11 +35,22 @@ Para instalar el juego en iOS o Android, `dist/` debe publicarse en un sitio con
 | --- | --- | --- |
 | Moverse | A y D, o flechas | Joystick |
 | Saltar | Espacio, W o flecha arriba | Saltar |
-| Onda normal | Q o E | Tocar Disparar |
-| Rayo cargado | Mantener Q o E y soltar | Mantener Disparar y soltar |
+| Onda, o golpe si hay un enemigo cerca | Q o E | Tocar Atacar |
+| Rayo cargado | Mantener Q o E y soltar | Mantener Atacar y soltar |
+| Escudo sonoro | F o L, enciende y apaga | Escudo |
 | Pintura negra | K, C o Shift izquierdo | Pintura |
 | Pausa | Escape o P | Botón superior |
 | Silenciar | M | |
+
+## Mecánicas
+
+- La vida se recupera sola tras cinco segundos sin recibir golpes. Los valores están en `REGEN`.
+- El escudo gasta energía de pintura mientras está encendido y con cada golpe que frena. Alarga el golpe cercano. Los valores están en `SHIELD` y `MELEE`.
+- Las indicaciones aparecen una vez, cuando hacen falta. Se omiten desde el cartel y se repiten desde Ajustes, General.
+
+## Ajustes
+
+La cámara (distancia, altura, adelanto y rapidez) y los gráficos (automático, bajo, medio, alto y personalizado) se cambian durante la partida desde la pausa y quedan guardados. Los perfiles están en `src/render/graphics.ts` y los límites de cámara en `src/core/settings.ts`.
 
 ## Jefa final
 
@@ -51,14 +69,14 @@ src/
   physics/            colisiones compartidas
   level/              datos del nivel, escenario y ascensor
   hazards/            rayos y barreras electricas
-  entities/           jugador, onda, rayo cargado, drones, disparos enemigos y objetos
+  entities/           jugador, vida, energia, escudo, ataques, drones, disparos enemigos y objetos
   boss/               jefa final: reglas, ataques por fase y siluetas
   character/          materiales, captura y armado de la pose de cada cuadro
     motion/           peso, apoyo de pies, inercia, ataque y baile
   menu/               personaje y titulo pintado del menu principal
   render/             postproceso, luces, reflejos, neon, haces, ciudad y clima
   assets/             modelos glb y texturas webp ya horneados
-  ui/                 menu, hud, pantallas y controles tactiles
+  ui/                 menu, hud, ajustes, indicaciones, instalacion y controles tactiles
   styles/             hojas de estilo
 tools/world/          generador del escenario en blender (python)
 tools/models/         compresor de modelos glb
@@ -75,6 +93,10 @@ Las medidas del nivel están en `src/level/level.json` y el balance en `src/conf
 - `BodyInertia.ts`: inclinación al arrancar, frenada y caída.
 - `FootPlanter.ts`: los pies quedan donde pisaron y dan un paso cuando hace falta.
 - `AttackMotion.ts`: preparación, impacto y retroceso.
+- `CombatMotion.ts`: golpe cercano y postura con el escudo.
+- `TorsoMotion.ts`: contragiro del torso al correr y al girar.
+- `HandFacing.ts`: hacia dónde mira cada palma.
+- `ArmGuard.ts`: último control, evita que manos y dedos entren en la cara o el cuerpo.
 - `danceSteps.ts`: balanceo de cierre del ascensor, en pulsos de la música.
 - `danceClip.ts`: lee el baile capturado (`assets/character/dance.bin`).
 

@@ -26,6 +26,11 @@ export interface HandGoal {
   nextAnchor: Anchor;
   travel: number;
   weight: number;
+  /** hacia donde apuntan los dedos y mira la palma, vistos desde el ancla; facing cero no orienta la mano. */
+  readonly fingers: THREE.Vector3;
+  readonly palm: THREE.Vector3;
+  facingAnchor: Anchor;
+  facing: number;
 }
 
 export const REST_FEET: readonly Readonly<FootSpot>[] = [
@@ -47,6 +52,7 @@ export class PoseWriter {
   readonly hands: readonly HandGoal[] = [0, 1].map(() => ({
     position: new THREE.Vector3(), elbow: new THREE.Vector3(), anchor: 'hips' as Anchor,
     next: new THREE.Vector3(), nextElbow: new THREE.Vector3(), nextAnchor: 'hips' as Anchor, travel: 0, weight: 0,
+    fingers: new THREE.Vector3(), palm: new THREE.Vector3(), facingAnchor: 'hips' as Anchor, facing: 0,
   }));
   weight = 1;
   private readonly euler = new THREE.Euler();
@@ -101,6 +107,16 @@ export class PoseWriter {
     goal.elbow.fromArray(elbow);
     goal.travel = 0;
     goal.weight = amount * this.weight;
+    goal.facing = 0;
+  }
+
+  /** orienta la mano que ya tiene destino, para que apoye la palma y no clave los dedos. */
+  face(side: Side, anchor: Anchor, fingers: readonly number[], palm: readonly number[], amount = 1): void {
+    const goal = this.hands[side];
+    goal.facingAnchor = anchor;
+    goal.fingers.fromArray(fingers);
+    goal.palm.fromArray(palm);
+    goal.facing = amount;
   }
 
   /** cuanto toca al cuerpo una mano, entre cero y uno, para que los dedos se apoyen. */

@@ -46,6 +46,8 @@ export class Particles {
   private readonly gravities: Float32Array;
   private readonly scale = { value: 1 };
   private cursor = 0;
+  /** parte de cada rafaga que se emite; nunca baja de una para que el golpe se siga leyendo. */
+  density = 1;
 
   constructor(private readonly capacity: number, glowing: boolean) {
     this.positions = new Float32Array(capacity * 3);
@@ -74,7 +76,8 @@ export class Particles {
   }
 
   burst(x: number, y: number, z: number, options: BurstOptions): void {
-    for (let i = 0; i < options.count; i++) this.spawn(x, y, z, options);
+    const count = Math.max(1, Math.round(options.count * this.density));
+    for (let i = 0; i < count; i++) this.spawn(x, y, z, options);
   }
 
   update(delta: number): void {

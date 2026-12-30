@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Bodypainting: The Game",
   "short_name": "Bodypainting",
   "description": "Plataformero 2.5D. Proyecto de fans no oficial.",
@@ -7,7 +8,8 @@
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
-  "orientation": "landscape",
+  "orientation": "any",
+  "categories": ["games"],
   "background_color": "#0b0612",
   "theme_color": "#0b0612",
   "icons": [

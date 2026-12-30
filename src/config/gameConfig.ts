@@ -33,6 +33,23 @@ export const PAINT = {
   burstRadius: 5,
 } as const;
 
+/** vida que vuelve sola; la espera es larga para que esquivar siga siendo mejor que aguantar. */
+export const REGEN = { delay: 5, rate: 6 } as const;
+
+/** escudo sonoro: gasta la misma energia que la pintura, asi hay que elegir entre los dos. */
+export const SHIELD = {
+  /** energia minima para encenderlo; evita que parpadee con el medidor casi vacio. */
+  minEnergy: 15,
+  drain: 8,
+  /** energia que cuesta cada punto de dano absorbido. */
+  costPerDamage: 0.9,
+  /** pausa entre golpes absorbidos: tocar una barrera no lo vacia en un instante. */
+  hitInterval: 0.45,
+} as const;
+
+/** golpe cercano: reemplaza a la onda cuando hay algo al alcance; el escudo casi duplica la distancia. */
+export const MELEE = { reach: 1.3, shieldReach: 2.4, damage: 3, paintDamage: 8, cooldown: 0.34, time: 0.36 } as const;
+
 /** comportamiento de un tipo de disparo. */
 export interface ShotStats {
   readonly cooldown: number;
@@ -112,7 +129,7 @@ export const SHADOW = {
 export const LIGHTNING = { warnTime: 0.95, strikeTime: 0.42, halfWidth: 0.55, height: 8 } as const;
 
 /** limites del bucle principal. */
-export const LOOP = { maxDelta: 1 / 30, physicsStep: 1 / 90 } as const;
+export const LOOP = { maxDelta: 1 / 30, maxElapsed: 1 / 4, physicsStep: 1 / 90 } as const;
 
 /** encuadre de la camara lateral. */
 export const CAMERA = {

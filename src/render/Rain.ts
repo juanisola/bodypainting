@@ -30,7 +30,7 @@ void main() {
 
 /** lluvia fina en todo el exterior. */
 export class Rain {
-  readonly mesh: THREE.Mesh;
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
   private readonly uniforms = { uTime: { value: 0 }, uCenter: { value: new THREE.Vector2() } };
 
   constructor() {
@@ -48,6 +48,10 @@ export class Rain {
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
     this.mesh.frustumCulled = false;
+  }
+
+  setDensity(density: number): void {
+    this.mesh.geometry.instanceCount = Math.round(DROP_COUNT * density);
   }
 
   update(time: number, cameraX: number, cameraY: number): void {

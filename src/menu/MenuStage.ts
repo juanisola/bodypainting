@@ -29,7 +29,7 @@ export class MenuStage {
   private poseTimer = 0;
   private dragX: number | null = null;
 
-  constructor(assets: CharacterAssets, surface: HTMLElement) {
+  constructor(assets: CharacterAssets, private readonly surface: HTMLElement) {
     this.model = new CharacterModel(assets);
     this.veil = new MenuVeil(this.model.group);
     this.motion.presenting = true;
@@ -61,16 +61,16 @@ export class MenuStage {
 
   /** el titulo vive en la escena pero su lugar lo reserva la hoja de estilos: se pasa de pixeles a metros. */
   layout(): void {
-    const { innerWidth, innerHeight } = window;
+    const { clientWidth, clientHeight } = this.surface;
     const slot = this.slot.getBoundingClientRect();
     if (slot.width === 0) return;
-    const isTall = innerWidth < innerHeight;
+    const isTall = clientWidth < clientHeight;
     const { distance, height, shift } = isTall ? MENU_FRAME.tall : MENU_FRAME.wide;
-    const metersPerPixel = (2 * (distance + TITLE_DEPTH) * Math.tan((CAMERA.fov * Math.PI) / 360)) / innerHeight;
-    const left = this.originX + shift + (slot.left - innerWidth / 2) * metersPerPixel;
-    const top = this.originY + height + (innerHeight / 2 - slot.top) * metersPerPixel;
+    const metersPerPixel = (2 * (distance + TITLE_DEPTH) * Math.tan((CAMERA.fov * Math.PI) / 360)) / clientHeight;
+    const left = this.originX + shift + (slot.left - clientWidth / 2) * metersPerPixel;
+    const top = this.originY + height + (clientHeight / 2 - slot.top) * metersPerPixel;
     this.title.place(left, top, -TITLE_DEPTH, slot.width * metersPerPixel);
-    this.veil.setPanel(isTall ? null : this.column.getBoundingClientRect(), innerWidth, innerHeight);
+    this.veil.setPanel(isTall ? null : this.column.getBoundingClientRect(), clientWidth, clientHeight);
   }
 
   setPainted(painted: boolean): void {

@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smoothstep } from '../core/math';
 import { MotionClip } from './MotionClip';
 import { airPose, hurtPose, transformPose } from './motion/actionPoses';
+import { ArmGuard } from './motion/ArmGuard';
 import { AttackMotion } from './motion/AttackMotion';
 import { BodyInertia } from './motion/BodyInertia';
+import { CombatMotion } from './motion/CombatMotion';
 import { DanceMotion } from './motion/DanceMotion';
 import { FaceMotion } from './motion/FaceMotion';
 import { FingerMotion } from './motion/FingerMotion';
@@ -11,6 +13,7 @@ import { FootPlanter } from './motion/FootPlanter';
 import { PoseWriter } from './motion/PoseWriter';
 import { Skeleton } from './motion/Skeleton';
 import { TurnSpring } from './motion/springs';
+import { TorsoMotion } from './motion/TorsoMotion';
 import { WristMotion } from './motion/WristMotion';
 import { StanceMotion } from './motion/StanceMotion';
 import type { MotionState } from './motionState';
@@ -54,10 +57,13 @@ export class CharacterAnimator {
   private readonly planter = new FootPlanter();
   private readonly stance = new StanceMotion();
   private readonly attack = new AttackMotion();
+  private readonly combat = new CombatMotion();
   private readonly dance: DanceMotion;
   private readonly fingers: FingerMotion;
   private readonly wrists = new WristMotion();
   private readonly face: FaceMotion;
+  private readonly guard: ArmGuard;
+  private readonly torso = new TorsoMotion();
   private readonly inertia = new BodyInertia();
   private readonly follow = BONE_NAMES.map(() => new TurnSpring());
   private readonly layers = {
@@ -85,6 +91,7 @@ export class CharacterAnimator {
     this.dance = new DanceMotion(clip('dance'));
     this.bones = collectBones(root);
     this.skeleton = new Skeleton(this.bones);
+    this.guard = new ArmGuard(this.skeleton);
     this.standHeight = this.skeleton.restHip.y;
     this.shoulders = [this.bones.upperArmL, this.bones.upperArmR].map((bone) => ({ bone, rest: bone.position.clone() }));
     this.fingers = new FingerMotion(root, this.bones);
@@ -108,6 +115,7 @@ export class CharacterAnimator {
     pose.begin();
     const gaitHeight = this.writeGait(state, delta, time);
     this.writeLayers(state, delta, time);
+    this.torso.write(pose, state, this.gait * (1 - this.captured) * Number(state.grounded), delta);
     this.inertia.update(state, delta);
     this.inertia.write(pose, 1 - this.planted);
     this.followThrough(TORSO, state, delta);
@@ -117,6 +125,7 @@ export class CharacterAnimator {
     skeleton.placeHands(pose);
     this.followThrough(ARMS, state, delta);
     this.wrists.write(pose, delta, 1 - this.captured);
+    this.guard.write(pose);
     this.apply();
     this.writeFingers(state, delta, time);
     this.chains.update(delta, time, gust);
@@ -149,6 +158,8 @@ export class CharacterAnimator {
     if (this.enter(layers.transform, transforming, delta)) transformPose(pose, time);
     attack.update(state, delta);
     if (attack.weight > 0.004) attack.write(pose, state, time);
+    this.combat.update(state, delta);
+    this.combat.write(pose, state, time);
     if (this.enter(layers.hurt, hurt, delta)) hurtPose(pose);
   }
 
@@ -160,7 +171,7 @@ export class CharacterAnimator {
 
   /** en carrera o ataque el cuerpo esta tenso y responde antes; en reposo pesa. */
   private followThrough(names: readonly BoneName[], state: MotionState, delta: number): void {
-    const tension = 1 + 2.6 * Math.max(this.gait * state.speed, this.attack.weight * 0.9, this.layers.hurt.weight);
+    const tension = 1 + 2.6 * Math.max(this.gait * state.speed, this.attack.weight * 0.9, this.combat.strikeWeight, this.layers.hurt.weight);
     for (const name of names) {
       const index = boneIndex(name);
       const [frequency, damping] = FOLLOW[name]!;
@@ -252,7 +263,7 @@ export class CharacterAnimator {
       grips.fist = this.captured * this.dance.fist(side as 0 | 1);
       grips.rest = pose.contact(side as 0 | 1);
       grips.tense = attack.fingers.tense;
-      grips.burst = attack.fingers.burst;
+      grips.burst = Math.max(attack.fingers.burst, this.combat.open);
       grips.hurt = layers.hurt.weight;
     });
     fingers.beat = this.dance.beat * Math.PI;

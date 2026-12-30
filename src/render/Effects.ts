@@ -42,6 +42,10 @@ export class Effects {
     this.drops.setViewport(pixelHeight, fov);
   }
 
+  setDensity(density: number): void {
+    this.sparks.density = this.drops.density = density;
+  }
+
   /** intensidad actual del relampago lejano. */
   get distantFlash(): number {
     return this.skyFlash;
@@ -109,10 +113,23 @@ export class Effects {
       this.camera.addShake(0.35);
       this.sparks.burst(x, y, 0.3, { count: 18, color: COLORS.spark, speed: 6, size: 0.14, life: 0.4, gravity: 6 });
     });
-    events.on('shieldBlock', (x, y) => {
+    events.on('paintBlock', (x, y) => {
       this.startRing(x, y);
       this.sparks.burst(x, y, 0.3, { count: 14, color: COLORS.magenta, speed: 5, size: 0.13, life: 0.4, gravity: 4 });
     });
+    events.on('shieldOn', (x, y) => this.sparks.burst(x, y, 0.3, { count: 18, color: COLORS.violet, speed: 4, size: 0.1, life: 0.45, gravity: 0 }));
+    events.on('shieldHit', (x, y) => {
+      this.camera.addShake(0.1);
+      this.sparks.burst(x, y, 0.3, { count: 14, color: COLORS.magenta, speed: 5, size: 0.11, life: 0.35, gravity: 3 });
+    });
+    events.on('shieldEmpty', (x, y) => {
+      this.startRing(x, y);
+      this.camera.addShake(0.12);
+      this.sparks.burst(x, y, 0.7, { count: 30, color: COLORS.violet, speed: 3.5, size: 0.1, life: 0.6, gravity: 7 });
+    });
+    events.on('recover', (x, y) => this.sparks.burst(x, y - 0.4, 0.3, { count: 12, color: COLORS.health, speed: 1.4, size: 0.09, life: 0.7, gravity: -2 }));
+    events.on('melee', () => this.camera.addShake(0.07));
+    events.on('meleeHit', (x, y) => this.sparks.burst(x, y, 0.25, { count: 16, color: COLORS.magenta, speed: 6.5, size: 0.13, life: 0.32, gravity: 5 }));
     events.on('paintStart', (x, y) => {
       this.startRing(x, y);
       this.lights.pulse();

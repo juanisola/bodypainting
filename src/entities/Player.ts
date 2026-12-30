@@ -2,14 +2,19 @@ import * as THREE from 'three';
 import { CharacterModel } from '../character/CharacterModel';
 import type { CharacterAssets } from '../character/characterAssets';
 import { createMotion } from '../character/motionState';
-import { BEAM, LOOP, NORMAL_SHOT, PAINT, PAINT_SHOT, PLAYER } from '../config/gameConfig';
+import { BEAM, LOOP, MELEE, NORMAL_SHOT, PAINT, PAINT_SHOT, PLAYER, SHIELD, SHOT_WINDUP } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import type { Input } from '../core/Input';
-import { approach, clamp, damp } from '../core/math';
+import { approach, clamp } from '../core/math';
 import { followGround, moveBody, type Body, type Solid } from '../physics/collision';
+import { BodyTracker } from './BodyTracker';
+import type { MeleeStrike } from './MeleeStrike';
+import { PaintEnergy } from './PaintEnergy';
 import type { Projectiles } from './Projectiles';
 import type { SonicBeam } from './SonicBeam';
+import { SonicShield } from './SonicShield';
 import { SpeakerWeapon, type WeaponCarrier } from './SpeakerWeapon';
+import { Vitality } from './Vitality';
 
 /** giro del modelo: se deja ver parte del frente para que se distingan los parlantes. */
 const SIDE_YAW = 1.08;
@@ -17,26 +22,32 @@ const RUN_YAW = 1.32;
 /** al usar los parlantes gira hacia camara para que se vea de donde sale el ataque. */
 const ATTACK_YAW = 0.86;
 const TRANSFORM_POSE_TIME = 0.75;
-/** mas rapido que esto no es movimiento sino una reaparicion. */
-const MAX_DRIFT = 14;
 
-/** personaje jugable: movimiento, disparo, vida y transformacion. */
+/** lo que lanza el personaje; vive en el mundo porque sigue existiendo lejos de el. */
+export interface Arsenal {
+  readonly projectiles: Projectiles;
+  readonly beam: SonicBeam;
+  readonly melee: MeleeStrike;
+}
+
+/** personaje jugable: movimiento, ataques, escudo y transformacion. */
 export class Player implements WeaponCarrier {
   readonly body: Body = {
     x: 0, y: 0, velocityX: 0, velocityY: 0, halfWidth: PLAYER.halfWidth, height: PLAYER.height, ground: null,
   };
   readonly model: CharacterModel;
-  health: number = PLAYER.maxHealth;
-  energy = 0;
+  readonly vitality: Vitality;
+  readonly shield: SonicShield;
   paintTime = 0;
   facing: 1 | -1 = 1;
   recoil = 0;
+  /** golpe cercano en curso, de uno a cero. */
+  strike = 0;
   /** profundidad fuera del plano de juego: solo cambia al entrar al ascensor. */
   depth = 0;
   readonly weapon: SpeakerWeapon;
   private coyote = 0;
   private jumpBuffer = 0;
-  private invincible = 0;
   private hurtLock = 0;
   private wasGrounded = true;
   /** reloj del baile final; negativo mientras no corresponde. */
@@ -44,13 +55,30 @@ export class Player implements WeaponCarrier {
   /** hacia donde mira durante el viaje final. */
   rideYaw = 0;
   private lastSpeed = 0;
-  private yaw = SIDE_YAW;
   private readonly safePoint = { x: 0, y: 0 };
   private readonly motion = createMotion();
+  private readonly tracker: BodyTracker;
+  private readonly tank = new PaintEnergy();
 
-  constructor(assets: CharacterAssets, private readonly events: EventBus, private readonly projectiles: Projectiles, private readonly beam: SonicBeam) {
+  constructor(assets: CharacterAssets, private readonly events: EventBus, private readonly arsenal: Arsenal) {
     this.model = new CharacterModel(assets);
+    this.tracker = new BodyTracker(this.model.group, this.motion, SIDE_YAW);
     this.weapon = new SpeakerWeapon(events, this);
+    this.vitality = new Vitality(events);
+    this.shield = new SonicShield(events, this.tank);
+  }
+
+  get health(): number {
+    return this.vitality.health;
+  }
+
+  get energy(): number {
+    return this.tank.value;
+  }
+
+  /** alcance del golpe cercano; el escudo lo empuja mas lejos. */
+  get meleeReach(): number {
+    return this.shield.active ? MELEE.shieldReach : MELEE.reach;
   }
 
   get isPainted(): boolean {
@@ -58,15 +86,17 @@ export class Player implements WeaponCarrier {
   }
 
   get canTransform(): boolean {
+    // con el escudo encendido el medidor nunca esta lleno: nunca conviven las dos protecciones.
     return !this.isPainted && this.energy >= PAINT.maxEnergy;
   }
 
   spawn(x: number, y: number): void {
     Object.assign(this.body, { x, y, velocityX: 0, velocityY: 0, ground: null });
     Object.assign(this.safePoint, { x, y });
-    this.health = PLAYER.maxHealth;
-    this.energy = this.paintTime = this.recoil = this.depth = 0;
-    this.invincible = this.hurtLock = this.jumpBuffer = 0;
+    this.vitality.reset();
+    this.shield.turnOff();
+    this.tank.value = this.paintTime = this.recoil = this.strike = this.depth = 0;
+    this.hurtLock = this.jumpBuffer = 0;
     this.weapon.reset();
     this.facing = 1;
     this.danceTime = -1;
@@ -102,75 +132,59 @@ export class Player implements WeaponCarrier {
     motion.recoil = this.recoil;
     motion.charge = this.weapon.charge;
     motion.beaming = this.weapon.isBeaming;
+    motion.strike = this.strike;
+    motion.shielding = this.shield.active;
     motion.hurt = this.hurtLock > 0;
     motion.transforming = this.paintTime > PAINT.duration - TRANSFORM_POSE_TIME;
     motion.danceTime = this.danceTime;
-    const attacking = this.recoil > 0.1 || motion.windup > 0 || motion.beaming || motion.charge > 0;
+    const attacking = this.recoil > 0.1 || motion.windup > 0 || motion.beaming || motion.charge > 0 || this.strike > 0;
     const sideYaw = attacking ? ATTACK_YAW : motion.speed > 0.3 ? RUN_YAW : SIDE_YAW;
-    this.turnBody(facingYaw ?? sideYaw * this.facing, facingYaw === undefined ? 12 : 4.6, delta);
-    this.moveBodyTo(body.x, body.y, this.depth, delta);
-    // el parpadeo comunica la invencibilidad temporal.
-    this.model.group.visible = this.invincible <= 0 || this.hurtLock > 0 || Math.sin(time * 42) > -0.35;
+    this.tracker.turn(facingYaw ?? sideYaw * this.facing, facingYaw === undefined ? 12 : 4.6, delta);
+    this.tracker.move(body.x, body.y, this.depth, delta);
+    // el parpadeo comunica la invencibilidad temporal; con el escudo ya la comunica la burbuja.
+    this.model.group.visible = this.vitality.invincible <= 0 || this.shield.active || this.hurtLock > 0 || Math.sin(time * 42) > -0.35;
     this.model.update(motion, this.isPainted, delta, time);
   }
 
-  private turnBody(target: number, rate: number, delta: number): void {
-    const before = this.yaw;
-    this.yaw = damp(before, target, rate, delta);
-    this.motion.spin = (this.yaw - before) / Math.max(delta, 1e-3);
-    this.model.group.rotation.y = this.yaw;
-  }
-
-  /** mide el desplazamiento visto desde el cuerpo: con eso los pies saben cuanto se corrio el piso. */
-  private moveBodyTo(x: number, y: number, z: number, delta: number): void {
-    const { position } = this.model.group;
-    const inverse = 1 / Math.max(delta, 1e-3);
-    const speedX = (x - position.x) * inverse;
-    const speedZ = (z - position.z) * inverse;
-    const jumped = Math.hypot(speedX, speedZ) > MAX_DRIFT;
-    const cos = Math.cos(this.yaw);
-    const sin = Math.sin(this.yaw);
-    this.motion.driftX = jumped ? 0 : speedX * cos - speedZ * sin;
-    this.motion.driftZ = jumped ? 0 : speedX * sin + speedZ * cos;
-    position.set(x, y, z);
-  }
-
-  /** aplica dano salvo invencibilidad o escudo de pintura. */
+  /** aplica dano salvo invencibilidad, pintura o lo que alcance a cubrir el escudo. */
   takeDamage(amount: number, sourceX: number): void {
-    if (this.invincible > 0) return;
-    this.invincible = PLAYER.invincibleTime;
+    const { body, vitality } = this;
+    if (vitality.invincible > 0) return;
+    const chest = body.y + 1;
     if (this.isPainted) {
-      this.events.emit('shieldBlock', this.body.x, this.body.y + 1);
+      vitality.invincible = PLAYER.invincibleTime;
+      this.events.emit('paintBlock', body.x, chest);
       return;
     }
-    this.health = Math.max(0, this.health - amount);
+    const left = this.shield.absorb(amount, body.x + Math.sign(sourceX - body.x) * 0.7, chest);
+    if (left <= 0) {
+      vitality.invincible = SHIELD.hitInterval;
+      return;
+    }
+    vitality.hurt(left);
     this.weapon.cancel();
     this.hurtLock = PLAYER.hurtLockTime;
-    this.body.velocityX = (this.body.x < sourceX ? -1 : 1) * PLAYER.knockbackX;
-    this.body.velocityY = PLAYER.knockbackY;
-    this.events.emit('hurt', this.body.x, this.body.y + 1);
+    body.velocityX = (body.x < sourceX ? -1 : 1) * PLAYER.knockbackX;
+    body.velocityY = PLAYER.knockbackY;
+    this.events.emit('hurt', body.x, chest);
   }
 
   /** la caida ignora el escudo porque es un error de plataforma y no un golpe. */
   fall(amount: number): void {
-    this.health = Math.max(0, this.health - amount);
+    this.vitality.hurt(amount);
     this.events.emit('hurt', this.body.x, this.safePoint.y);
     Object.assign(this.body, { x: this.safePoint.x, y: this.safePoint.y + 0.05, velocityX: 0, velocityY: 0 });
-    this.invincible = PLAYER.invincibleTime;
   }
 
   gainEnergy(amount: number): void {
-    if (!this.isPainted) this.energy = Math.min(PAINT.maxEnergy, this.energy + amount);
-  }
-
-  heal(amount: number): void {
-    this.health = Math.min(PLAYER.maxHealth, this.health + amount);
+    if (!this.isPainted) this.tank.value += amount;
   }
 
   /** queda quieto dentro del ascensor. */
   celebrate(): void {
     this.body.velocityX = this.body.velocityY = 0;
-    this.invincible = this.hurtLock = this.recoil = 0;
+    this.vitality.invincible = this.hurtLock = this.recoil = this.strike = 0;
+    this.shield.turnOff();
     this.weapon.reset();
   }
 
@@ -178,14 +192,16 @@ export class Player implements WeaponCarrier {
     this.coyote -= delta;
     this.jumpBuffer -= delta;
     this.weapon.tick(delta);
-    this.invincible -= delta;
+    this.vitality.update(delta, this.body.x, this.body.y + 1);
+    this.shield.update(delta, this.body.x, this.body.y + 1);
+    this.strike = Math.max(0, this.strike - delta / MELEE.time);
     this.hurtLock -= delta;
     this.recoil = this.weapon.isBeaming ? 1 : Math.max(0, this.recoil - delta * 3.6);
     if (this.isPainted) {
       this.paintTime = Math.max(0, this.paintTime - delta);
-      this.energy = (this.paintTime / PAINT.duration) * PAINT.maxEnergy;
+      this.tank.value = (this.paintTime / PAINT.duration) * PAINT.maxEnergy;
       if (this.paintTime === 0) this.events.emit('paintEnd', this.body.x, this.body.y + 1);
-    } else {
+    } else if (!this.shield.active) {
       this.gainEnergy(PAINT.passiveGain * delta);
     }
   }
@@ -195,29 +211,36 @@ export class Player implements WeaponCarrier {
     if (input.axis !== 0 && !this.weapon.isBeaming) this.facing = input.axis > 0 ? 1 : -1;
     if (input.consumePress('jump')) this.jumpBuffer = PLAYER.jumpBufferTime;
     if (input.consumePress('transform') && this.canTransform) this.startPaint();
+    if (input.consumePress('shield') && !this.isPainted) this.shield.toggle(this.body.x, this.body.y + 1);
     this.weapon.handle(delta, input, this.body.x, this.body.y + PLAYER.muzzleHeight);
   }
 
   private startPaint(): void {
     this.paintTime = PAINT.duration;
-    this.invincible = Math.max(this.invincible, 0.01);
     this.events.emit('paintStart', this.body.x, this.body.y + 1);
   }
 
-  /** onda corta, una por toque. */
-  fireShot(): void {
-    const stats = this.isPainted ? PAINT_SHOT : NORMAL_SHOT;
+  /** golpe si hay algo al alcance y onda si no; devuelve la espera hasta el proximo ataque. */
+  attack(): number {
+    const { body, facing, isPainted } = this;
+    const y = body.y + PLAYER.muzzleHeight;
+    if (this.arsenal.melee.tryStrike(body.x, y, facing, this.meleeReach, isPainted ? MELEE.paintDamage : MELEE.damage)) {
+      this.strike = 1;
+      return MELEE.cooldown;
+    }
+    const stats = isPainted ? PAINT_SHOT : NORMAL_SHOT;
     this.recoil = 1;
-    const x = this.body.x + this.facing * PLAYER.muzzleReach;
-    const y = this.body.y + PLAYER.muzzleHeight;
-    this.projectiles.fire(x, y, this.facing, stats, this.model.speakers);
-    this.events.emit(this.isPainted ? 'paintShot' : 'shot', x, y);
+    const x = body.x + facing * PLAYER.muzzleReach;
+    this.arsenal.projectiles.fire(x, y, facing, stats, this.model.speakers);
+    this.events.emit(isPainted ? 'paintShot' : 'shot', x, y);
+    // la espera del disparo se cuenta desde el toque, que ya gasto la preparacion.
+    return stats.cooldown - SHOT_WINDUP;
   }
 
   /** rayo sostenido que sale de los dos parlantes. */
   fireBeam(): void {
     this.recoil = 1;
-    this.beam.fire(this.isPainted);
+    this.arsenal.beam.fire(this.isPainted);
   }
 
   private stepPhysics(delta: number, axis: number, input: Input, solids: readonly Solid[]): void {

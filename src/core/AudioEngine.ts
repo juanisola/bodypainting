@@ -1,5 +1,6 @@
 import { EventBus } from './EventBus';
 import { MusicLoop } from './MusicLoop';
+import { ShieldHum } from './ShieldHum';
 
 interface ToneOptions {
   readonly type: OscillatorType;
@@ -16,6 +17,7 @@ export class AudioEngine {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private music: MusicLoop | null = null;
+  private hum: ShieldHum | null = null;
   private muted = false;
 
   constructor(events: EventBus) {
@@ -33,13 +35,14 @@ export class AudioEngine {
     void this.context?.suspend();
   }
 
-  get isMuted(): boolean {
-    return this.muted;
-  }
-
   setMuted(muted: boolean): void {
     this.muted = muted;
     if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
+  }
+
+  /** en pausa o en un menu los sonidos sostenidos callan; la musica sigue. */
+  setPlaying(playing: boolean): void {
+    this.hum?.setPlaying(playing);
   }
 
   private createGraph(): void {
@@ -52,6 +55,7 @@ export class AudioEngine {
     this.master = master;
     this.noise = this.createNoise(context);
     this.music = new MusicLoop(context, master, this.noise);
+    this.hum = new ShieldHum(context, master);
   }
 
   private createNoise(context: AudioContext): AudioBuffer {
@@ -99,6 +103,32 @@ export class AudioEngine {
     }));
   }
 
+  private bindShield(events: EventBus): void {
+    events.on('shieldOn', () => {
+      this.hum?.setActive(true);
+      this.tone({ type: 'triangle', from: 180, to: 720, duration: 0.24, volume: 0.17 });
+    });
+    events.on('shieldOff', () => {
+      this.hum?.setActive(false);
+      this.tone({ type: 'triangle', from: 560, to: 150, duration: 0.22, volume: 0.13 });
+    });
+    events.on('shieldEmpty', () => {
+      this.hum?.setActive(false);
+      this.tone({ type: 'sawtooth', from: 480, to: 48, duration: 0.5, volume: 0.17 });
+      this.burst(1700, 0.3, 0.2);
+    });
+    events.on('shieldDenied', () => this.tone({ type: 'square', from: 150, to: 110, duration: 0.12, volume: 0.07 }));
+    events.on('shieldHit', () => {
+      this.tone({ type: 'sine', from: 760, to: 210, duration: 0.24, volume: 0.22 });
+      this.burst(1200, 0.12, 0.16);
+    });
+    events.on('recover', () => this.chord([523, 784], 0.09, 0.22));
+    events.on('melee', () => {
+      this.tone({ type: 'square', from: 210, to: 55, duration: 0.15, volume: 0.16 });
+      this.burst(2100, 0.12, 0.26);
+    });
+  }
+
   private bindEvents(events: EventBus): void {
     events.on('jump', () => this.tone({ type: 'triangle', from: 210, to: 430, duration: 0.14, volume: 0.16 }));
     events.on('land', () => this.burst(320, 0.07, 0.16));
@@ -121,7 +151,8 @@ export class AudioEngine {
       this.tone({ type: 'sine', from: 110, to: 34, duration: 0.4, volume: 0.35 });
     });
     events.on('hurt', () => this.tone({ type: 'sawtooth', from: 330, to: 70, duration: 0.3, volume: 0.24 }));
-    events.on('shieldBlock', () => this.tone({ type: 'sine', from: 900, to: 380, duration: 0.2, volume: 0.2 }));
+    events.on('paintBlock', () => this.tone({ type: 'sine', from: 900, to: 380, duration: 0.2, volume: 0.2 }));
+    this.bindShield(events);
     events.on('paintStart', () => {
       this.tone({ type: 'sawtooth', from: 45, to: 210, duration: 0.7, volume: 0.3 });
       this.burst(700, 0.8, 0.4);

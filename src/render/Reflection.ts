@@ -37,8 +37,10 @@ export class Reflection {
   private readonly corner = new THREE.Vector4();
   private readonly aim = new THREE.Vector3();
 
+  private scale = 0.5;
+
   /** hidden se omite del reflejo porque depende de la pantalla y no del espacio. */
-  constructor(private readonly hidden: readonly THREE.Object3D[], private readonly scale: number) {
+  constructor(private readonly hidden: readonly THREE.Object3D[]) {
     this.uniforms = {
       uMirror: { value: this.black },
       uMirrorMatrix: { value: new THREE.Matrix4() },
@@ -46,6 +48,11 @@ export class Reflection {
       uMirrorPower: { value: 0 },
       uTime: { value: 0 },
     };
+  }
+
+  /** tamano respecto de la pantalla; vale desde el proximo redimensionado. */
+  setScale(scale: number): void {
+    this.scale = scale;
   }
 
   resize(width: number, height: number): void {

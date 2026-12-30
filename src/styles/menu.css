@@ -4,8 +4,7 @@
   pointer-events: none;
 }
 
-.menu button,
-.menu label {
+.menu button {
   pointer-events: auto;
 }
 
@@ -154,41 +153,6 @@
   background: var(--magenta);
   content: '';
   transform: rotate(45deg);
-}
-
-.menu-sheet {
-  display: grid;
-  width: 100%;
-  margin-bottom: 1.4vh;
-}
-
-.menu-sheet > * {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 44px;
-  font-weight: 600;
-  border-bottom: 1px solid rgb(205 180 245 / 16%);
-}
-
-.menu-sheet > div {
-  min-height: 4.7vh;
-}
-
-.menu-sheet dd {
-  color: #cdb4f5;
-  font-weight: 500;
-}
-
-.menu-sheet label {
-  cursor: pointer;
-}
-
-.menu-sheet input {
-  width: 24px;
-  height: 24px;
-  accent-color: var(--magenta);
 }
 
 .menu-close {

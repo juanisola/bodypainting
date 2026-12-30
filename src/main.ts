@@ -4,15 +4,18 @@ import '@fontsource/poppins/latin-800.css';
 import './styles/fonts.css';
 import './styles/base.css';
 import './styles/hud.css';
-import './styles/controls-hint.css';
+import './styles/coach.css';
 import './styles/menu.css';
 import './styles/menu-small.css';
 import './styles/screens.css';
+import './styles/drawer.css';
 import './styles/touch.css';
 import { loadGameAssets } from './core/assets';
 import { Game } from './core/Game';
 import { registerServiceWorker } from './core/pwa';
+import { preventPageZoom } from './core/viewport';
 import { requireElement } from './ui/dom';
+import { InstallOffer } from './ui/InstallOffer';
 
 /** descarga los recursos y crea el juego con la pantalla de carga a la vista. */
 async function boot(): Promise<void> {
@@ -28,5 +31,8 @@ async function boot(): Promise<void> {
   }
 }
 
-registerServiceWorker();
-void boot();
+preventPageZoom();
+// el navegador avisa que se puede instalar una sola vez, a veces antes de terminar la carga.
+new InstallOffer();
+// despues de cargar: descargar todo para jugar sin conexion competia con los mismos archivos.
+void boot().then(registerServiceWorker);

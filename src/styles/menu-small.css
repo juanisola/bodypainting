@@ -27,19 +27,6 @@
     min-height: 40px;
     font-size: 21px;
   }
-
-  .menu-sheet {
-    margin-bottom: 2px;
-    font-size: 13px;
-  }
-
-  .menu-sheet > * {
-    min-height: 27px;
-  }
-
-  .menu-sheet > label {
-    min-height: 40px;
-  }
 }
 
 /* telefono parado: titulo arriba, personaje al medio y opciones abajo, al alcance del pulgar. */
@@ -79,10 +66,6 @@
   .menu-item {
     min-height: 48px;
     font-size: 26px;
-  }
-
-  .menu-sheet > div {
-    min-height: 32px;
   }
 
   .menu .legal {

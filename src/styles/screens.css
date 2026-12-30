@@ -63,9 +63,28 @@ h2 {
   text-wrap: balance;
 }
 
-@media (max-height: 460px) {
+/* cinco botones apilados no entran en un telefono acostado: van de a dos. */
+@media (max-height: 520px) {
   .button {
-    margin-top: 14px;
+    min-height: 46px;
+    margin-top: 12px;
+    font-size: 25px;
+  }
+
+  #screen-pause {
+    flex-flow: row wrap;
+    align-content: center;
+    gap: 10px 14px;
+    padding-inline: 12vw;
+  }
+
+  #screen-pause h2 {
+    width: 100%;
+  }
+
+  #screen-pause .button {
+    flex: 0 1 240px;
+    margin: 0;
   }
 }
 

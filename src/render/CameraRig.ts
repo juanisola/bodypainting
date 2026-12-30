@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { CAMERA, MENU_FRAME } from '../config/gameConfig';
-import { damp, lerp, smoothstep } from '../core/math';
+import { clamp, damp, lerp, smoothstep } from '../core/math';
+import { CAMERA_DEFAULTS, type CameraSettings } from '../core/settings';
+
+/** lo que ocupa el personaje, del piso al rodete y hasta la punta de la mano, con algo de aire. */
+const SUBJECT = { below: 0.3, above: 2.2, side: 0.95 } as const;
 
 /** camara lateral con anticipacion, sacudida y acercamiento para los menus. */
 export class CameraRig {
@@ -18,6 +22,8 @@ export class CameraRig {
   /** en la pelea final con el telefono parado se aleja: la jefa ataca desde mas lejos de lo que se veria. */
   isDuel = false;
   private duel = 0;
+  /** preferencias de la persona sobre el encuadre recomendado. */
+  settings: CameraSettings = CAMERA_DEFAULTS;
   /** hay personas a las que las sacudidas les molestan: se pueden apagar. */
   shakeEnabled = true;
 
@@ -52,14 +58,14 @@ export class CameraRig {
   /** close en uno encuadra al personaje de cerca, como en la portada. */
   update(x: number, y: number, facing: number, close: number, delta: number, time: number): void {
     const shape = this.camera.aspect < 1 ? 'tall' : 'wide';
-    this.look = damp(this.look, facing * CAMERA.lookAhead[shape], 2.6, delta);
-    this.focus.x = damp(this.focus.x, x, 9, delta);
-    this.focus.y = damp(this.focus.y, y, 5, delta);
+    this.look = damp(this.look, facing * CAMERA.lookAhead[shape] * this.settings.lead, 2.6, delta);
+    this.focus.x = damp(this.focus.x, x, 9 * this.settings.follow, delta);
+    this.focus.y = damp(this.focus.y, y, 5 * this.settings.follow, delta);
     this.closeness = damp(this.closeness, close, 3.2, delta);
     this.bust = damp(this.bust, Number(this.closeUp && close > 0), 3.4, delta);
     this.shake = damp(this.shake, 0, 7, delta);
     this.duel = damp(this.duel, Number(this.isDuel && shape === 'tall'), 1.8, delta);
-    const distance = this.distance * lerp(1, CAMERA.duelZoom, this.duel);
+    const distance = this.distance * this.settings.distance * lerp(1, CAMERA.duelZoom, this.duel);
     const amount = smoothstep(0, 1, this.closeness);
     const isPortrait = shape === 'tall';
     const frame = MENU_FRAME[shape];
@@ -67,10 +73,16 @@ export class CameraRig {
     const closeX = this.offCenter ? lerp(frame.shift, isPortrait ? 0 : -0.2, this.bust) : 0;
     const closeY = lerp(frame.height, isPortrait ? 1.2 : 1.58, this.bust);
     // el borde izquierdo del departamento es una pared: mostrar mas alla romperia la escena.
-    const leftmost = CAMERA.minX + distance * Math.tan(THREE.MathUtils.degToRad(CAMERA.fov) / 2) * this.camera.aspect;
-    const target = Math.max(this.focus.x + lerp(this.look, closeX, amount), lerp(leftmost, this.focus.x + closeX, amount));
+    const halfHeight = distance * Math.tan(THREE.MathUtils.degToRad(CAMERA.fov) / 2);
+    const halfWidth = halfHeight * this.camera.aspect;
+    const leftmost = CAMERA.minX + halfWidth;
+    // con cualquier ajuste y en cualquier caida el personaje queda entero dentro de la pantalla.
+    const slack = Math.max(0, halfWidth - SUBJECT.side);
+    const followX = clamp(this.focus.x + this.look, x - slack, x + slack);
+    const followY = clamp(this.focus.y + CAMERA.heightOffset[shape] + this.settings.height, y + SUBJECT.above - halfHeight, y + halfHeight - SUBJECT.below);
+    const target = Math.max(lerp(followX, this.focus.x + closeX, amount), lerp(leftmost, this.focus.x + closeX, amount));
     const centerX = target + Math.sin(time * 61) * this.shake * 0.35;
-    const centerY = this.focus.y + lerp(CAMERA.heightOffset[shape], closeY, amount) + Math.cos(time * 73) * this.shake * 0.35;
+    const centerY = lerp(followY, this.focus.y + closeY, amount) + Math.cos(time * 73) * this.shake * 0.35;
     const closeDistance = lerp(frame.distance, isPortrait ? 3 : 1.2, this.bust);
     const tilt = lerp(CAMERA.tilt, lerp(0.12, 0.02, this.bust), amount);
     this.camera.position.set(centerX, centerY + tilt, lerp(distance, closeDistance, amount));

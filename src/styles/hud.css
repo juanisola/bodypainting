@@ -86,6 +86,25 @@
   color: var(--magenta);
 }
 
+.is-shielded .meter-energy .meter-track {
+  box-shadow: inset 0 0 0 1px var(--magenta), 0 0 14px var(--magenta);
+}
+
+.is-shielded .hud-status {
+  color: var(--magenta);
+}
+
+/* el pulso avisa que la vida esta volviendo sola. */
+.is-recovering .meter-health .meter-track {
+  animation: recover 1.1s ease-in-out infinite;
+}
+
+@keyframes recover {
+  50% {
+    box-shadow: inset 0 0 0 1px var(--health), 0 0 14px var(--health);
+  }
+}
+
 .is-critical .meter-health .meter-fill {
   background: #ff5468;
 }

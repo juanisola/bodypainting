@@ -2,15 +2,17 @@ import * as THREE from 'three';
 import type { BoneMap } from '../skeletonSpec';
 import { boneIndex } from '../skeletonSpec';
 import type { Anchor, PoseWriter, Side } from './PoseWriter';
+import { HandFacing } from './HandFacing';
 import { LimbSolver } from './LimbSolver';
 
 const SUFFIX = ['L', 'R'] as const;
 const INDEX = {
   hips: boneIndex('hips'), spine: boneIndex('spine'), chest: boneIndex('chest'), neck: boneIndex('neck'), head: boneIndex('head'),
 };
-const limb = (name: 'upperArm' | 'foreArm' | 'thigh' | 'shin' | 'foot'): readonly number[] => SUFFIX.map((side) => boneIndex(`${name}${side}`));
+const limb = (name: 'upperArm' | 'foreArm' | 'hand' | 'thigh' | 'shin' | 'foot'): readonly number[] => SUFFIX.map((side) => boneIndex(`${name}${side}`));
 const UPPER = limb('upperArm');
 const FORE = limb('foreArm');
+const HAND = limb('hand');
 const THIGH = limb('thigh');
 const SHIN = limb('shin');
 const FOOT = limb('foot');
@@ -28,11 +30,12 @@ export class Skeleton {
   readonly restHip: THREE.Vector3;
   readonly restAnkle: number;
   readonly legLength: number;
-  private readonly chest = createJoint();
-  private readonly head = createJoint();
-  private readonly offsets: Readonly<Record<string, THREE.Vector3>>;
-  private readonly arms: readonly LimbSolver[];
+  readonly chest = createJoint();
+  readonly head = createJoint();
+  readonly offsets: Readonly<Record<string, THREE.Vector3>>;
+  readonly arms: readonly LimbSolver[];
   private readonly legs: readonly LimbSolver[];
+  private readonly facings: readonly HandFacing[];
   private readonly root = new THREE.Vector3();
   private readonly target = new THREE.Vector3();
   private readonly other = new THREE.Vector3();
@@ -45,6 +48,7 @@ export class Skeleton {
     const { offsets } = this;
     this.arms = SUFFIX.map((side) => new LimbSolver(offsets[`foreArm${side}`], offsets[`hand${side}`]));
     this.legs = SUFFIX.map((side) => new LimbSolver(offsets[`shin${side}`], offsets[`foot${side}`]));
+    this.facings = [new HandFacing(bones.handL, 0), new HandFacing(bones.handR, 1)];
     this.restHip = offsets.hips;
     this.legLength = this.legs[0].length;
     this.restAnkle = offsets.hips.y + offsets.thighL.y + offsets.shinL.y + offsets.footL.y;
@@ -122,6 +126,12 @@ export class Skeleton {
       arm.solve(root, target, pole, chest.turn);
       pose.turns[UPPER[side]].slerp(turn.copy(inverse.copy(chest.turn).invert()).multiply(arm.upper), goal.weight);
       pose.turns[FORE[side]].slerp(turn.copy(inverse.copy(arm.upper).invert()).multiply(arm.lower), goal.weight);
+      if (goal.facing > 0) {
+        const anchor = this[goal.facingAnchor].turn;
+        target.copy(goal.fingers).applyQuaternion(anchor);
+        other.copy(goal.palm).applyQuaternion(anchor);
+        this.facings[side].solve(target, other, arm.lower, pose.turns[FORE[side]], pose.turns[HAND[side]], goal.weight * goal.facing);
+      }
     }
   }
 

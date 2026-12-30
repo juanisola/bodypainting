@@ -1,6 +1,7 @@
 /** sucesos del juego que interesan al audio, los efectos y la interfaz. */
 export type GameEvent =
-  | 'jump' | 'land' | 'shot' | 'charge' | 'chargeReady' | 'beam' | 'paintShot' | 'shotHit' | 'hurt' | 'shieldBlock'
+  | 'jump' | 'land' | 'shot' | 'charge' | 'chargeReady' | 'beam' | 'paintShot' | 'shotHit' | 'hurt' | 'recover'
+  | 'paintBlock' | 'shieldOn' | 'shieldOff' | 'shieldEmpty' | 'shieldDenied' | 'shieldHit' | 'melee' | 'meleeHit'
   | 'warn' | 'strike' | 'paintStart' | 'paintEnd' | 'droneDestroyed'
   | 'droneAim' | 'droneShot' | 'enemyShotHit'
   | 'shadowIntro' | 'shadowWindup' | 'shadowShot' | 'shadowDash' | 'shadowSlam' | 'shadowPhase' | 'shadowDefeated'

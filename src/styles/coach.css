@@ -1,0 +1,72 @@
+/* indicacion de una linea: arriba, lejos del personaje, y sin interceptar toques salvo en su boton. */
+.coach {
+  position: fixed;
+  top: calc(var(--edge-top) + 4px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: min(520px, 40vw);
+  padding: 8px 8px 8px 18px;
+  background: rgb(8 4 18 / 82%);
+  border-left: 3px solid var(--magenta);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: coach-in 0.35s ease-out;
+}
+
+.coach button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: 600 13px/1 var(--font);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.coach button:hover {
+  color: var(--ink);
+}
+
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
+/* la barra de la jefa ocupa el mismo lugar. */
+.hud:has(.boss-bar:not([hidden])) ~ .coach {
+  top: calc(var(--edge-top) + 52px);
+}
+
+@media (max-height: 520px) {
+  .coach {
+    left: 63%;
+    max-width: 36vw;
+    font-size: 13px;
+    padding-block: 2px;
+  }
+}
+
+@media (orientation: portrait) {
+  .coach {
+    left: 50%;
+    top: calc(var(--edge-top) + 84px);
+    width: calc(100vw - 36px);
+    max-width: 480px;
+    font-size: 14px;
+  }
+
+  .hud:has(.boss-bar:not([hidden])) ~ .coach {
+    top: calc(var(--edge-top) + 138px);
+  }
+}

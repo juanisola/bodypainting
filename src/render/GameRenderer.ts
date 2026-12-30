@@ -5,14 +5,16 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { AdaptiveQuality } from './AdaptiveQuality';
+import { inspectDevice, lighterProfile, MIN_SCALE, PROFILES, type GraphicsDevice, type GraphicsSettings, type ProfileName } from './graphics';
 import { createGradePass } from './gradePass';
+import type { DrawingStatus } from '../ui/SettingsPanel';
 import type { Reflection } from './Reflection';
 import { guardMaterialLight } from './safeLight';
 
-/** en pantallas chicas el personaje ocupa pocos pixeles: bajar mas lo volvia un mosaico. */
-const MIN_SCALE = { touch: 0.76, desktop: 0.55 } as const;
 /** por debajo de esta calidad se apaga el reflejo, que dibuja la escena dos veces. */
 const REFLECTION_QUALITY = 0.8;
+/** en un monitor 4k el detalle extra casi no se ve y cuesta el doble: los perfiles se detienen en 1440p. */
+const PROFILE_PIXELS = 2560 * 1440;
 
 /** dibuja la escena con postproceso y ajusta la resolucion segun los fps. */
 export class GameRenderer {
@@ -20,10 +22,12 @@ export class GameRenderer {
   private readonly composer: EffectComposer;
   private readonly grade: ShaderPass;
   private readonly bloom: UnrealBloomPass;
-  private readonly basePixelRatio: number;
-  private readonly quality: AdaptiveQuality;
-  /** el resplandor es borroso por definicion: en el telefono se calcula con la cuarta parte de los pixeles. */
-  private readonly bloomShare: number;
+  readonly device: GraphicsDevice;
+  private readonly quality = new AdaptiveQuality();
+  private settings: GraphicsSettings;
+  /** perfil que el juego puede alivianar por su cuenta; nulo si lo eligio la persona. */
+  private automatic: ProfileName | null = null;
+  private pixelLimit = PROFILE_PIXELS;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -31,19 +35,20 @@ export class GameRenderer {
     private readonly camera: THREE.PerspectiveCamera,
     private readonly reflection: Reflection,
     isTouch: boolean,
+    /** sombras y particulas viven fuera del dibujo y se ajustan aparte. */
+    private readonly onSettings: (settings: GraphicsSettings) => void,
   ) {
     guardMaterialLight();
     // la escena recorre sus matrices una vez por cuadro y no una por cada dibujo.
     scene.matrixWorldAutoUpdate = false;
-    this.quality = new AdaptiveQuality(isTouch ? MIN_SCALE.touch : MIN_SCALE.desktop);
-    this.bloomShare = isTouch ? 0.5 : 1;
     this.webgl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.webgl.shadowMap.enabled = true;
     this.webgl.shadowMap.type = THREE.PCFShadowMap;
     this.webgl.toneMapping = THREE.ACESFilmicToneMapping;
     this.webgl.toneMappingExposure = 1.2;
-    this.basePixelRatio = Math.min(window.devicePixelRatio, isTouch ? 1.5 : 1.75);
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isTouch ? 2 : 4, stencilBuffer: true });
+    this.device = inspectDevice(this.webgl, isTouch);
+    this.settings = PROFILES[this.device.recommended];
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.settings.samples, stencilBuffer: true });
     this.composer = new EffectComposer(this.webgl, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.55, 0.92);
     this.grade = createGradePass();
@@ -51,16 +56,58 @@ export class GameRenderer {
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.composer.addPass(this.grade);
+  }
+
+  /** el juego elige el perfil y lo aliviana si el equipo no llega. */
+  useAutomatic(): void {
+    this.automatic = this.device.recommended;
+    this.apply(PROFILES[this.automatic], MIN_SCALE[this.automatic]);
+  }
+
+  /** perfil elegido a mano: conserva los efectos y solo ajusta la resolucion para mantener la fluidez. */
+  useProfile(name: ProfileName): void {
+    this.automatic = null;
+    this.apply(PROFILES[name], MIN_SCALE[name]);
+  }
+
+  /** ajustes propios: no se toca nada de lo elegido. */
+  useSettings(settings: GraphicsSettings): void {
+    this.automatic = null;
+    this.apply(settings, 1, Infinity);
+  }
+
+  /** lo que se esta dibujando ahora, para mostrarlo en los ajustes. */
+  get status(): DrawingStatus {
+    const { width, height } = this.webgl.domElement;
+    return { profile: this.automatic, width, height };
+  }
+
+  private apply(settings: GraphicsSettings, minScale: number, pixelLimit = PROFILE_PIXELS): void {
+    this.pixelLimit = pixelLimit;
+    this.settings = settings;
+    this.quality.restart(minScale);
+    this.bloom.enabled = settings.glow > 0;
+    this.reflection.setScale(settings.reflection);
+    for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
+      if (target.samples === settings.samples) continue;
+      target.samples = settings.samples;
+      // la cantidad de muestras se fija al reservar memoria: hay que soltarla para que se vuelva a crear.
+      target.dispose();
+    }
+    this.onSettings(settings);
     this.resize();
   }
 
   resize(): void {
-    const { innerWidth: width, innerHeight: height } = window;
-    const ratio = this.basePixelRatio * this.quality.scale;
+    const { clientWidth: width, clientHeight: height } = this.webgl.domElement;
+    const ratio = Math.min(window.devicePixelRatio, this.settings.resolution, Math.sqrt(this.pixelLimit / Math.max(1, width * height))) * this.quality.scale;
+    this.reflection.enabled = this.settings.reflection > 0 && (this.automatic === null || this.quality.scale >= REFLECTION_QUALITY);
     this.reflection.resize(width, height);
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(width, height);
-    this.bloom.setSize(width * ratio * this.bloomShare, height * ratio * this.bloomShare);
+    // el resplandor es borroso por definicion: puede calcularse con menos pixeles.
+    const share = this.settings.glow || 1;
+    this.bloom.setSize(width * ratio * share, height * ratio * share);
     this.webgl.setPixelRatio(ratio);
     this.webgl.setSize(width, height, false);
   }
@@ -73,12 +120,21 @@ export class GameRenderer {
   }
 
   render(rawDelta: number): void {
+    // cambiar el tamano borra el lienzo: despues de dibujar se veria un destello negro.
+    const verdict = this.quality.sample(rawDelta);
+    if (verdict === 'resize') this.resize();
+    if (verdict === 'lighten') this.lighten();
     this.scene.updateMatrixWorld();
     this.reflection.render(this.webgl, this.scene, this.camera);
     this.composer.render(rawDelta);
-    if (!this.quality.sample(rawDelta)) return;
-    this.reflection.enabled = this.quality.scale >= REFLECTION_QUALITY;
-    this.resize();
+  }
+
+  /** la resolucion ya no alcanza: se resignan efectos antes que fluidez. */
+  private lighten(): void {
+    const next = this.automatic && lighterProfile(this.automatic);
+    if (!next) return;
+    this.automatic = next;
+    this.apply(PROFILES[next], MIN_SCALE[next]);
   }
 
   /**

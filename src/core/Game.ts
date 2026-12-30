@@ -2,23 +2,21 @@ import * as THREE from 'three';
 import { BEAT_SECONDS, DANCE_BEATS } from '../character/motion/danceSteps';
 import { CAMERA } from '../config/gameConfig';
 import { PALETTE } from '../config/palette';
+import { Atmosphere } from '../render/Atmosphere';
 import { CameraRig } from '../render/CameraRig';
 import { Effects } from '../render/Effects';
 import { createEnvironment } from '../render/environment';
 import { GameRenderer } from '../render/GameRenderer';
-import { LightBeams } from '../render/LightBeams';
 import { LightRig } from '../render/LightRig';
-import { Mist } from '../render/Mist';
-import { NeonSigns } from '../render/NeonSigns';
-import { Rain } from '../render/Rain';
 import { Reflection } from '../render/Reflection';
-import { Sky } from '../render/Sky';
-import { Skyline } from '../render/Skyline';
 import { MenuStage } from '../menu/MenuStage';
-import { ControlsHint } from '../ui/ControlsHint';
+import { Coach } from '../ui/Coach';
+import { showDeviceNotice } from '../ui/DeviceNotice';
+import { Drawers } from '../ui/Drawers';
 import { Hud } from '../ui/Hud';
 import { MainMenu } from '../ui/MainMenu';
 import { Screens, type ScreenName } from '../ui/Screens';
+import { SettingsPanel } from '../ui/SettingsPanel';
 import { TouchControls } from '../ui/TouchControls';
 import type { GameAssets } from './assets';
 import { AudioEngine } from './AudioEngine';
@@ -27,6 +25,7 @@ import { GameLoop } from './GameLoop';
 import { Input } from './Input';
 import { damp } from './math';
 import { saveRecord } from './preferences';
+import { SettingsStore, type GameSettings } from './settings';
 import { World } from './World';
 
 type GameState = 'title' | 'playing' | 'paused' | 'riding' | 'victory' | 'gameOver';
@@ -43,16 +42,14 @@ export class Game {
   private readonly input = new Input();
   private readonly touch = new TouchControls(this.input);
   private readonly cameraRig = new CameraRig(this.touch.isTouchDevice);
-  private readonly sky = new Sky();
-  private readonly skyline = new Skyline(-20, 176);
-  private readonly mist = new Mist();
-  private readonly rain = new Rain();
-  private readonly signs = new NeonSigns();
-  private readonly beams = new LightBeams();
+  private readonly atmosphere = new Atmosphere();
   private readonly reflection: Reflection;
   private readonly hud = new Hud();
   private readonly audio = new AudioEngine(this.events);
-  private readonly controlsHint = new ControlsHint();
+  private readonly settings = new SettingsStore((settings) => this.applySettings(settings));
+  private readonly coach = new Coach(this.events, () => this.settings.update({ hints: false }));
+  private readonly drawers = new Drawers();
+  private readonly panel: SettingsPanel;
   private readonly renderer: GameRenderer;
   private readonly lights: LightRig;
   private readonly effects: Effects;
@@ -66,15 +63,20 @@ export class Game {
   private rideTimer = 0;
   private paintMood = 0;
   private needsFrame = true;
+  private drawing = '';
   /** una practica o un reintento no recorren todo el nivel y no cuentan para la marca. */
   private isFullRun = true;
   private isRecord = false;
 
   constructor(canvas: HTMLCanvasElement, assets: GameAssets) {
-    this.reflection = new Reflection([this.sky.mesh, this.rain.mesh], this.touch.isTouchDevice ? 0.35 : 0.55);
-    this.renderer = new GameRenderer(canvas, this.scene, this.cameraRig.camera, this.reflection, this.touch.isTouchDevice);
-    this.lights = new LightRig(this.touch.isTouchDevice ? 1024 : 2048);
+    this.reflection = new Reflection(this.atmosphere.unreflected);
+    this.lights = new LightRig();
     this.effects = new Effects(this.events, this.cameraRig, this.lights);
+    this.renderer = new GameRenderer(canvas, this.scene, this.cameraRig.camera, this.reflection, this.touch.isTouchDevice, (settings) => {
+      this.lights.setShadows(settings.shadows);
+      this.effects.setDensity(settings.particles);
+      this.atmosphere.setDensity(settings.particles);
+    });
     this.world = new World(assets, this.reflection.uniforms, this.events);
     this.menuStage = new MenuStage(assets.cast.portrait, canvas);
     this.screens = new Screens({
@@ -87,20 +89,38 @@ export class Game {
     this.menu = new MainMenu({
       selectForm: (painted) => this.menuStage.setPainted(painted),
       setCloseUp: (close) => { this.cameraRig.closeUp = close; },
-      setSound: (enabled) => this.audio.setMuted(!enabled),
-      setShake: (enabled) => { this.cameraRig.shakeEnabled = enabled; },
     });
+    this.panel = new SettingsPanel(this.settings, this.renderer.device, () => this.renderer.status, () => this.coach.repeat());
     this.composeScene();
     this.bindEvents();
+    this.applySettings(this.settings.value);
+    if (this.renderer.device.isSoftware) showDeviceNotice();
     this.resize();
     this.openMenu();
+  }
+
+  /** aplica todo lo elegido; se llama al abrir el juego y con cada cambio. */
+  private applySettings(settings: GameSettings): void {
+    const { graphics, custom, camera, sound, shake, hints } = settings;
+    this.audio.setMuted(!sound);
+    this.cameraRig.shakeEnabled = shake;
+    this.cameraRig.settings = camera;
+    this.coach.enabled = hints;
+    if (!hints) this.coach.hide();
+    const drawing = graphics === 'custom' ? JSON.stringify(custom) : graphics;
+    // cambiar de perfil vuelve a reservar memoria de video: mover la camara no tiene que pagarlo.
+    if (drawing === this.drawing) return;
+    this.drawing = drawing;
+    if (graphics === 'auto') this.renderer.useAutomatic();
+    else if (graphics === 'custom') this.renderer.useSettings(custom);
+    else this.renderer.useProfile(graphics);
+    this.resize();
   }
 
   /** arranca el bucle principal cuando la placa de video ya tiene todo preparado. */
   async run(): Promise<void> {
     await this.renderer.warmUp();
-    new GameLoop((delta, rawDelta) => {
-      this.update(delta);
+    new GameLoop((delta) => this.update(delta), (rawDelta) => {
       // en pausa la imagen no cambia: dibujarla una vez alcanza y el telefono descansa.
       if (this.state === 'paused' && !this.needsFrame) return;
       this.needsFrame = false;
@@ -113,8 +133,7 @@ export class Game {
     this.scene.environmentIntensity = 0.55;
     this.scene.fog = new THREE.Fog(PALETTE.haze, 26, 80);
     this.scene.add(
-      this.sky.mesh, this.skyline.mesh, this.mist.mesh, this.rain.mesh, this.signs.group, this.beams.mesh,
-      this.lights.group, this.effects.group, this.world.group, this.menuStage.model.group, this.menuStage.title.mesh, this.menuStage.veil.mesh,
+      this.atmosphere.group, this.lights.group, this.effects.group, this.world.group, this.menuStage.model.group, this.menuStage.title.mesh, this.menuStage.veil.mesh,
     );
   }
 
@@ -135,7 +154,9 @@ export class Game {
 
   private resize(): void {
     this.needsFrame = true;
-    this.cameraRig.resize(window.innerWidth, window.innerHeight);
+    // el lienzo no cambia con el zoom del navegador; las medidas de la ventana en ios si.
+    const { clientWidth, clientHeight } = this.renderer.webgl.domElement;
+    this.cameraRig.resize(clientWidth, clientHeight);
     this.menuStage.layout();
     this.renderer.resize();
     this.effects.setViewport(this.renderer.webgl.domElement.height, CAMERA.fov);
@@ -160,7 +181,7 @@ export class Game {
     const { body } = this.world.player;
     this.cameraRig.snapTo(body.x, body.y);
     this.setState('playing');
-    this.controlsHint.showOnce(this.touch.isTouchDevice);
+    this.coach.hide();
   }
 
   private pause(): void {
@@ -183,7 +204,8 @@ export class Game {
       playTime: this.playTime, isRecord: this.isRecord, lostToShadow: this.world.boss.isFighting,
     });
     const isPlaying = state === 'playing';
-    if (!isPlaying) this.controlsHint.hide();
+    if (!isPlaying) this.coach.hide();
+    this.audio.setPlaying(isPlaying);
     this.hud.setVisible(isPlaying);
     this.touch.setVisible(isPlaying);
   }
@@ -191,11 +213,16 @@ export class Game {
   /** avanza la simulacion sin dibujar, util tambien para pruebas automaticas. */
   update(delta: number): void {
     this.handleSystemInput();
-    if (this.state === 'paused') return;
+    if (this.state === 'paused') {
+      // en pausa los cambios de camara y graficos se ven en el momento.
+      if (this.drawers.isOpen('settings')) this.previewSettings(delta);
+      return;
+    }
     this.time += delta;
     if (this.state === 'playing') {
       this.playTime += delta;
       this.world.update(delta, this.time, this.input);
+      this.coach.update(delta, this.world, this.touch.isTouchDevice);
     } else {
       this.world.updateAmbient(delta, this.time);
     }
@@ -205,8 +232,8 @@ export class Game {
 
   private handleSystemInput(): void {
     if (this.input.consumePress('mute')) {
-      this.audio.setMuted(!this.audio.isMuted);
-      this.menu.showSound(!this.audio.isMuted);
+      this.settings.update({ sound: !this.settings.value.sound });
+      this.panel.show(this.settings.value);
     }
     if (!this.input.consumePress('pause')) return;
     if (this.state === 'playing') this.pause();
@@ -222,6 +249,16 @@ export class Game {
     this.isRecord = this.isFullRun && saveRecord(this.playTime);
     this.events.emit('victory');
     this.setState('victory');
+  }
+
+  private followPlayer(closeness: number, delta: number): void {
+    const { body, facing } = this.world.player;
+    this.cameraRig.update(body.x, body.y, facing, closeness, delta, this.time);
+  }
+
+  private previewSettings(delta: number): void {
+    this.followPlayer(0, delta);
+    this.needsFrame = true;
   }
 
   private updatePresentation(delta: number): void {
@@ -241,15 +278,10 @@ export class Game {
     this.cameraRig.offCenter = isTitle;
     this.cameraRig.isDuel = this.world.boss.isFighting && !this.world.boss.isDefeated;
     const closeness = Number(isTitle || this.state === 'riding' || this.state === 'victory');
-    this.cameraRig.update(player.body.x, player.body.y, player.facing, closeness, delta, this.time);
+    this.followPlayer(closeness, delta);
     const { x, y } = this.cameraRig;
     this.lights.update(delta, x, y, player, level, isTitle);
-    this.sky.update(this.time, x, this.effects.distantFlash);
-    this.skyline.setFlash(this.effects.distantFlash);
-    this.mist.update(this.time, x, y, this.effects.distantFlash);
-    this.rain.update(this.time, x, y);
-    this.signs.update(this.time);
-    this.beams.update(this.time);
+    this.atmosphere.update(this.time, x, y, this.effects.distantFlash);
     this.reflection.follow(level.roofHeightNear(x), delta, this.time);
     this.paintMood = damp(this.paintMood, (isTitle ? this.menuStage : player).isPainted ? 1 : 0, 5, delta);
     this.renderer.setMood(this.time, this.effects.hurt, this.paintMood);

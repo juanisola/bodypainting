@@ -10,6 +10,9 @@ export interface HandKey {
   readonly elbow: Triple;
   /** flexion hacia la palma, desvio y giro de la muneca, en radianes. */
   readonly wrist?: Triple;
+  /** direccion de los dedos y de la palma, para las manos que se apoyan en el cuerpo. */
+  readonly fingers?: Triple;
+  readonly palm?: Triple;
 }
 
 /** momento de la coreografia; lo que no se nombra conserva el valor anterior. */
@@ -34,14 +37,19 @@ export const FISTS: readonly (readonly (readonly [number, number])[])[] = [
   [[21, 21.7], [23.7, 25.8]],
 ];
 
-const mirrored = ({ anchor, at: [x, y, z], elbow: [ex, ey, ez], wrist }: HandKey): HandKey => ({ anchor, at: [-x, y, z], elbow: [-ex, ey, ez], wrist });
+const flip = ([x, y, z]: Triple): Triple => [-x, y, z];
+export const mirrored = ({ anchor, at, elbow, wrist, fingers, palm }: HandKey): HandKey => ({
+  anchor, at: flip(at), elbow: flip(elbow), wrist, fingers: fingers && flip(fingers), palm: palm && flip(palm),
+});
 
 // posiciones de la mano izquierda; la derecha usa el espejo.
 const swingFront: HandKey = { anchor: 'chest', at: [0.13, -0.1, 0.27], elbow: [0.9, -0.8, -0.3], wrist: [-0.25, 0, 0.2] };
 const swingBack: HandKey = { anchor: 'hips', at: [0.3, 0.12, -0.06], elbow: [0.6, 0.1, -1], wrist: [0.15, 0, 0] };
-const onHip: HandKey = { anchor: 'hips', at: [0.158, 0.075, 0.03], elbow: [1, -0.15, -0.5] };
+/** la palma mira al cuerpo y los dedos siguen el borde de la cadera hacia adelante y abajo. */
+export const onHip: HandKey = { anchor: 'hips', at: [0.215, 0.1, 0], elbow: [1, -0.15, -0.55], fingers: [-0.05, -0.45, 0.85], palm: [-0.9, -0.2, -0.3] };
 const reachOut: HandKey = { anchor: 'chest', at: [0.5, 0.16, 0.16], elbow: [0.3, -1, -0.3], wrist: [-0.45, 0, 0.3] };
-const atHair: HandKey = { anchor: 'head', at: [0.14, 0.07, 0.02], elbow: [1, 0.35, 0.25] };
+/** los dedos apuntan arriba y atras, al costado del pelo: siguiendo el antebrazo cruzarian la cara. */
+export const atHair: HandKey = { anchor: 'head', at: [0.175, -0.02, 0.02], elbow: [1, -0.7, 0.35], fingers: [0, 0.9, -0.4], palm: [-1, 0, -0.2] };
 
 /** balanceo que sigue a la captura: vuelve a empezar y puede durar lo que haga falta. */
 export const DANCE_KEYS: readonly DanceKey[] = [

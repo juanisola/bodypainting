@@ -2,7 +2,7 @@
 <html lang="es-AR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <title>Bodypainting: The Game</title>
     <meta name="description" content="Plataformero 2.5D para navegador. Proyecto de fans no oficial." />
     <meta name="theme-color" content="#0b0612" />
@@ -51,9 +51,13 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.6 4.6 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.4 6-11z" /></svg>
           <span>Pintura</span>
         </button>
+        <button class="touch-button touch-shield" id="touch-shield" data-touch="shield" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.9 8.2 7 10 4.1-1.8 7-5.4 7-10V6zM9 11v3M12 9v7M15 11v3" /></svg>
+          <span>Escudo</span>
+        </button>
         <button class="touch-button touch-shoot" data-touch="shoot" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6M9.5 7a7 7 0 0 1 0 10M13.5 4.5a11 11 0 0 1 0 15" /></svg>
-          <span>Disparar</span>
+          <span>Atacar</span>
         </button>
         <button class="touch-button touch-jump" data-touch="jump" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 7-8 7 8M12 6v13" /></svg>
@@ -62,21 +66,9 @@
       </div>
     </div>
 
-    <aside id="controls-hint" class="controls-hint" role="status" hidden>
-      <strong>Controles</strong>
-      <dl data-device="keyboard">
-        <div><dt>A D / flechas</dt><dd>Moverse</dd></div>
-        <div><dt>Espacio</dt><dd>Saltar</dd></div>
-        <div><dt>Q / E</dt><dd>Disparar</dd></div>
-        <div><dt>Mantener Q / E</dt><dd>Cargar el rayo</dd></div>
-        <div><dt>K / C</dt><dd>Pintura negra</dd></div>
-      </dl>
-      <dl data-device="touch">
-        <div><dt>Control izquierdo</dt><dd>Moverse</dd></div>
-        <div><dt>Saltar</dt><dd>Tocar</dd></div>
-        <div><dt>Disparar</dt><dd>Tocar, o mantener para cargar el rayo</dd></div>
-        <div><dt>Pintura</dt><dd>Tocar cuando se ilumina</dd></div>
-      </dl>
+    <aside id="coach" class="coach" role="status" hidden>
+      <p id="coach-text"></p>
+      <button id="coach-skip" type="button">Omitir</button>
     </aside>
 
     <main>
@@ -93,35 +85,15 @@
             <button class="menu-item" type="button" data-action="start" data-focus data-hint="Azoteas bajo la tormenta" id="menu-play"><span>Jugar</span></button>
             <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><span>Jefa final</span></button>
             <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><span>Tu look</span></button>
-            <button class="menu-item" type="button" data-open="controls" data-hint="Teclado y pantalla táctil"><span>Controles</span></button>
-            <button class="menu-item" type="button" data-open="options" data-hint="Sonido, cámara y pantalla"><span>Ajustes</span></button>
+            <button class="menu-item" type="button" data-drawer="guide" data-hint="Objetivo, controles y mecánicas"><span>Cómo jugar</span></button>
+            <button class="menu-item" type="button" data-drawer="settings" data-hint="Cámara, gráficos y sonido"><span>Ajustes</span></button>
+            <button class="menu-item" type="button" data-drawer="install" data-hint="En el inicio de tu teléfono o computadora" hidden><span>Instalar</span></button>
           </div>
 
           <div class="menu-list" data-panel="look" role="group" aria-label="Tu look" hidden>
             <button class="menu-item" type="button" data-form="stage" aria-pressed="true" data-hint="Ondas y rayo desde los parlantes"><span>Escenario</span></button>
             <button class="menu-item" type="button" data-form="paint" aria-pressed="false" data-hint="Diez segundos sin recibir daño"><span>Pintura negra</span></button>
             <button class="menu-item" type="button" id="menu-view" aria-pressed="false" data-hint="Arrastra sobre ella para girarla"><span>De cerca</span></button>
-            <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
-          </div>
-
-          <div class="menu-list" data-panel="controls" role="group" aria-label="Controles" hidden>
-            <dl class="menu-sheet">
-              <div><dt>A D / flechas</dt><dd>Moverse</dd></div>
-              <div><dt>Espacio</dt><dd>Saltar</dd></div>
-              <div><dt>Q / E</dt><dd>Disparar</dd></div>
-              <div><dt>Mantener Q / E</dt><dd>Cargar el rayo</dd></div>
-              <div><dt>K / C</dt><dd>Pintura negra</dd></div>
-              <div><dt>Esc</dt><dd>Pausa</dd></div>
-            </dl>
-            <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
-          </div>
-
-          <div class="menu-list" data-panel="options" role="group" aria-label="Ajustes" hidden>
-            <div class="menu-sheet">
-              <label>Sonido<input id="option-sound" type="checkbox" checked /></label>
-              <label>Sacudidas de cámara<input id="option-shake" type="checkbox" checked /></label>
-              <label>Pantalla completa<input id="option-full" type="checkbox" /></label>
-            </div>
             <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
           </div>
 
@@ -138,12 +110,18 @@
           <strong id="menu-record"></strong>
         </aside>
         <p class="menu-keys"><kbd>Flechas</kbd> Elegir <kbd>Enter</kbd> Confirmar <kbd>Esc</kbd> Volver</p>
+        <aside id="device-notice" class="device-notice" role="status" hidden>
+          <p>El navegador está dibujando sin la placa de video y por eso va lento. Activa "Usar aceleración por hardware" en su configuración, dentro de Sistema, y vuelve a abrirlo.</p>
+          <button type="button">Entendido</button>
+        </aside>
         <p class="legal">Proyecto de fans no oficial.</p>
       </section>
 
       <section id="screen-pause" class="screen screen-center" hidden>
         <h2>Pausa</h2>
         <button class="button" data-action="resume" type="button">Continuar</button>
+        <button class="button button-quiet" data-drawer="settings" type="button">Ajustes</button>
+        <button class="button button-quiet" data-drawer="guide" type="button">Cómo jugar</button>
         <button class="button button-quiet" data-action="start" type="button">Reiniciar nivel</button>
         <button class="button button-quiet" data-action="menu" type="button">Volver al menú</button>
       </section>
@@ -162,6 +140,90 @@
         <button class="button button-quiet" data-action="menu" type="button">Volver al menú</button>
       </section>
     </main>
+
+    <section id="drawer-settings" class="drawer" role="dialog" aria-label="Ajustes" hidden>
+      <header><h2>Ajustes</h2><button data-close type="button">Listo</button></header>
+      <div class="drawer-tabs" role="group" aria-label="Secciones">
+        <button type="button" data-tab="camera" aria-pressed="true">Cámara</button>
+        <button type="button" data-tab="graphics" aria-pressed="false">Gráficos</button>
+        <button type="button" data-tab="general" aria-pressed="false">General</button>
+      </div>
+      <div class="drawer-body">
+        <div data-page="camera">
+          <p>El 100 % es lo recomendado para tu pantalla. Abre estos ajustes desde la pausa para ver cada cambio sobre la partida.</p>
+          <label class="drawer-range">Distancia<output></output><input type="range" data-camera="distance" min="0.85" max="1.4" step="0.05" /></label>
+          <label class="drawer-range">Altura<output></output><input type="range" data-camera="height" min="-0.8" max="1.2" step="0.1" /></label>
+          <label class="drawer-range">Adelanto hacia donde miras<output></output><input type="range" data-camera="lead" min="0" max="1.6" step="0.1" /></label>
+          <label class="drawer-range">Rapidez al seguirte<output></output><input type="range" data-camera="follow" min="0.4" max="2" step="0.1" /></label>
+          <button id="camera-reset" class="drawer-action" type="button">Volver a lo recomendado</button>
+        </div>
+        <div data-page="graphics" hidden>
+          <fieldset class="drawer-modes">
+            <legend>Perfil</legend>
+            <label><input type="radio" name="graphics" value="auto" /><span>Automático</span></label>
+            <label><input type="radio" name="graphics" value="low" /><span>Bajo</span></label>
+            <label><input type="radio" name="graphics" value="medium" /><span>Medio</span></label>
+            <label><input type="radio" name="graphics" value="high" /><span>Alto</span></label>
+            <label><input type="radio" name="graphics" value="custom" /><span>Personalizado</span></label>
+          </fieldset>
+          <div id="graphics-custom" hidden>
+            <label>Resolución<select data-effect="resolution"><option value="0.5">Mitad</option><option value="0.75">75 %</option><option value="1">Normal</option><option value="1.5">Alta</option><option value="2">Muy alta</option></select></label>
+            <label>Sombras<select data-effect="shadows"><option value="0">Apagadas</option><option value="512">Simples</option><option value="1024">Medias</option><option value="2048">Nítidas</option></select></label>
+            <label>Bordes suaves<select data-effect="samples"><option value="0">No</option><option value="2">2x</option><option value="4">4x</option></select></label>
+            <label>Reflejo del piso<select data-effect="reflection"><option value="0">No</option><option value="0.35">Suave</option><option value="0.55">Completo</option></select></label>
+            <label>Resplandor<select data-effect="glow"><option value="0">No</option><option value="0.5">Suave</option><option value="1">Completo</option></select></label>
+            <label>Lluvia y chispas<select data-effect="particles"><option value="0.25">Pocas</option><option value="0.5">Mitad</option><option value="1">Todas</option></select></label>
+          </div>
+          <p id="graphics-status" class="drawer-status"></p>
+        </div>
+        <div data-page="general" hidden>
+          <label>Sonido<input id="option-sound" type="checkbox" /></label>
+          <label>Sacudidas de cámara<input id="option-shake" type="checkbox" /></label>
+          <label>Pantalla completa<input id="option-full" type="checkbox" /></label>
+          <label>Indicaciones al jugar<input id="option-hints" type="checkbox" /></label>
+          <button id="repeat-hints" class="drawer-action" type="button">Ver las indicaciones otra vez</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="drawer-guide" class="drawer" role="dialog" aria-label="Cómo jugar" hidden>
+      <header><h2>Cómo jugar</h2><button data-close type="button">Listo</button></header>
+      <div class="drawer-body">
+        <p>Cruza las azoteas, vence a la sombra y sube al ascensor.</p>
+        <table>
+          <thead><tr><th>Acción</th><th>Teclado</th><th>Táctil</th></tr></thead>
+          <tbody>
+            <tr><td>Moverse</td><td>A D o flechas</td><td>Control izquierdo</td></tr>
+            <tr><td>Saltar</td><td>Espacio, W o Z</td><td>Saltar</td></tr>
+            <tr><td>Atacar</td><td>Q o E</td><td>Atacar</td></tr>
+            <tr><td>Cargar el rayo</td><td>Mantener Q o E</td><td>Mantener Atacar</td></tr>
+            <tr><td>Escudo sonoro</td><td>F o L</td><td>Escudo</td></tr>
+            <tr><td>Pintura negra</td><td>K, C o Shift</td><td>Pintura</td></tr>
+            <tr><td>Pausa y silencio</td><td>Esc y M</td><td>Botón de pausa</td></tr>
+          </tbody>
+        </table>
+        <h3>Ataque</h3>
+        <p>De lejos sale una onda. Si tienes un enemigo cerca, Emilia golpea y hace el triple de daño.</p>
+        <h3>Energía de pintura</h3>
+        <p>Crece sola, con cada dron y con las gotas del camino. Llena, sirve para diez segundos de pintura negra sin recibir daño.</p>
+        <h3>Escudo sonoro</h3>
+        <p>Gasta esa misma energía mientras está encendido y con cada golpe que frena. También alarga el ataque de cerca. Se apaga solo al vaciarse.</p>
+        <h3>Vida</h3>
+        <p>Después de cinco segundos sin recibir golpes empieza a volver de a poco. Otro golpe corta la recuperación.</p>
+      </div>
+    </section>
+
+    <section id="drawer-install" class="drawer" role="dialog" aria-label="Instalar" hidden>
+      <header><h2>Instalar</h2><button data-close type="button">Listo</button></header>
+      <div class="drawer-body">
+        <p>Queda con su propio ícono, se abre sin las barras del navegador y funciona sin conexión después de la primera carga.</p>
+        <button id="install-now" class="drawer-action" type="button" hidden>Instalar ahora</button>
+        <p id="install-done" hidden>Listo, ya puedes abrirlo desde su ícono.</p>
+        <ol data-platform="android"><li>Abre esta página en Chrome.</li><li>Toca el menú de los tres puntos.</li><li>Elige Instalar aplicación o Agregar a la pantalla principal.</li></ol>
+        <ol data-platform="ios"><li>Abre esta página en Safari.</li><li>Toca Compartir, el cuadrado con la flecha hacia arriba.</li><li>Elige Agregar a inicio y confirma.</li></ol>
+        <ol data-platform="desktop"><li>Abre esta página en Chrome o Edge.</li><li>Toca el ícono de instalar, a la derecha de la dirección.</li></ol>
+      </div>
+    </section>
 
     <div id="loading" class="loading" role="status">Preparando el escenario</div>
     <noscript>El juego necesita JavaScript.</noscript>

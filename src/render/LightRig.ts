@@ -22,9 +22,8 @@ export class LightRig {
   private readonly paintColor = new THREE.Color(PALETTE.magenta);
   private flash = 0;
 
-  constructor(shadowSize: number) {
+  constructor() {
     this.key.castShadow = true;
-    this.key.shadow.mapSize.set(shadowSize, shadowSize);
     this.key.shadow.bias = -0.0006;
     this.key.shadow.normalBias = 0.02;
     Object.assign(this.key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 34 });
@@ -39,6 +38,17 @@ export class LightRig {
       this.hazards.push(light);
       this.group.add(light);
     }
+  }
+
+  /** cero apaga las sombras; otro valor es el lado del mapa. */
+  setShadows(size: number): void {
+    const { shadow } = this.key;
+    this.key.castShadow = size > 0;
+    if (size === 0 || shadow.mapSize.x === size) return;
+    shadow.mapSize.set(size, size);
+    // el mapa viejo conserva su tamano hasta que se descarta.
+    shadow.map?.dispose();
+    shadow.map = null;
   }
 
   /** destello breve de la transformacion. */

@@ -1,8 +1,11 @@
 import { randomRange } from '../../core/math';
 import { breathe, drift, minimumJerk, Wander } from './curves';
+import { atHair, mirrored, onHip, type HandKey } from './danceSteps';
 import type { PoseWriter, Side } from './PoseWriter';
 
 const BREATH_PERIOD = 3.9;
+const HIP = [onHip, mirrored(onHip)] as const;
+const HAIR = [atHair, mirrored(atHair)] as const;
 type Gesture = 'none' | 'handOnHip' | 'touchHair' | 'rollShoulders';
 const GESTURE_TIME: Readonly<Record<Gesture, number>> = { none: 0, handOnHip: 5.2, touchHair: 2.7, rollShoulders: 2.4 };
 const GESTURES: readonly Gesture[] = ['handOnHip', 'rollShoulders', 'touchHair', 'handOnHip'];
@@ -22,6 +25,8 @@ export class StanceMotion {
   private gesture: Gesture = 'none';
   private gestureClock = 0;
   private gestureCount = 0;
+  /** mano del gesto en curso: se decide al empezar, porque el peso puede cambiar de pierna a mitad de camino. */
+  private gestureSide: Side = 0;
   private leaning: 1 | -1 = 1;
 
   /** al quedarse quieta vuelve a apoyarse sobre la pierna que freno el cuerpo. */
@@ -55,7 +60,8 @@ export class StanceMotion {
     this.nextGaze -= delta;
     this.nextGesture -= delta;
     this.gestureClock += delta;
-    if (this.nextShift <= 0) {
+    // con una mano apoyada no se cambia de pierna: la cadera se correria debajo de la palma.
+    if (this.nextShift <= 0 && this.gesture === 'none') {
       this.leaning = this.leaning === 1 ? -1 : 1;
       this.side.go(this.leaning * randomRange(0.65, 1), randomRange(1.3, 1.9));
       this.nextShift = randomRange(5, 10);
@@ -71,6 +77,8 @@ export class StanceMotion {
     if (this.nextGesture <= 0 && this.side.settled) {
       this.gesture = GESTURES[this.gestureCount++ % GESTURES.length];
       this.gestureClock = 0;
+      // la mano libre es la del lado que no carga peso.
+      this.gestureSide = this.leaning === 1 ? 1 : 0;
       this.nextGesture = GESTURE_TIME[this.gesture] + randomRange(5, 11);
     }
   }
@@ -110,19 +118,25 @@ export class StanceMotion {
     if (this.gesture === 'none') return;
     const total = GESTURE_TIME[this.gesture];
     const amount = minimumJerk(this.gestureClock / 0.75) * (1 - minimumJerk((this.gestureClock - total + 0.85) / 0.85));
-    // la mano libre es la del lado que no carga peso.
-    const side: Side = this.leaning === 1 ? 1 : 0;
+    const side = this.gestureSide;
     const out = side === 0 ? 1 : -1;
     if (this.gesture === 'handOnHip') {
-      pose.reach(side, 'hips', [out * 0.158, 0.072, 0.03], [out, -0.15, -0.55], amount);
+      this.rest(pose, side, HIP[side], amount);
     } else if (this.gesture === 'touchHair') {
       const slide = minimumJerk((this.gestureClock - 0.7) / 1.2);
-      pose.reach(side, 'head', [out * (0.105 + 0.03 * slide), 0.05 - 0.17 * slide, 0.075 - 0.03 * slide], [out, -0.7, 0.35], amount);
+      this.rest(pose, side, HAIR[side], amount);
+      const goal = pose.hands[side].position;
+      goal.set(goal.x + out * 0.035 * slide, goal.y - 0.05 * slide, goal.z + 0.02 * slide);
       pose.add('head', 0.03 * amount, 0, -out * 0.09 * amount);
     } else {
       const roll = this.gestureClock * 2.6;
       for (const each of [0, 1] as const) pose.shoulder(each, 0, Math.sin(roll) * 0.017 * amount, -Math.cos(roll) * 0.017 * amount);
       pose.add('neck', 0.05 * amount, 0, Math.sin(roll * 0.5) * 0.13 * amount);
     }
+  }
+
+  private rest(pose: PoseWriter, side: Side, { anchor, at, elbow, fingers, palm }: HandKey, amount: number): void {
+    pose.reach(side, anchor, at, elbow, amount);
+    if (fingers && palm) pose.face(side, anchor, fingers, palm);
   }
 }

@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { DAMAGE, PAINT, PLAYER } from '../config/gameConfig';
 import { Drone } from '../entities/Drone';
 import { Pickup } from '../entities/Pickup';
+import { MeleeStrike } from '../entities/MeleeStrike';
 import { Player } from '../entities/Player';
 import { Projectiles } from '../entities/Projectiles';
 import { SonicBeam } from '../entities/SonicBeam';
+import { ShieldBubble } from '../render/ShieldBubble';
 import { Level } from '../level/Level';
 import { LEVEL } from '../level/levelData';
 import type { CharacterModel } from '../character/CharacterModel';
@@ -35,11 +37,12 @@ export class World {
   private readonly projectiles: Projectiles;
   private readonly beam: SonicBeam;
   private readonly glow = new SpeakerGlow();
+  private readonly bubble: ShieldBubble;
   readonly boss: ShadowBoss;
   private readonly troupe: ShadowTroupe;
   private readonly enemyShots: EnemyShots;
   private readonly targets: readonly CombatTarget[];
-  private readonly drones: Drone[];
+  readonly drones: readonly Drone[];
   private readonly pickups: Pickup[];
   private finished = false;
   private boardingSpeed = 0;
@@ -52,14 +55,16 @@ export class World {
     }, events);
     this.projectiles = new Projectiles(events);
     this.beam = new SonicBeam(events);
-    this.player = new Player(assets.cast.player, events, this.projectiles, this.beam);
     this.drones = LEVEL.drones.map((spec) => new Drone(spec, events));
     this.enemyShots = new EnemyShots(events);
     this.boss = new ShadowBoss(LEVEL.arena, this.level.storm, this.enemyShots, events);
     this.troupe = new ShadowTroupe(assets.cast.shadow, this.boss, LEVEL.arena);
     this.targets = [...this.drones, this.boss];
+    const melee = new MeleeStrike(events, this.level.solids, this.targets, this.level.barriers);
+    this.player = new Player(assets.cast.player, events, { projectiles: this.projectiles, beam: this.beam, melee });
+    this.bubble = new ShieldBubble(events);
     this.pickups = LEVEL.pickups.map((spec) => new Pickup(spec));
-    this.group.add(this.level.group, this.projectiles.mesh, this.enemyShots.mesh, this.troupe.group, this.beam.mesh, this.glow.group, this.player.model.group);
+    this.group.add(this.level.group, this.projectiles.mesh, this.enemyShots.mesh, this.troupe.group, this.beam.mesh, this.glow.group, this.bubble.group, this.player.model.group);
     for (const entity of [...this.drones, ...this.pickups]) this.group.add(entity.group);
     events.on('droneDestroyed', () => this.player.gainEnergy(PAINT.droneGain));
     events.on('shadowDefeated', () => this.openExit());
@@ -129,6 +134,7 @@ export class World {
     const { weapon, recoil } = this.player;
     this.beam.present(delta, time, model.speakers[0], model.speakers[1]);
     this.glow.update(delta, time, model.speakers, weapon.charge, recoil, isPainted);
+    this.bubble.update(delta, time, this.player);
   }
 
   /** solo atacan con la partida en marcha: en la portada patrullan sin disparar. */
@@ -190,7 +196,7 @@ export class World {
       if (pickup.kind === 'health' && player.health >= PLAYER.maxHealth) continue;
       pickup.collect();
       if (pickup.kind === 'paint') player.gainEnergy(PAINT.pickupGain);
-      else player.heal(HEAL_AMOUNT);
+      else player.vitality.heal(HEAL_AMOUNT);
       this.events.emit('pickup', pickup.spec.x, pickup.spec.y);
     }
   }

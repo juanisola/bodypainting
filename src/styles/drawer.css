@@ -1,0 +1,220 @@
+/* panel lateral: deja a la vista el resto de la escena para comparar los cambios. */
+.drawer {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(430px, 56vw);
+  padding: var(--edge-top) var(--edge-right) 0 24px;
+  background: rgb(10 5 22 / 95%);
+  border-left: 1px solid rgb(182 140 255 / 35%);
+}
+
+.drawer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawer h2 {
+  font-size: 34px;
+}
+
+.drawer h3 {
+  margin: 18px 0 2px;
+  font: 700 21px/1.2 var(--paint-font);
+  letter-spacing: 0.03em;
+}
+
+.drawer p,
+.drawer ol {
+  color: #d5c8ee;
+  font-size: 14px;
+}
+
+.drawer ol {
+  padding-left: 1.3em;
+}
+
+.drawer li {
+  padding: 4px 0;
+}
+
+.drawer button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  background: rgb(120 76 200 / 45%);
+  color: var(--ink);
+  font: 700 14px/1 var(--font);
+  cursor: pointer;
+}
+
+.drawer button:hover,
+.drawer button[aria-pressed='true'] {
+  background: var(--violet);
+  color: #160a26;
+}
+
+.drawer :focus-visible {
+  outline: 2px solid var(--magenta);
+  outline-offset: 2px;
+}
+
+.drawer-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 4px;
+}
+
+.drawer-tabs button {
+  flex: 1;
+  padding: 0 8px;
+}
+
+.drawer-body {
+  flex: 1;
+  padding: 10px 6px calc(var(--edge-bottom) + 8px) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.drawer label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  border-bottom: 1px solid rgb(205 180 245 / 16%);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drawer .drawer-range {
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding: 10px 0 4px;
+}
+
+.drawer-range input {
+  width: 100%;
+  height: 34px;
+}
+
+.drawer output {
+  color: #cdb4f5;
+}
+
+.drawer input {
+  accent-color: var(--magenta);
+}
+
+.drawer input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+}
+
+.drawer select {
+  min-width: 132px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgb(182 140 255 / 45%);
+  background: #1b1030;
+  color: var(--ink);
+  font: 600 14px/1 var(--font);
+}
+
+.drawer-modes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.drawer-modes legend {
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.drawer-modes label {
+  justify-content: flex-start;
+  min-height: 44px;
+}
+
+.drawer-modes input {
+  width: 20px;
+  height: 20px;
+}
+
+.drawer .drawer-action {
+  width: 100%;
+  margin: 16px 0;
+}
+
+.drawer .drawer-status {
+  margin-top: 14px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.drawer table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+.drawer th {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.drawer th,
+.drawer td {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid rgb(205 180 245 / 16%);
+}
+
+.drawer td:first-child {
+  font-weight: 700;
+}
+
+/* con el telefono parado sube desde abajo: el personaje queda en la mitad libre. */
+@media (orientation: portrait) {
+  .drawer {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 58%;
+    padding: 12px 20px 0;
+    border-top: 1px solid rgb(182 140 255 / 35%);
+    border-left: 0;
+  }
+}
+
+/* los ajustes se prueban sobre la partida: la pausa se corre y queda libre la franja del personaje. */
+main[inert] #screen-pause {
+  visibility: hidden;
+}
+
+@media (orientation: portrait) {
+  #drawer-settings {
+    height: 42%;
+  }
+}
+
+@media (max-height: 460px) {
+  .drawer h2 {
+    font-size: 26px;
+  }
+
+  .drawer-tabs {
+    margin-top: 4px;
+  }
+}

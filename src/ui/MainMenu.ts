@@ -4,11 +4,9 @@ import { requireElement } from './dom';
 export interface MenuActions {
   readonly selectForm: (painted: boolean) => void;
   readonly setCloseUp: (close: boolean) => void;
-  readonly setSound: (enabled: boolean) => void;
-  readonly setShake: (enabled: boolean) => void;
 }
 
-type PanelName = 'main' | 'look' | 'controls' | 'options';
+type PanelName = 'main' | 'look';
 
 const NEXT_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'KeyS']);
 const PREVIOUS_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'KeyW']);
@@ -19,7 +17,6 @@ export class MainMenu {
   private readonly record = requireElement('menu-record');
   private readonly hint = requireElement('menu-hint');
   private readonly view = requireElement<HTMLButtonElement>('menu-view');
-  private readonly sound = requireElement<HTMLInputElement>('option-sound');
   private readonly items = [...this.root.querySelectorAll<HTMLButtonElement>('.menu-item')];
   private readonly panels = [...this.root.querySelectorAll<HTMLElement>('[data-panel]')];
   private panel: PanelName = 'main';
@@ -28,7 +25,6 @@ export class MainMenu {
     this.bindSelection();
     this.bindPanels();
     this.bindForms();
-    this.bindOptions();
     this.view.addEventListener('click', () => this.setCloseUp(this.view.getAttribute('aria-pressed') !== 'true'));
   }
 
@@ -37,11 +33,6 @@ export class MainMenu {
     const best = readRecord();
     this.record.textContent = best === null ? 'Sin marca todavía' : formatTime(best);
     this.openPanel('main');
-  }
-
-  /** la tecla de silencio tambien debe verse reflejada aca. */
-  showSound(enabled: boolean): void {
-    this.sound.checked = enabled;
   }
 
   /** una sola opcion marcada por vez: la enfocada con el teclado o la que esta bajo el mouse. */
@@ -53,7 +44,8 @@ export class MainMenu {
       });
     }
     window.addEventListener('keydown', (event) => {
-      if (this.root.hidden) return;
+      // con un panel lateral abierto las flechas son de ese panel.
+      if (this.root.hidden || this.root.closest('[inert]')) return;
       if (NEXT_KEYS.has(event.code)) this.move(1);
       else if (PREVIOUS_KEYS.has(event.code)) this.move(-1);
       else if (event.code === 'Escape' && this.panel !== 'main') this.goBack();
@@ -66,7 +58,7 @@ export class MainMenu {
   }
 
   private move(step: 1 | -1): void {
-    const stops = [...this.currentPanel.querySelectorAll<HTMLElement>('.menu-item, label:not([hidden]) input')];
+    const stops = [...this.currentPanel.querySelectorAll<HTMLElement>('.menu-item:not([hidden])')];
     const index = stops.indexOf(document.activeElement as HTMLElement);
     // sin nada enfocado se empieza por la primera opcion.
     stops[index < 0 ? 0 : (index + step + stops.length) % stops.length].focus({ preventScroll: true });
@@ -109,19 +101,6 @@ export class MainMenu {
         this.actions.selectForm(form.dataset.form === 'paint');
       });
     }
-  }
-
-  private bindOptions(): void {
-    this.sound.addEventListener('change', () => this.actions.setSound(this.sound.checked));
-    const shake = requireElement<HTMLInputElement>('option-shake');
-    shake.addEventListener('change', () => this.actions.setShake(shake.checked));
-    const full = requireElement<HTMLInputElement>('option-full');
-    // en iphone no existe la pantalla completa para paginas: se oculta en lugar de fallar.
-    full.closest('label')!.hidden = !document.fullscreenEnabled;
-    full.addEventListener('change', () => {
-      void (full.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => { full.checked = false; });
-    });
-    document.addEventListener('fullscreenchange', () => { full.checked = document.fullscreenElement !== null; });
   }
 
   private setCloseUp(close: boolean): void {

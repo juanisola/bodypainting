@@ -9,5 +9,4 @@ export const PALETTE = {
   health: 0x6dffb8,
   metal: 0x3a3f58,
   metalDark: 0x181a29,
-  skin: 0xc98d6b,
 } as const;

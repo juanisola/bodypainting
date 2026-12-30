@@ -1,5 +1,5 @@
 /** acciones logicas, independientes del dispositivo. */
-export type Action = 'left' | 'right' | 'jump' | 'shoot' | 'transform' | 'pause' | 'mute';
+export type Action = 'left' | 'right' | 'jump' | 'shoot' | 'transform' | 'shield' | 'pause' | 'mute';
 
 const KEY_BINDINGS: Readonly<Record<string, Action>> = {
   ArrowLeft: 'left', KeyA: 'left',
@@ -7,6 +7,7 @@ const KEY_BINDINGS: Readonly<Record<string, Action>> = {
   ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyZ: 'jump',
   KeyQ: 'shoot', KeyE: 'shoot',
   KeyK: 'transform', KeyC: 'transform', ShiftLeft: 'transform',
+  KeyF: 'shield', KeyL: 'shield',
   Escape: 'pause', KeyP: 'pause',
   KeyM: 'mute',
 };
@@ -62,6 +63,8 @@ export class Input {
 
   private onKeyDown(event: KeyboardEvent): void {
     const action = KEY_BINDINGS[event.code];
+    // en un panel las flechas mueven los deslizadores y las letras eligen de las listas.
+    if (event.target instanceof Element && event.target.closest('.drawer')) return;
     if (!action || event.ctrlKey || event.metaKey || event.altKey) return;
     // con un boton enfocado, espacio debe activar ese boton y no el salto.
     if (event.code === 'Space' && event.target instanceof HTMLButtonElement) return;

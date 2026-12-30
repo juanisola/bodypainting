@@ -50,7 +50,7 @@
   position: absolute;
   right: var(--edge-right);
   bottom: var(--edge-bottom);
-  width: 196px;
+  width: 206px;
   height: 178px;
 }
 
@@ -104,4 +104,21 @@
 .touch-transform.is-ready {
   background: rgb(130 60 240 / 88%);
   opacity: 1;
+}
+
+.touch-shield {
+  right: 108px;
+  bottom: 104px;
+  width: 70px;
+  height: 70px;
+  font-size: 12px;
+  opacity: 0.55;
+}
+
+.touch-shield.is-ready {
+  opacity: 1;
+}
+
+.touch-shield.is-active {
+  background: rgb(214 52 158 / 82%);
 }

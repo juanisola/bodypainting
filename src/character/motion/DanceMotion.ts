@@ -145,5 +145,8 @@ export class DanceMotion {
     goal.next.fromArray(to.at);
     goal.nextElbow.fromArray(to.elbow);
     goal.travel = travel;
+    // cada extremo orienta la palma en su mitad del viaje: en el medio la mano va suelta.
+    const resting = travel < 0.5 ? from : to;
+    if (resting.fingers && resting.palm) pose.face(side, resting.anchor, resting.fingers, resting.palm, from === to || (from.fingers && to.fingers) ? 1 : Math.abs(travel * 2 - 1));
   }
 }
