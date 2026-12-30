@@ -200,6 +200,10 @@ vec3 rimSide = mix(vec3(0.5, 0.18, 1.0), vec3(0.25, 0.55, 1.0), smoothstep(-0.5,
   totalEmissiveRadiance += vec3(0.30, 0.17, 0.34) * pow(max(0.0, 1.0 - secondary * secondary), 26.0) * lit * 0.06;
   fresnel *= 0.35;
 #endif
+#ifdef SKIN
+  // el contraluz viene de arriba: en la piel que mira al piso dejaba una franja azul bajo la mandibula.
+  fresnel *= mix(smoothstep(-0.55, 0.05, normal.y), 1.0, paintMask);
+#endif
 #ifdef SHADOW
   float veil = 0.5 + 0.7 * smoke;
   totalEmissiveRadiance += vec3(0.42, 0.1, 1.0) * fresnel * fresnel * veil * 1.3;
