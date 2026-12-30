@@ -13,6 +13,11 @@ const RADIUS = 0.42;
 const SHELL = new THREE.MeshStandardMaterial({ color: 0x2b2e42, metalness: 0.85, roughness: 0.28 });
 const DARK = new THREE.MeshStandardMaterial({ color: 0x0a0a12, metalness: 0.5, roughness: 0.2 });
 
+/** lo que alcanza a ver la persona que juega; los drones comparten ese limite. */
+export interface Sight {
+  sees(x: number, y: number, margin: number): boolean;
+}
+
 /** dron camara que patrulla un tramo y dispara; al romperse entrega energia de pintura. */
 export class Drone implements CombatTarget {
   readonly group = new THREE.Group();
@@ -24,6 +29,7 @@ export class Drone implements CombatTarget {
   private hitFlash = 0;
   private cooldown = 0;
   private aim = 0;
+  private seenTime = 0;
   private readonly body = new THREE.Group();
   private readonly rotors: THREE.Mesh[] = [];
   private readonly lens = new THREE.MeshBasicMaterial();
@@ -38,7 +44,7 @@ export class Drone implements CombatTarget {
   reset(): void {
     this.alive = true;
     this.health = MAX_HEALTH;
-    this.hitFlash = this.aim = 0;
+    this.hitFlash = this.aim = this.seenTime = 0;
     // arrancar desfasados evita que dos drones vecinos disparen a la vez.
     this.cooldown = 0.8 + (this.spec.x % 7) * 0.2;
     this.group.visible = true;
@@ -57,13 +63,21 @@ export class Drone implements CombatTarget {
     this.events.emit('droneDestroyed', this.x, this.y);
   }
 
-  /** apunta con un destello y tira hacia el pecho; quien se mueve a tiempo lo esquiva. */
-  attack(delta: number, target: Body, shots: EnemyShots): void {
+  /**
+   * apunta con un destello y tira hacia el pecho; quien se mueve a tiempo lo esquiva.
+   * solo ataca a la vista: un disparo desde fuera de la pantalla no se puede anticipar.
+   */
+  attack(delta: number, target: Body, shots: EnemyShots, sight: Sight): void {
     if (!this.alive) return;
     this.cooldown -= delta;
+    if (!sight.sees(this.x, this.y, DRONE_ATTACK.margin)) {
+      this.aim = this.seenTime = 0;
+      return;
+    }
+    this.seenTime += delta;
     const distance = Math.abs(target.x - this.x);
     if (this.aim <= 0) {
-      if (this.cooldown > 0 || distance > DRONE_ATTACK.range || distance < DRONE_ATTACK.blindSpot) return;
+      if (this.cooldown > 0 || this.seenTime < DRONE_ATTACK.noticeTime || distance > DRONE_ATTACK.range || distance < DRONE_ATTACK.blindSpot) return;
       this.aim = DRONE_ATTACK.aimTime;
       this.events.emit('droneAim', this.x, this.y);
       return;

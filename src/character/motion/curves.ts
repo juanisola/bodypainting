@@ -10,6 +10,12 @@ export const minimumJerk = (value: number): number => {
 export const pulse = (time: number, start: number, peak: number, end: number): number =>
   time < peak ? minimumJerk((time - start) / (peak - start)) : 1 - minimumJerk((time - peak) / (end - peak));
 
+/** golpe de cada pulso: cae rapido, sube lento y un instante antes toma impulso hacia el lado contrario. */
+export const beatHit = (beat: number): number => {
+  const phase = beat - Math.floor(beat);
+  return pulse(phase, -0.06, 0.13, 0.8) + pulse(phase - 1, -0.06, 0.13, 0.8) - pulse(phase, 0.62, 0.82, 0.96) * 0.22;
+};
+
 /** suma de ondas de periodos sin relacion: se mueve siempre y nunca repite. */
 export const drift = (time: number, seed: number): number =>
   (Math.sin(time * 0.83 + seed) + Math.sin(time * 1.37 + seed * 2.1) * 0.6 + Math.sin(time * 2.31 + seed * 3.7) * 0.25) / 1.85;

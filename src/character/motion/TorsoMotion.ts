@@ -26,8 +26,8 @@ export class TorsoMotion {
   /** stride es cuanto manda la carrera sobre la pose. */
   write(pose: PoseWriter, state: MotionState, stride: number, delta: number): void {
     const spin = clamp(state.spin / FULL_SPIN, -1, 1);
-    const twist = this.twist.update(spin, Math.min(delta, 1 / 60));
-    const bank = this.bank.update(spin * (0.35 + state.speed), Math.min(delta, 1 / 60));
+    const twist = this.twist.update(spin, delta);
+    const bank = this.bank.update(spin * (0.35 + state.speed), delta);
     const hips = pose.turns[HIPS];
     const yaw = clamp(angleOf(hips.y, hips), -0.4, 0.4) * stride * COUNTER.twist;
     const tilt = clamp(angleOf(hips.z, hips), -0.3, 0.3) * stride * COUNTER.tilt;

@@ -1,7 +1,8 @@
-import { damp } from '../../core/math';
+import { clamp, damp } from '../../core/math';
 import type { MotionState } from '../motionState';
 import { pulse } from './curves';
 import type { PoseWriter } from './PoseWriter';
+import { Ease } from './springs';
 
 /** segundos despues del disparo en los que el cuerpo termina de absorber el retroceso. */
 const RECOVERY = 0.55;
@@ -13,6 +14,7 @@ const RECOVERY = 0.55;
 export class AttackMotion {
   /** cuanto manda el ataque sobre la pose de base. */
   weight = 0;
+  private readonly presence = new Ease();
   private clock = RECOVERY;
   private lastRecoil = 0;
   private open = 0;
@@ -31,14 +33,14 @@ export class AttackMotion {
     this.impact = Math.max(pulse(this.clock, -0.03, 0.04, 0.18), state.beaming ? 0.35 : 0);
     this.kick = Math.max(pulse(this.clock, 0.03, 0.13, RECOVERY), state.beaming ? pulse(this.clock, 0.03, 0.2, 9) * 0.85 : 0);
     const active = holding > 0 || state.beaming || this.clock < RECOVERY * 0.6;
-    this.weight = damp(this.weight, active ? 1 : 0, active ? 40 : 6, delta);
+    this.weight = clamp(this.presence.update(Number(active), active ? 72 : 11, delta), 0, 1);
     this.fingers.tense = this.weight * Math.max(this.open, state.beaming ? 0.75 : 0, this.kick * 0.5);
     this.fingers.burst = this.weight * (state.beaming ? 0.25 : this.impact);
   }
 
   write(pose: PoseWriter, state: MotionState, time: number): void {
     const { open, impact, kick } = this;
-    const shake = (state.beaming ? 0.016 : state.charge * 0.009) * Math.sin(time * 58);
+    const shake = (state.beaming ? 0.01 : state.charge * 0.006) * Math.sin(time * 58);
     pose.weight = this.weight;
     pose.releaseHands();
     pose.shiftHip(0, -0.016 - 0.03 * open - 0.035 * impact - 0.012 * kick, -0.085 * open + 0.13 * impact - 0.07 * kick);

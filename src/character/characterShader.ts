@@ -12,6 +12,7 @@ varying vec3 vStrand;
 #endif
 uniform float uTime;
 uniform float uSway;
+uniform vec3 uDrag;
 uniform vec2 uGaze;
 `;
 
@@ -38,6 +39,10 @@ vFinish = finish.xy;
 
 /** el pelo que descansa en hombros y espalda gana por dos centimetros: si roza la piel, la tapa en vez de cortarse. */
 export const VERTEX_DEPTH = /* glsl */ `
+#ifdef FLUTTER
+  // despues del esqueleto, para que el arrastre apunte igual con el brazo en cualquier postura.
+  transformed += uDrag * reach * reach;
+#endif
 #include <project_vertex>
 #ifdef HAIR
   // solo la cara de afuera: el reves de la melena, visto de frente, tiene que quedar detras del hombro.

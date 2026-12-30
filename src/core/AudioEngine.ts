@@ -31,6 +31,11 @@ export class AudioEngine {
     this.music?.start();
   }
 
+  /** pulso de la musica, para que el baile caiga con ella. */
+  get beat(): number | null {
+    return this.music?.beat ?? null;
+  }
+
   suspend(): void {
     void this.context?.suspend();
   }

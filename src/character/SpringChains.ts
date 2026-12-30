@@ -1,28 +1,41 @@
 import * as THREE from 'three';
+import { damp, lerp } from '../core/math';
 import { BodyColliders } from './BodyColliders';
 import { CHAINS, findBone, type BoneMap, type ChainSpec } from './skeletonSpec';
 
 const STEP = 1 / 60;
-const MAX_STEPS = 3;
+const MAX_DELTA = STEP * 3;
 /** un salto mayor en un cuadro es una reaparicion y no debe sacudir el pelo. */
 const TELEPORT_DISTANCE = 1.2;
 const AIR_DRAG = 0.13;
 const MAX_WIND = 1.5;
 const MAX_SWING = 2.2;
+/** lo mas rapido que un tope o un choque puede correr una punta, en metros por segundo. */
+const MAX_SHOVE = 1.2;
 /** parte del traslado y del giro del cuerpo que lo colgado acompana sin retraso; el resto es su inercia. */
 const FOLLOW_MOVE = 0.94;
 const FOLLOW_TURN = 0.7;
 /** cuanto manda la forma peinada frente al eslabon anterior: sin ella la curva de uno se suma a la del otro. */
 const STYLE = 0.6;
+/** rapidez con que el cuerpo saca a un mechon que lo toca: de golpe, el mechon daria un latigazo. */
+const PUSH_RATE = 34;
+/** el choque y el largo se corrigen entre si; con dos vueltas ya coinciden. */
+const PASSES = 2;
+/** apertura que gana un eslabon mientras el cuerpo lo empuja, en radianes, y cuanto mas puede adelantarse. */
+const EXTRA_SWING = .5;
+const EXTRA_FRONT = 0.6;
+const CONTACT_RATE = { touch: 18, release: 3 } as const;
 const UP = new THREE.Vector3(0, 1, 0);
 
 interface Link {
   readonly bone: THREE.Object3D;
   readonly axis: THREE.Vector3;
   readonly length: number;
-  /** angulo maximo ya resuelto en coseno y seno. */
+  /** coseno de la apertura maxima, suelta y apoyada en el cuerpo. */
   readonly limitCos: number;
-  readonly limitSin: number;
+  readonly restingCos: number;
+  /** cuanto se apoya en el cuerpo: sube al tocarlo y baja de a poco, para que tope y choque no se turnen cuadro a cuadro. */
+  contact: number;
   /** distancia minima a cada parte del cuerpo, nunca mayor que la que ya tiene peinado. */
   readonly clearance: readonly number[];
   readonly tail: THREE.Vector3;
@@ -55,8 +68,8 @@ export class SpringChains {
   private readonly anchorTurn = new THREE.Quaternion();
   private readonly parentTurn = new THREE.Quaternion();
   private readonly swing = new THREE.Quaternion();
+  private readonly before = new THREE.Vector3();
   private readonly unused = new THREE.Vector3();
-  private pending = 0;
 
   constructor(private readonly root: THREE.Object3D, bones: BoneMap) {
     const { scale } = root;
@@ -71,7 +84,7 @@ export class SpringChains {
         const offset = next ? findBone(root, next).position.clone() : new THREE.Vector3(...spec.tip);
         const tail = offset.clone().applyMatrix4(bone.matrixWorld);
         return {
-          bone, axis: offset.clone().normalize(), length: offset.length() * scale.y, limitCos: Math.cos(spec.limits[index]), limitSin: Math.sin(spec.limits[index]),
+          bone, axis: offset.clone().normalize(), length: offset.length() * scale.y, limitCos: Math.cos(spec.limits[index]), restingCos: Math.cos(spec.limits[index] + EXTRA_SWING), contact: 0,
           clearance: this.colliders.clearances(bone.getWorldPosition(new THREE.Vector3()), tail), tail, velocity: new THREE.Vector3(),
         };
       }),
@@ -82,13 +95,12 @@ export class SpringChains {
   update(delta: number, time: number, gust: number): void {
     this.root.updateWorldMatrix(true, true);
     this.colliders.update();
-    // el paso fijo evita que la rigidez dependa de los cuadros por segundo.
-    this.pending = Math.min(this.pending + delta, STEP * MAX_STEPS);
-    const steps = Math.floor(this.pending / STEP);
-    this.pending -= steps * STEP;
+    // el cuadro se reparte en pasos iguales y se usa entero: guardar el resto dejaba cuadros sin avanzar y el pelo temblaba.
+    const span = Math.min(delta, MAX_DELTA);
+    const steps = Math.max(1, Math.ceil(span / STEP - 0.01));
     for (const chain of this.chains) {
       this.drag(chain, delta, time, gust);
-      for (const link of chain.links) this.follow(chain.spec, link, steps, time);
+      for (const link of chain.links) this.follow(chain.spec, link, steps, span / steps, time);
     }
   }
 
@@ -127,33 +139,39 @@ export class SpringChains {
     }
   }
 
-  private follow(spec: ChainSpec, link: Link, steps: number, time: number): void {
+  private follow(spec: ChainSpec, link: Link, steps: number, step: number, time: number): void {
     const { bone, tail, velocity, length, axis } = link;
     const parent = bone.parent!;
     parent.matrixWorld.decompose(this.unused, this.parentTurn, this.push);
     this.head.copy(bone.position).applyMatrix4(parent.matrixWorld);
     this.guide.copy(axis).applyQuaternion(this.anchorTurn);
     this.rest.copy(axis).applyQuaternion(this.parentTurn).lerp(this.guide, STYLE).setLength(length).add(this.head);
+    const calm = Math.exp(-spec.drag * step);
+    const give = 1 - Math.exp(-PUSH_RATE * step);
     const flutter = 1 + Math.sin(time * 6 + this.head.y * 9) * 0.5;
     for (let i = 0; i < steps; i++) {
       this.push.copy(this.rest).sub(tail).multiplyScalar(spec.stiffness);
       this.push.addScaledVector(UP, -spec.gravity * length).addScaledVector(this.wind, flutter * length * 4);
-      velocity.addScaledVector(this.push, STEP).multiplyScalar(Math.exp(-spec.drag * STEP)).clampLength(0, MAX_SWING);
-      tail.addScaledVector(velocity, STEP);
-      this.constrain(link, spec);
+      velocity.addScaledVector(this.push, step).multiplyScalar(calm).clampLength(0, MAX_SWING);
+      tail.addScaledVector(velocity, step);
+      this.before.copy(tail);
+      this.constrain(link, spec, step, give);
+      tail.sub(this.before).clampLength(0, MAX_SHOVE * step).add(this.before);
     }
-    if (steps === 0) this.constrain(link, spec);
     this.push.copy(tail).sub(this.head).applyQuaternion(this.parentTurn.invert()).normalize();
     bone.quaternion.setFromUnitVectors(axis, this.push);
     bone.updateWorldMatrix(false, false);
   }
 
-  /** saca el eslabon del cuerpo, conserva su largo y no lo deja abrirse mas de lo que cubre el craneo. */
-  private constrain({ tail, velocity, length, limitCos, limitSin, clearance }: Link, { front }: ChainSpec): void {
-    this.colliders.expel(this.head, tail, velocity, clearance);
+  /**
+   * conserva el largo, no deja que el eslabon se abra mas de lo que cubre el craneo y recien despues lo saca del cuerpo:
+   * el choque manda, porque un mechon abierto de mas no se nota y uno metido en el hombro si.
+   */
+  private constrain(link: Link, { front, side }: ChainSpec, step: number, give: number): void {
+    const { tail, velocity, length, clearance, contact } = link;
     this.push.copy(tail).sub(this.head);
     if (front !== undefined) {
-      const ahead = this.push.dot(this.front) - length * front;
+      const ahead = this.push.dot(this.front) - length * (front + EXTRA_FRONT * contact);
       if (ahead > 0) {
         this.push.addScaledVector(this.front, -ahead);
         velocity.addScaledVector(this.front, -Math.max(0, velocity.dot(this.front)) * 0.5);
@@ -161,10 +179,18 @@ export class SpringChains {
     }
     this.push.normalize();
     const along = this.push.dot(this.guide);
-    if (along < limitCos) {
-      this.push.addScaledVector(this.guide, -along).setLength(limitSin).addScaledVector(this.guide, limitCos);
+    const limit = lerp(link.limitCos, link.restingCos, contact);
+    if (along < limit) {
+      this.push.addScaledVector(this.guide, -along).setLength(Math.sqrt(1 - limit * limit)).addScaledVector(this.guide, limit);
       velocity.multiplyScalar(0.6);
     }
     tail.copy(this.head).addScaledVector(this.push, length);
+    let touching = false;
+    for (let pass = 0; pass < PASSES; pass++) {
+      if (!this.colliders.expel(this.head, tail, velocity, clearance, this.front, side ?? 0, give)) break;
+      touching = true;
+      tail.sub(this.head).setLength(length).add(this.head);
+    }
+    link.contact = damp(contact, Number(touching), touching ? CONTACT_RATE.touch : CONTACT_RATE.release, step);
   }
 }

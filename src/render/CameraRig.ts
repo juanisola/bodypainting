@@ -30,6 +30,9 @@ export class CameraRig {
   /** hay personas a las que las sacudidas les molestan: se pueden apagar. */
   shakeEnabled = true;
 
+  /** centro y medio tamano de lo que se ve, a la altura del personaje. */
+  private readonly view = { x: 0, y: 0, halfWidth: 1, halfHeight: 1 };
+
   constructor(private readonly isTouch: boolean) {}
 
   /** ajusta la distancia para ver lo mismo en pantallas anchas y verticales. */
@@ -57,6 +60,12 @@ export class CameraRig {
 
   get y(): number {
     return this.focus.y;
+  }
+
+  /** indica si un punto se ve en pantalla, a mas de margin metros del borde. */
+  sees(x: number, y: number, margin: number): boolean {
+    const { view } = this;
+    return Math.abs(x - view.x) < view.halfWidth - margin && Math.abs(y - view.y) < view.halfHeight - margin;
   }
 
   /** close en uno encuadra al personaje de cerca, como en la portada. */
@@ -94,5 +103,9 @@ export class CameraRig {
     const tilt = lerp(CAMERA.tilt, lerp(0.12, 0.02, this.bust), amount);
     this.camera.position.set(centerX, centerY + tilt, lerp(distance, closeDistance, amount));
     this.camera.lookAt(centerX, centerY, 0);
+    this.view.x = centerX;
+    this.view.y = centerY;
+    this.view.halfHeight = this.camera.position.z * Math.tan(THREE.MathUtils.degToRad(CAMERA.fov) / 2);
+    this.view.halfWidth = this.view.halfHeight * this.camera.aspect;
   }
 }

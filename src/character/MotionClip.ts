@@ -1,14 +1,19 @@
 import * as THREE from 'three';
 import { BONE_NAMES } from './skeletonSpec';
 
+const nearest = (turn: THREE.Quaternion, reference: THREE.Quaternion): void => {
+  if (turn.dot(reference) < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
+};
+
 /** ciclo de captura de movimiento que se consulta por fase, para atarlo a la distancia recorrida. */
 export class MotionClip {
   readonly duration: number;
   private readonly rotations: readonly ArrayLike<number>[];
   private readonly heights: ArrayLike<number>;
-  private readonly next = new THREE.Quaternion();
+  private readonly keys = [0, 1, 2, 3].map(() => new THREE.Quaternion());
 
-  constructor(clip: THREE.AnimationClip) {
+  /** loops indica que el ultimo cuadro es el mismo que el primero. */
+  constructor(clip: THREE.AnimationClip, private readonly loops = true) {
     this.duration = clip.duration;
     const values = (track: string): ArrayLike<number> => {
       const found = clip.tracks.find(({ name }) => name === track);
@@ -35,11 +40,32 @@ export class MotionClip {
     const cursor = (phase - Math.floor(phase)) * last;
     const frame = Math.min(Math.floor(cursor), last - 1);
     const mix = cursor - frame;
-    pose.forEach((rotation, index) => {
-      const values = this.rotations[index];
-      scratch.fromArray(values, frame * 4).slerp(this.next.fromArray(values, frame * 4 + 4), mix);
-      rotation.slerp(scratch, weight);
-    });
+    const before = frame > 0 ? frame - 1 : this.loops ? last - 1 : 0;
+    const after = frame + 2 <= last ? frame + 2 : this.loops ? 1 : last;
+    for (let index = 0; index < pose.length; index++) {
+      this.between(this.rotations[index], before, frame, after, mix, scratch);
+      pose[index].slerp(scratch, weight);
+    }
     return THREE.MathUtils.lerp(this.heights[frame * 3 + 1], this.heights[frame * 3 + 4], mix);
+  }
+
+  /** curva por cuatro cuadros: unir de a dos en linea recta cambia la velocidad de golpe treinta veces por segundo. */
+  private between(values: ArrayLike<number>, before: number, frame: number, after: number, mix: number, out: THREE.Quaternion): void {
+    const [a, b, c, d] = this.keys;
+    b.fromArray(values, frame * 4);
+    // un giro y su opuesto son la misma rotacion: sin alinearlos la curva daria la vuelta larga.
+    nearest(a.fromArray(values, before * 4), b);
+    nearest(c.fromArray(values, frame * 4 + 4), b);
+    nearest(d.fromArray(values, after * 4), c);
+    const m2 = mix * mix;
+    const m3 = m2 * mix;
+    const wa = (-m3 + 2 * m2 - mix) / 2;
+    const wb = (3 * m3 - 5 * m2 + 2) / 2;
+    const wc = (-3 * m3 + 4 * m2 + mix) / 2;
+    const wd = (m3 - m2) / 2;
+    out.set(
+      a.x * wa + b.x * wb + c.x * wc + d.x * wd, a.y * wa + b.y * wb + c.y * wc + d.y * wd,
+      a.z * wa + b.z * wb + c.z * wc + d.z * wd, a.w * wa + b.w * wb + c.w * wc + d.w * wd,
+    ).normalize();
   }
 }

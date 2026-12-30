@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, randomRange } from '../../core/math';
 import type { MotionState } from '../motionState';
+import { Ease } from './springs';
 
 type Gesture = 'blink' | 'smile' | 'brow';
 const GESTURES: readonly Gesture[] = ['blink', 'smile', 'brow'];
@@ -24,6 +25,10 @@ export class FaceMotion {
   private readonly headTurn = new THREE.Quaternion();
   private readonly values: Record<Gesture, number> = { blink: 0, smile: 0, brow: 0 };
   private readonly slots: readonly { influences: number[]; index: number; gesture: Gesture }[];
+  /** cierre de ojos por dolor, esfuerzo o entrega, aparte del parpadeo. */
+  private readonly squint = new Ease();
+  private readonly smile = new Ease();
+  private readonly brow = new Ease();
   private blinkClock = 1;
   private nextBlink = 1.5;
   private nextGlance = 0.8;
@@ -40,17 +45,22 @@ export class FaceMotion {
     this.slots = slots;
   }
 
-  update(state: MotionState, delta: number): void {
+  /** accent es el golpe de la musica mientras baila: las cejas y la sonrisa lo acompanan. */
+  update(state: MotionState, accent: number, delta: number): void {
     if (this.slots.length === 0) return;
     this.glance(state, delta);
     const { values } = this;
     const dancing = state.danceTime >= 0;
     const effort = Math.max(state.recoil, state.charge * 0.6);
-    values.blink = Math.max(this.blink(delta), state.hurt ? 0.85 : effort * 0.22);
+    // un golpe cierra los ojos en un par de cuadros y se abren despacio; con la pintura los entrega de a poco.
+    const closed = state.hurt ? 0.85 : state.transforming ? 0.6 : Math.max(effort * 0.22, state.strike * 0.16);
+    this.squint.update(closed, state.hurt ? 60 : state.transforming ? 9 : 13, delta);
+    values.blink = Math.max(this.blink(delta), clamp(this.squint.value, 0, 1));
     // la sonrisa del baile va y viene: un gesto fijo se lee como mascara.
-    const mood = dancing ? 0.36 + 0.16 * Math.sin(state.danceTime * 1.3) : state.presenting ? 0.2 : 0;
-    values.smile = damp(values.smile, state.hurt ? 0 : mood, 3.2, delta);
-    values.brow = damp(values.brow, dancing ? 0.25 + 0.3 * Math.max(0, Math.sin(state.danceTime * 2.1)) : effort * -0.35, 6, delta);
+    const mood = dancing ? 0.34 + 0.14 * Math.sin(state.danceTime * 1.3) + 0.08 * accent : state.transforming ? 0.12 : state.presenting ? 0.2 : 0;
+    values.smile = Math.max(0, this.smile.update(state.hurt ? 0 : mood, dancing ? 12 : 6.5, delta));
+    const lift = dancing ? 0.22 + 0.3 * Math.max(0, accent) : state.transforming ? 0.28 : state.hurt ? -0.35 : Math.max(effort, state.strike) * -0.35;
+    values.brow = this.brow.update(lift, state.hurt ? 40 : 14, delta);
     for (const { influences, index, gesture } of this.slots) influences[index] = values[gesture];
   }
 

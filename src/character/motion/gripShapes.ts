@@ -38,9 +38,12 @@ export type GripName = keyof typeof GRIPS;
 
 /** metros que avanza cada nudillo hacia la palma con el dedo cerrado: el metacarpo del menique es el mas movil. */
 export const CUP = [0.003, 0, 0.001, 0.004, 0.0075] as const;
-/** rapidez con que cada dedo toma el gesto, segun cierre o abra. */
-export const CLOSE_RATE = [11, 12, 14, 17, 21] as const;
-export const OPEN_RATE = [17, 21, 17, 14, 11] as const;
+/**
+ * rapidez con que cada dedo toma el gesto, segun cierre o abra. la diferencia separa los picos de velocidad
+ * unos quince milesimos entre vecinos: con valores parecidos los cinco se mueven en bloque.
+ */
+export const CLOSE_RATE = [12, 15, 19, 25, 33] as const;
+export const OPEN_RATE = [23, 33, 24, 18, 13] as const;
 
 /** cuanto acompana cada falange al nudillo: la del medio dobla mas y la punta la sigue a medias. */
 export const PHALANX_SHARE = [1, 1.18, 0.72] as const;

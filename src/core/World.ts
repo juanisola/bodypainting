@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DAMAGE, PAINT, PLAYER } from '../config/gameConfig';
-import { Drone } from '../entities/Drone';
+import { Drone, type Sight } from '../entities/Drone';
 import { Pickup } from '../entities/Pickup';
 import { MeleeStrike } from '../entities/MeleeStrike';
 import { Player } from '../entities/Player';
@@ -10,11 +10,12 @@ import { ShieldBubble } from '../render/ShieldBubble';
 import { Level } from '../level/Level';
 import { LEVEL } from '../level/levelData';
 import type { CharacterModel } from '../character/CharacterModel';
+import { BEAT_SECONDS } from '../character/motion/danceSteps';
 import type { CombatTarget } from '../entities/CombatTarget';
 import { EnemyShots } from '../entities/EnemyShots';
 import { ShadowBoss } from '../boss/ShadowBoss';
 import { ShadowTroupe } from '../boss/ShadowTroupe';
-import { damp } from './math';
+import { clamp, damp } from './math';
 import { bodyTouchesBox, circleTouchesBody } from '../physics/collision';
 import type { MirrorUniforms } from '../render/Reflection';
 import { SpeakerGlow } from '../render/SpeakerGlow';
@@ -28,6 +29,9 @@ const HEAL_AMOUNT = 35;
 const WALK_SPEED = 1.4;
 /** de frente a camara, apenas de tres cuartos. */
 const DANCE_YAW = 0.15;
+/** pulsos de tolerancia para arrancar con el golpe, y cuanto puede apurar o demorar el paso sin que se note. */
+const START_WINDOW = 0.08;
+const MAX_NUDGE = 0.05;
 
 /** reglas de la partida: relaciona al jugador con peligros, objetos y meta. */
 export class World {
@@ -47,7 +51,7 @@ export class World {
   private finished = false;
   private boardingSpeed = 0;
 
-  constructor(assets: GameAssets, mirror: MirrorUniforms, private readonly events: EventBus) {
+  constructor(assets: GameAssets, mirror: MirrorUniforms, private readonly events: EventBus, private readonly sight: Sight) {
     this.level = new Level(LEVEL, {
       scene: assets.world.scene,
       level: createLevelMaterials(assets.world, assets.cast.player.cards, mirror),
@@ -88,16 +92,16 @@ export class World {
   }
 
   /** mueve el escenario sin partida activa, para la portada y los finales. */
-  updateAmbient(delta: number, time: number): void {
+  updateAmbient(delta: number, time: number, beat: number | null): void {
     this.level.update(delta, time, Infinity);
     if (this.finished) {
-      this.boardElevator(delta);
+      this.boardElevator(delta, beat);
     }
     this.updateEntities(delta, time);
   }
 
   /** entra caminando; recien cuando llega al fondo empieza a contar el baile. */
-  private boardElevator(delta: number): void {
+  private boardElevator(delta: number, beat: number | null): void {
     const { player, level: { elevator } } = this;
     const { body } = player;
     body.y = elevator.y + elevator.lift + 0.06;
@@ -112,7 +116,17 @@ export class World {
     }
     // entra de espaldas y gira al llegar, como quien se sube a un ascensor de verdad.
     player.rideYaw = distance > 0.3 ? Math.atan2(gapX, gapZ) : DANCE_YAW;
-    if (distance < 0.09) player.danceTime = Math.max(0, player.danceTime) + delta;
+    if (distance < 0.09) this.keepBeat(delta, beat);
+  }
+
+  /** el baile arranca justo en un golpe de la musica y despues corrige apenas su paso para no separarse; sin audio corre solo. */
+  private keepBeat(delta: number, beat: number | null): void {
+    const { player } = this;
+    const position = Math.max(0, player.danceTime) / BEAT_SECONDS;
+    const gap = beat === null ? 0 : beat - position;
+    const drift = gap - Math.round(gap);
+    if (player.danceTime < 0 && Math.abs(drift) > START_WINDOW) return;
+    player.danceTime = Math.max(0, player.danceTime) + delta * (1 + clamp(drift, -MAX_NUDGE, MAX_NUDGE));
   }
 
   /** avanza un cuadro de partida. */
@@ -140,7 +154,7 @@ export class World {
   /** solo atacan con la partida en marcha: en la portada patrullan sin disparar. */
   private updateEnemies(delta: number, time: number): void {
     const { player, level, boss } = this;
-    for (const drone of this.drones) drone.attack(delta, player.body, this.enemyShots);
+    for (const drone of this.drones) drone.attack(delta, player.body, this.enemyShots, this.sight);
     if (!boss.isFighting && !boss.isDefeated && player.body.x > LEVEL.arena.trigger) {
       level.gate.setClosed(true);
       boss.awaken();

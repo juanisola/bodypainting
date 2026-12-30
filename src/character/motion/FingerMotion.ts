@@ -1,18 +1,20 @@
 import * as THREE from 'three';
-import { clamp, damp, lerp, randomRange } from '../../core/math';
+import { clamp, lerp, randomRange } from '../../core/math';
 import type { BoneMap } from '../skeletonSpec';
 import { findBone } from '../skeletonSpec';
 import { drift, pulse } from './curves';
 import { CLOSE_RATE, CUP, FINGERS, GRIPS, OPEN_RATE, PHALANX_DAMPING, PHALANX_FREQUENCY, PHALANX_LIMITS, PHALANX_SHARE, THUMB_SHARE, type GripName } from './gripShapes';
 import type { Side } from './PoseWriter';
-import { Spring } from './springs';
+import { Ease, Spring } from './springs';
 
 const SUFFIX = ['L', 'R'] as const;
 /** la muneca extendida tira de los tendones y cierra los dedos; flexionada los abre. */
 const TENODESIS = 0.22;
-/** arrastre del aire y de la inercia cuando la mano gira rapido. */
-const WHIP = 0.035;
-const MAX_WHIP = 0.28;
+/** segundos que los dedos se atrasan respecto de la mano que gira, y tope de ese arrastre en radianes. */
+const WHIP = 0.034;
+const MAX_WHIP = 0.34;
+/** cuanto apura la tension del ataque la llegada al gesto. */
+const HASTE = 0.9;
 const MAX_STEP = 1 / 90;
 /** demora entre un dedo y el siguiente en la ola del baile y en el tamborileo. */
 const WAVE_STEP = 0.62;
@@ -32,7 +34,7 @@ interface Finger {
   readonly spread: Spring;
   /** base del dedo: al cerrar la mano avanza hacia la palma, que se ahueca. */
   readonly knuckle: THREE.Vector3;
-  curl: number;
+  readonly curl: Ease;
   open: number;
 }
 
@@ -45,8 +47,6 @@ interface Hand {
   /** tiempo desde el ultimo tamborileo de dedos. */
   ripple: number;
   bend: number;
-  /** cuanto se atrasan los dedos por la velocidad de la muneca. */
-  whip: number;
 }
 
 /** peso de cada gesto sobre una mano; el gesto relajado es la base y siempre esta. */
@@ -70,12 +70,12 @@ function buildHand(root: THREE.Object3D, bones: BoneMap, side: Side): Hand {
     const shareFrequency = isThumb ? 0.85 : 1 - index * 0.035;
     return {
       hinge: along.clone().cross(toward).normalize(), fan: along.clone().cross(outward).normalize(),
-      knuckle: chain[0].position.clone(), spread: new Spring(14, 0.8), curl: 0, open: 0,
+      knuckle: chain[0].position.clone(), spread: new Spring(14, 0.8), curl: new Ease(), open: 0,
       phalanges: chain.map((bone, link) => ({ bone, spring: new Spring(PHALANX_FREQUENCY[link] * shareFrequency, PHALANX_DAMPING[link]) })),
     };
   };
   const fingers = chains.map(buildFinger);
-  return { wrist: bones[`hand${suffix}`], hinge: fingers[2].hinge, fingers, palm, ripple: -randomRange(2, 5), bend: 0, whip: 0 };
+  return { wrist: bones[`hand${suffix}`], hinge: fingers[2].hinge, fingers, palm, ripple: -randomRange(2, 5), bend: 0 };
 }
 
 /**
@@ -87,9 +87,12 @@ export class FingerMotion {
   private readonly hands: readonly Hand[];
   /** fase de la musica, en radianes, para la ola de dedos del baile. */
   beat = 0;
+  /** golpe del pulso, entre cero y uno: los dedos se despliegan en cada acento del baile. */
+  accent = 0;
   private readonly fanTurn = new THREE.Quaternion();
 
-  constructor(root: THREE.Object3D, bones: BoneMap) {
+  /** sweeps es la velocidad de giro de cada mano en sus propios ejes. */
+  constructor(root: THREE.Object3D, bones: BoneMap, private readonly sweeps: readonly THREE.Vector3[]) {
     this.hands = [buildHand(root, bones, 0), buildHand(root, bones, 1)];
   }
 
@@ -98,24 +101,22 @@ export class FingerMotion {
     if (delta <= 0) return;
     for (let side = 0; side < this.hands.length; side++) {
       const hand = this.hands[side];
-      this.readWrist(hand, delta);
-      this.blend(hand, this.grips[side], delta);
+      this.readWrist(hand);
+      this.blend(hand, this.grips[side], tension, delta);
       hand.ripple += delta;
       if (hand.ripple > 1) hand.ripple = -randomRange(3, 8);
-      for (let index = 0; index < hand.fingers.length; index++) this.move(hand, hand.fingers[index], index, time + side * 31, tension, delta);
+      for (let index = 0; index < hand.fingers.length; index++) this.move(hand, hand.fingers[index], index, this.sweeps[side], time + side * 31, tension, delta);
     }
   }
 
-  /** angulo de la muneca sobre su bisagra y retraso que provoca al girar. */
-  private readWrist(hand: Hand, delta: number): void {
+  /** angulo de la muneca sobre su bisagra. */
+  private readWrist(hand: Hand): void {
     const { x, y, z, w } = hand.wrist.quaternion;
     const bend = 2 * Math.atan2(hand.hinge.x * x + hand.hinge.y * y + hand.hinge.z * z, w);
-    const wrapped = Math.atan2(Math.sin(bend), Math.cos(bend));
-    hand.whip = clamp(((wrapped - hand.bend) / delta) * WHIP, -MAX_WHIP, MAX_WHIP);
-    hand.bend = wrapped;
+    hand.bend = Math.atan2(Math.sin(bend), Math.cos(bend));
   }
 
-  private blend({ fingers }: Hand, grips: GripWeights, delta: number): void {
+  private blend({ fingers }: Hand, grips: GripWeights, tension: number, delta: number): void {
     for (let index = 0; index < fingers.length; index++) {
       const finger = fingers[index];
       let curl: number = GRIPS.relaxed.curl[index];
@@ -125,20 +126,24 @@ export class FingerMotion {
         curl = lerp(curl, GRIPS[name].curl[index], grips[name]);
         finger.open = lerp(finger.open, GRIPS[name].spread[index], grips[name]);
       }
-      curl += Math.sin(this.beat - index * WAVE_STEP) * 0.2 * grips.dance * (1 - grips.rest) * (1 - grips.fist);
+      const wave = Math.sin(this.beat - index * WAVE_STEP) * 0.2 - this.accent * (0.1 + index * 0.03);
+      curl += wave * grips.dance * (1 - grips.rest) * (1 - grips.fist);
       // al cerrar empieza el menique y al abrir el indice: la mano se enrolla y se despliega como un abanico.
-      finger.curl = damp(finger.curl, curl, curl > finger.curl ? CLOSE_RATE[index] : OPEN_RATE[index], delta);
+      const rate = curl > finger.curl.value ? CLOSE_RATE[index] : OPEN_RATE[index];
+      finger.curl.update(curl, rate * (1 + tension * HASTE), delta);
     }
   }
 
-  private move(hand: Hand, finger: Finger, index: number, time: number, tension: number, delta: number): void {
+  private move(hand: Hand, finger: Finger, index: number, sweep: THREE.Vector3, time: number, tension: number, delta: number): void {
     const { phalanges } = finger;
     const share = index === 0 ? THUMB_SHARE : PHALANX_SHARE;
     const quiet = 1 - clamp(tension, 0, 1);
     // cada dedo se acomoda con su propio tiempo: moverlos juntos es lo que los hace ver de goma.
     const alive = drift(time * 0.55, index * 2.3) * 0.045 * quiet;
     const tap = pulse(hand.ripple, index * RIPPLE_STEP, index * RIPPLE_STEP + 0.12, index * RIPPLE_STEP + 0.34) * 0.2 * quiet;
-    const curl = finger.curl + alive + tap - hand.bend * TENODESIS - hand.whip * (0.5 + index * 0.12);
+    // cada dedo mide el giro sobre su propia bisagra: el pulgar y el menique no se atrasan igual.
+    const whip = MAX_WHIP * Math.tanh((finger.hinge.dot(sweep) * WHIP) / MAX_WHIP) * (0.6 + index * 0.12);
+    const curl = finger.curl.value + alive + tap - hand.bend * TENODESIS - whip;
     const steps = Math.max(1, Math.ceil(delta / MAX_STEP));
     // un puno cerrado no puede separar los dedos: el abanico se pliega al doblar.
     const open = finger.open * (1 - clamp(curl, 0, 1) * 0.8);

@@ -46,6 +46,7 @@ Después de la primera carga funciona sin conexión. `emilia-jugable.html` no se
 
 - La vida se recupera sola tras cinco segundos sin recibir golpes. Los valores están en `REGEN`.
 - El escudo gasta energía de pintura mientras está encendido y con cada golpe que frena. Alarga el golpe cercano. Los valores están en `SHIELD` y `MELEE`.
+- Los drones comparten la visión de quien juega: solo atacan si están en pantalla. Los tiempos están en `DRONE_ATTACK`.
 - Antes de la primera partida una pantalla muestra todos los controles. Se puede volver a activar en Ajustes, General.
 
 ## Ajustes
@@ -72,7 +73,7 @@ src/
   entities/           jugador, vida, energia, escudo, ataques, drones, disparos enemigos y objetos
   boss/               jefa final: reglas, ataques por fase y siluetas
   character/          materiales, captura y armado de la pose de cada cuadro
-    motion/           peso, apoyo de pies, inercia, ataque y baile
+    motion/           peso, apoyo de pies, inercia, plumas, ataque y baile
   menu/               personaje y titulo pintado del menu principal
   render/             postproceso, luces, reflejos, neon, haces, ciudad y clima
   assets/             modelos glb y texturas webp ya horneados

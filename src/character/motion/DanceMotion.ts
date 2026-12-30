@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { lerp, smoothstep } from '../../core/math';
-import { minimumJerk } from './curves';
+import { beatHit, minimumJerk } from './curves';
 import type { MotionClip } from '../MotionClip';
 import { BEAT_SECONDS, DANCE_BEATS, DANCE_KEYS, FISTS, type DanceKey, type HandKey } from './danceSteps';
 import type { PoseWriter, Side } from './PoseWriter';
@@ -13,6 +13,8 @@ const BONES = Object.keys(TRAIL) as DanceBone[];
 const ARRIVAL = 0.74;
 /** pulsos que tarda la ultima pose de la captura en ceder al balanceo. */
 const FADE_BEATS = 1.5;
+/** parte de la capa ritmica que se suma a la captura. */
+const CAPTURE_GROOVE = 0.4;
 const LOOP_BEATS = DANCE_KEYS[DANCE_KEYS.length - 1].beat;
 const NO_WRIST = [0, 0, 0] as const;
 
@@ -34,15 +36,18 @@ function sample({ beats, values }: Channel, beat: number, out: THREE.Vector3): T
   while (i < last - 1 && beat >= beats[i + 1]) i++;
   const span = beats[i + 1] - beats[i];
   const t = Math.min(1, Math.max(0, (beat - beats[i]) / span));
-  const before = Math.max(0, i - 1);
-  const after = Math.min(last, i + 2);
+  // el primer momento es igual al ultimo: mirar del otro lado de la vuelta evita el tiron al volver a empezar.
+  const before = i > 0 ? i - 1 : last - 1;
+  const after = i + 2 <= last ? i + 2 : 1;
+  const beatBefore = i > 0 ? beats[before] : beats[before] - LOOP_BEATS;
+  const beatAfter = i + 2 <= last ? beats[after] : beats[after] + LOOP_BEATS;
   const t2 = t * t;
   const t3 = t2 * t;
   const axis = (k: number): number => {
     const a = values[i][k];
     const b = values[i + 1][k];
-    const enter = ((b - values[before][k]) / (beats[i + 1] - beats[before])) * span * 0.8;
-    const leave = ((values[after][k] - a) / (beats[after] - beats[i])) * span * 0.8;
+    const enter = ((b - values[before][k]) / (beats[i + 1] - beatBefore)) * span * 0.8;
+    const leave = ((values[after][k] - a) / (beatAfter - beats[i])) * span * 0.8;
     return a * (2 * t3 - 3 * t2 + 1) + b * (3 * t2 - 2 * t3) + enter * (t3 - 2 * t2 + t) + leave * (t3 - t2);
   };
   return out.set(axis(0), axis(1), axis(2));
@@ -52,6 +57,9 @@ function sample({ beats, values }: Channel, beat: number, out: THREE.Vector3): T
 export class DanceMotion {
   /** pulso actual, para que dedos y rostro sigan la misma musica. */
   beat = 0;
+  /** intensidad del acento en este instante. */
+  accent = 0;
+  private clock = 0;
   /** uno mientras manda la captura, que trae sus propios pies. */
   captured = 0;
   private readonly hip = buildChannel((key) => key.hip);
@@ -71,11 +79,16 @@ export class DanceMotion {
     return Number(FISTS[side].some(([from, to]) => this.beat >= from && this.beat < to));
   }
 
-  write(pose: PoseWriter, seconds: number): void {
+  /** seconds negativo indica que el baile termino: sigue desde donde estaba mientras la capa se apaga, sin saltar al principio. */
+  write(pose: PoseWriter, danceTime: number, delta: number): void {
+    const seconds = danceTime < 0 ? this.clock + delta : danceTime;
+    this.clock = seconds;
     this.beat = seconds / BEAT_SECONDS;
+    this.accent = beatHit(this.beat);
     this.captured = 1 - smoothstep(DANCE_BEATS, DANCE_BEATS + FADE_BEATS, this.beat);
     if (this.captured < 1) this.sway(pose, Math.max(0, this.beat - DANCE_BEATS) % LOOP_BEATS);
     if (this.captured > 0) this.writeClip(pose, seconds);
+    this.groove(pose);
   }
 
   private writeClip(pose: PoseWriter, seconds: number): void {
@@ -90,15 +103,13 @@ export class DanceMotion {
   }
 
   private sway(pose: PoseWriter, beat: number): void {
-    // el golpe cae rapido y sube lento: una flexion pareja se ve como un resorte y no como baile.
-    const hit = (1 - (beat % 1)) ** 2 * Math.min(1, (beat % 1) * 9);
+    const hit = this.accent;
     const hip = sample(this.hip, beat, this.scratch);
     pose.shiftHip(hip.x, hip.y - 0.024 * hit, hip.z);
     BONES.forEach((bone, index) => {
-      const turn = sample(this.turns[index], Math.max(0, beat - TRAIL[bone]), this.scratch);
+      const turn = sample(this.turns[index], (beat - TRAIL[bone] + LOOP_BEATS) % LOOP_BEATS, this.scratch);
       pose.turn(bone, turn.x, turn.y, turn.z);
     });
-    this.groove(pose, beat, hit);
     for (const side of [0, 1] as const) {
       const spot = sample(this.feet[side], beat, this.scratch);
       pose.foot(side, spot.x, spot.y, spot.z, 0.05 + 0.1 * hit);
@@ -106,16 +117,23 @@ export class DanceMotion {
     }
   }
 
-  /** capa ritmica: pecho, hombros y cabeza marcan la musica debajo de cualquier gesto. */
-  private groove(pose: PoseWriter, beat: number, hit: number): void {
-    const sway = Math.sin(beat * Math.PI);
-    pose.add('spine', 0.03 * hit, 0, 0.02 * sway);
-    pose.add('chest', -0.075 * hit, 0.055 * sway, -0.025 * sway);
-    pose.add('neck', 0.04 * hit, -0.03 * sway);
-    pose.add('head', 0.05 * hit, -0.02 * sway, 0.03 * sway);
+  /**
+   * capa ritmica: el acento sube de la columna a la cabeza con su demora. sobre la captura es apenas un realce,
+   * porque los pasos ya son los del video; en el balanceo manda completa.
+   */
+  private groove(pose: PoseWriter): void {
+    const { beat } = this;
+    const strength = lerp(1, CAPTURE_GROOVE, this.captured);
+    const sway = Math.sin(beat * Math.PI) * strength;
+    const chest = beatHit(beat - 0.05) * strength;
+    const head = beatHit(beat - 0.16) * strength;
+    pose.add('spine', 0.03 * this.accent * strength, 0, 0.02 * sway);
+    pose.add('chest', -0.075 * chest, 0.055 * sway, -0.025 * sway);
+    pose.add('neck', 0.04 * chest, -0.03 * sway);
+    pose.add('head', 0.055 * head, -0.02 * sway, 0.03 * sway);
     for (const side of [0, 1] as const) {
       const turn = beat * Math.PI + side * Math.PI;
-      pose.shoulder(side, 0, 0.013 * Math.sin(turn), 0.015 * Math.cos(turn));
+      pose.shoulder(side, 0, 0.013 * Math.sin(turn) * strength, 0.015 * Math.cos(turn) * strength);
     }
   }
 

@@ -4,6 +4,7 @@ import type { CharacterAssets } from './characterAssets';
 import { CharacterAnimator } from './CharacterAnimator';
 import { createCharacterUniforms, createPieceMaterial, cutout } from './characterMaterials';
 import type { MotionState } from './motionState';
+import { PlumeDrag } from './motion/PlumeDrag';
 import { findBone } from './skeletonSpec';
 
 /** la malla mide un metro ochenta y dos; el nivel esta pensado para algo menos. */
@@ -26,6 +27,7 @@ export class CharacterModel {
   readonly group = new THREE.Group();
   private readonly uniforms = createCharacterUniforms();
   private readonly animator: CharacterAnimator;
+  private readonly plumes = new PlumeDrag();
   private readonly speakerLight = new THREE.MeshBasicMaterial({ color: SPEAKER_IDLE });
   private readonly pieces = new Map<string, THREE.Object3D>();
   /** posicion en el mundo de cada parlante, para que los ataques nazcan ahi. */
@@ -52,11 +54,12 @@ export class CharacterModel {
   update(state: MotionState, painted: boolean, delta: number, time: number, flash = Number(state.hurt)): void {
     this.paint = damp(this.paint, painted ? 1 : 0, painted ? 4.2 : 6, delta);
     if (Math.abs(this.paint - Number(painted)) < 0.004) this.paint = Number(painted);
-    const { uPaint, uTime, uHit, uSway, uGaze } = this.uniforms;
+    const { uPaint, uTime, uHit, uSway, uDrag, uGaze } = this.uniforms;
     uPaint.value = this.paint;
     uTime.value = time;
     uHit.value = damp(uHit.value, flash, 14, delta);
     uSway.value = damp(uSway.value, state.speed + Math.min(1, Math.abs(state.velocityY) * 0.08), 6, delta);
+    this.plumes.update(state, delta, uDrag.value);
     this.speakerLight.color.lerpColors(SPEAKER_IDLE, SPEAKER_PAINTED, this.paint)
       .multiplyScalar(1.1 + Math.sin(time * 5) * 0.15 + state.recoil * 1.6 + state.charge * (1.4 + Math.sin(time * 30) * 0.5));
     this.showPieces();

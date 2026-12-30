@@ -8,6 +8,16 @@ export function menuShape(width: number, height: number): 'wide' | 'low' | 'tall
 }
 
 /**
+ * avisa cuando cambia el lugar que ocupa el lienzo.
+ * al girar un iphone el aviso de la ventana llega antes que las medidas nuevas: por eso manda el propio lienzo.
+ */
+export function watchSize(canvas: HTMLElement, onChange: () => void): void {
+  new ResizeObserver(onChange).observe(canvas);
+  // pasar la ventana a otro monitor cambia la densidad de pixeles sin cambiar el lienzo.
+  window.addEventListener('resize', onChange);
+}
+
+/**
  * safari de iphone ignora los limites de zoom de la pagina y avisa los pellizcos con un suceso propio:
  * dos pulgares sobre los controles agrandaban la pantalla y no habia forma comoda de volver.
  */

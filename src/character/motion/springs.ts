@@ -1,5 +1,25 @@
 import * as THREE from 'three';
 
+const MAX_STEP = 1 / 70;
+
+/**
+ * transicion que arranca y llega sin tirones. a diferencia de un acercamiento exponencial no salta en el primer cuadro,
+ * y al resolverse de forma exacta da lo mismo a cualquier cantidad de cuadros por segundo.
+ */
+export class Ease {
+  value = 0;
+  private speed = 0;
+
+  update(target: number, frequency: number, delta: number): number {
+    const gap = this.value - target;
+    const drift = (this.speed + frequency * gap) * delta;
+    const decay = Math.exp(-frequency * delta);
+    this.speed = (this.speed - frequency * drift) * decay;
+    this.value = target + (gap + drift) * decay;
+    return this.value;
+  }
+}
+
 /** resorte amortiguado de un valor: damping menor a uno pasa de largo y vuelve, como un cuerpo con masa. */
 export class Spring {
   value = 0;
@@ -7,10 +27,15 @@ export class Spring {
 
   constructor(private readonly frequency: number, private readonly damping: number) {}
 
+  /** se parte en pasos cortos: con uno solo, a treinta cuadros por segundo rebotaria distinto que a sesenta. */
   update(target: number, delta: number): number {
     const w = this.frequency;
-    this.speed += ((target - this.value) * w * w - this.speed * 2 * this.damping * w) * delta;
-    this.value += this.speed * delta;
+    const steps = Math.max(1, Math.ceil(delta / MAX_STEP));
+    const step = delta / steps;
+    for (let i = 0; i < steps; i++) {
+      this.speed += ((target - this.value) * w * w - this.speed * 2 * this.damping * w) * step;
+      this.value += this.speed * step;
+    }
     return this.value;
   }
 
@@ -19,8 +44,6 @@ export class Spring {
     this.speed += speed;
   }
 }
-
-const MAX_STEP = 1 / 70;
 
 /**
  * rotacion con masa: persigue la pose y llega tarde.

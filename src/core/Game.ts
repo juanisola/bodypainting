@@ -25,6 +25,7 @@ import { Input } from './Input';
 import { damp } from './math';
 import { saveRecord } from './preferences';
 import { SettingsStore, type GameSettings } from './settings';
+import { watchSize } from './viewport';
 import { World } from './World';
 
 type GameState = 'title' | 'briefing' | 'playing' | 'paused' | 'riding' | 'victory' | 'gameOver';
@@ -61,6 +62,7 @@ export class Game {
   private rideTimer = 0;
   private paintMood = 0;
   private needsFrame = true;
+  private isResized = false;
   /** una practica o un reintento no recorren todo el nivel y no cuentan para la marca. */
   private isFullRun = true;
   /** la partida elegida espera a que se lean los controles. */
@@ -76,7 +78,7 @@ export class Game {
       this.effects.setDensity(settings.particles);
       this.atmosphere.setDensity(settings.particles);
     });
-    this.world = new World(assets, this.reflection.uniforms, this.events);
+    this.world = new World(assets, this.reflection.uniforms, this.events, this.cameraRig);
     this.menuStage = new MenuStage(assets.cast.portrait, canvas);
     this.screens = new Screens({
       start: () => this.prepare(),
@@ -129,7 +131,7 @@ export class Game {
   }
 
   private bindEvents(): void {
-    window.addEventListener('resize', () => this.resize());
+    watchSize(this.renderer.webgl.domElement, () => { this.isResized = true; });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) return;
       this.pause();
@@ -144,6 +146,7 @@ export class Game {
   }
 
   private resize(): void {
+    this.isResized = false;
     this.needsFrame = true;
     // el lienzo no cambia con el zoom del navegador; las medidas de la ventana en ios si.
     const { clientWidth, clientHeight } = this.renderer.webgl.domElement;
@@ -154,24 +157,24 @@ export class Game {
   }
 
   private openMenu(): void {
-    this.enterStage();
+    this.enter(true);
     this.menu.refresh();
     this.setState('title');
   }
 
-  /** ubica a la protagonista de cerca en el departamento. */
-  private enterStage(): void {
-    this.world.reset();
+  /** reinicia el mundo y pone en escena a la protagonista de cerca o a la de la partida. */
+  private enter(onStage: boolean, atArena = false): void {
+    this.world.reset(atArena);
     const { body } = this.world.player;
     this.cameraRig.snapTo(body.x, body.y);
-    this.menuStage.setVisible(true, body.x, body.y);
+    this.menuStage.setVisible(onStage, body.x, body.y);
   }
 
   /** la primera vez muestra los controles; despues va directo a la partida. */
   private prepare(atArena = false): void {
     if (!this.settings.value.showControls) return this.start(atArena);
     this.startsAtArena = atArena;
-    if (this.state !== 'title') this.enterStage();
+    if (this.state !== 'title') this.enter(true);
     this.screens.setTouch(this.touch.isTouchDevice);
     this.setState('briefing');
   }
@@ -185,12 +188,9 @@ export class Game {
   /** con el indicador activo empieza en la puerta de la pelea final. */
   private start(atArena = false): void {
     this.audio.unlock();
-    this.world.reset(atArena);
-    this.menuStage.setVisible(false, 0, 0);
+    this.enter(false, atArena);
     this.playTime = 0;
     this.isFullRun = !atArena;
-    const { body } = this.world.player;
-    this.cameraRig.snapTo(body.x, body.y);
     this.setState('playing');
   }
 
@@ -221,10 +221,12 @@ export class Game {
 
   /** avanza la simulacion sin dibujar, util tambien para pruebas automaticas. */
   update(delta: number): void {
+    const isResized = this.isResized;
+    if (isResized) this.resize();
     this.handleSystemInput();
     if (this.state === 'paused') {
-      // en pausa los cambios de camara y graficos se ven en el momento.
-      if (!this.drawers.isOpen('settings')) return;
+      // en pausa los cambios de camara y graficos se ven en el momento, y el giro del telefono tambien.
+      if (!isResized && !this.drawers.isOpen('settings')) return;
       this.followPlayer(0, delta);
       this.needsFrame = true;
       return;
@@ -234,7 +236,7 @@ export class Game {
       this.playTime += delta;
       this.world.update(delta, this.time, this.input);
     } else {
-      this.world.updateAmbient(delta, this.time);
+      this.world.updateAmbient(delta, this.time, this.audio.beat);
     }
     if (this.state === 'riding') this.updateRide(delta);
     this.updatePresentation(delta);

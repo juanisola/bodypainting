@@ -107,8 +107,11 @@ export const ENEMY_SHOTS: Readonly<Record<EnemyShotKind, {
   shock: { speed: 8.6, life: 1.9, radius: 0.34, damage: 14, width: 0.75, height: 0.8 },
 };
 
-/** disparo de los drones: apuntan con un destello antes de tirar. */
-export const DRONE_ATTACK = { range: 9, blindSpot: 1.1, aimTime: 0.65, cooldown: 2.4 } as const;
+/**
+ * disparo de los drones: apuntan con un destello antes de tirar.
+ * margin es lo que tienen que asomar en pantalla, en metros, y noticeTime lo que tardan en apuntar desde que se los ve.
+ */
+export const DRONE_ATTACK = { margin: 0.6, noticeTime: 0.2, range: 9, blindSpot: 1.1, aimTime: 0.65, cooldown: 2.4 } as const;
 
 /** jefa final: cada fase acorta las pausas y suma un ataque. */
 export const SHADOW = {

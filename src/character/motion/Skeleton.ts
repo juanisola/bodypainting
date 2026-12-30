@@ -89,7 +89,8 @@ export class Skeleton {
   hipCeiling(side: Side, ankleX: number, ankleY: number, ankleZ: number, { turns }: PoseWriter): number {
     const offset = this.target.copy(this.offsets[`thigh${SUFFIX[side]}`]).applyQuaternion(turns[INDEX.hips]);
     const flat = Math.hypot(this.hips.position.x + offset.x - ankleX, this.hips.position.z + offset.z - ankleZ);
-    const reach = this.legLength * 0.998;
+    // con la rodilla casi recta, un milimetro de paso la dobla diez grados de golpe: se guarda ese margen.
+    const reach = this.legLength * 0.994;
     return ankleY + Math.sqrt(Math.max(0.05, reach * reach - flat * flat)) - offset.y;
   }
 

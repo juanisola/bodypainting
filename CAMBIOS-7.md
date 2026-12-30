@@ -1,3 +1,24 @@
+# Versión 7.3.0
+
+Refinado de las animaciones de Emilia. El rostro 6.11, los modelos, las texturas y la coreografía del video no se tocaron.
+
+- Manos: cada dedo llega al gesto a su tiempo y se atrasa según el giro real de la mano. La lectura de la velocidad se filtra para que un cuadro irregular no los haga temblar (`FingerMotion.ts`, `WristMotion.ts`, `gripShapes.ts`).
+- Baile: arranca en un golpe de la música y corrige su paso para no separarse. Se suma un acento leve de pecho, cabeza y dedos. La captura se lee con una curva y no en línea recta entre cuadros. Al terminar ya no salta a la primera pose (`DanceMotion.ts`, `MotionClip.ts`, `core/World.ts`, `core/MusicLoop.ts`, `core/AudioEngine.ts`, `core/Game.ts`).
+- Pelo: antes temblaba en pantallas de más de 60 cuadros y se metía hasta 54 mm en los hombros al golpear; ahora no pasa de 15 mm en un choque fuerte y vuelve sin latigazo (`SpringChains.ts`, `BodyColliders.ts`, `skeletonSpec.ts`).
+- Plumas y flecos: quedan atrás al arrancar y rebotan al frenar (`characterShader.ts`, `characterMaterials.ts`, `CharacterModel.ts`).
+- Transiciones: aire, daño, pintura, ataque y baile entran y salen sin tirón en el primer cuadro. Pasos más suaves en las rodillas y menos vibración con el rayo (`springs.ts`, `CharacterAnimator.ts`, `AttackMotion.ts`, `CombatMotion.ts`, `FootPlanter.ts`, `Skeleton.ts`, `TorsoMotion.ts`, `curves.ts`).
+- Gestos: el dolor cierra los ojos en un par de cuadros, la pintura los entrega de a poco y en el baile cejas y sonrisa siguen el acento (`FaceMotion.ts`).
+- Agregado: `character/motion/PlumeDrag.ts`. Sin archivos borrados ni renombrados.
+- Pruebas: la misma secuencia de acciones a 30, 60, 120 y con cuadros irregulares; baile completo y reposo de 40 segundos; manos sin entrar en la cara ni en el cuerpo en los gestos de reposo; mismo tiempo de cálculo y misma memoria por cuadro que la 7.2.2.
+- Límites: los aros siguen fijos al lóbulo. No se probó en un teléfono real ni se midieron 60 cuadros por segundo con placa de video.
+
+# Versión 7.2.2
+
+- Resuelto: al girar el iPhone la escena quedaba estirada. El aviso de giro llega antes que las medidas nuevas; ahora el juego mide el lienzo cuando cambia de verdad, también en pausa y en el menú (`core/viewport.ts`, `core/Game.ts`).
+- Drones: solo apuntan y disparan si están a la vista en la pantalla, con cualquier tamaño y ajuste de cámara. Tardan 0,2 segundos en reaccionar y 0,65 en apuntar con un destello (`entities/Drone.ts`, `render/CameraRig.ts`, `core/World.ts`, `DRONE_ATTACK` en `config/gameConfig.ts`).
+- Pruebas: seis giros seguidos en Chromium y WebKit con el aviso adelantado; los nueve drones en tres pantallas y tres ajustes de cámara, sin un disparo desde fuera.
+- Límite: el giro se probó imitando el comportamiento del iPhone, no en uno real.
+
 # Versión 7.2.1
 
 - Resuelto: los íconos y textos de los botones táctiles se salían del círculo durante la partida. Venía de la 7.1: al unificar los dibujos perdieron su alto (`styles/touch.css`). Se agregó una prueba que mide cada ícono dentro de su botón.

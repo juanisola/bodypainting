@@ -12,7 +12,7 @@ import { FingerMotion } from './motion/FingerMotion';
 import { FootPlanter } from './motion/FootPlanter';
 import { PoseWriter } from './motion/PoseWriter';
 import { Skeleton } from './motion/Skeleton';
-import { TurnSpring } from './motion/springs';
+import { Ease, TurnSpring } from './motion/springs';
 import { TorsoMotion } from './motion/TorsoMotion';
 import { WristMotion } from './motion/WristMotion';
 import { StanceMotion } from './motion/StanceMotion';
@@ -39,10 +39,13 @@ const ARMS = ['upperArmL', 'foreArmL', 'handL', 'upperArmR', 'foreArmR', 'handR'
 
 /** capa de cuerpo completo que entra y sale con su propia rapidez. */
 interface Layer {
+  readonly ease: Ease;
   weight: number;
   readonly enter: number;
   readonly leave: number;
 }
+
+const createLayer = (enter: number, leave: number): Layer => ({ ease: new Ease(), weight: 0, enter, leave });
 
 /**
  * arma la pose en orden fisico: intencion, peso, apoyo de los pies, brazos y recien despues lo que cuelga.
@@ -67,9 +70,8 @@ export class CharacterAnimator {
   private readonly inertia = new BodyInertia();
   private readonly follow = BONE_NAMES.map(() => new TurnSpring());
   private readonly layers = {
-    air: { weight: 0, enter: 14, leave: 9 }, dance: { weight: 0, enter: 6, leave: 8 },
-    transform: { weight: 0, enter: 8, leave: 4 }, hurt: { weight: 0, enter: 22, leave: 7 },
-  } satisfies Record<string, Layer>;
+    air: createLayer(28, 17), dance: createLayer(11, 9), transform: createLayer(14, 7), hurt: createLayer(44, 13),
+  };
   private readonly shoulders: readonly { bone: THREE.Object3D; rest: THREE.Vector3 }[];
   private readonly ankle = new THREE.Vector3();
   private readonly footTurn = new THREE.Quaternion();
@@ -79,22 +81,24 @@ export class CharacterAnimator {
   private gait = 0;
   /** uno con los pies clavados al piso, cero con las piernas de la captura o del salto. */
   private planted = 1;
+  private readonly plant = new Ease();
   private standHeight = 0;
 
   constructor(root: THREE.Object3D, clips: readonly THREE.AnimationClip[]) {
-    const clip = (name: string): MotionClip => {
+    const clip = (name: string, loops = true): MotionClip => {
       const found = clips.find((candidate) => candidate.name === name);
       if (!found) throw new Error(`falta la animacion ${name}`);
-      return new MotionClip(found);
+      return new MotionClip(found, loops);
     };
     this.clips = { idle: clip('idle'), walk: clip('walk'), run: clip('run') };
-    this.dance = new DanceMotion(clip('dance'));
+    this.dance = new DanceMotion(clip('dance', false));
     this.bones = collectBones(root);
     this.skeleton = new Skeleton(this.bones);
     this.guard = new ArmGuard(this.skeleton);
     this.standHeight = this.skeleton.restHip.y;
     this.shoulders = [this.bones.upperArmL, this.bones.upperArmR].map((bone) => ({ bone, rest: bone.position.clone() }));
-    this.fingers = new FingerMotion(root, this.bones);
+    this.fingers = new FingerMotion(root, this.bones, this.wrists.sweeps);
+    this.plant.value = 1;
     this.face = new FaceMotion(root, this.bones.head);
     this.chains = new SpringChains(root, this.bones);
   }
@@ -124,12 +128,12 @@ export class CharacterAnimator {
     this.placeFeet();
     skeleton.placeHands(pose);
     this.followThrough(ARMS, state, delta);
-    this.wrists.write(pose, delta, 1 - this.captured);
+    this.wrists.write(pose, delta, 1 - this.captured * 0.6);
     this.guard.write(pose);
     this.apply();
     this.writeFingers(state, delta, time);
     this.chains.update(delta, time, gust);
-    this.face.update(state, delta);
+    this.face.update(state, this.dance.accent, delta);
   }
 
   /** paso y carrera comparten fase, que avanza con la distancia: los pies no patinan al acelerar. */
@@ -153,7 +157,7 @@ export class CharacterAnimator {
   private writeLayers(state: MotionState, delta: number, time: number): void {
     const { pose, layers, attack } = this;
     const { grounded, hurt, transforming, danceTime } = state;
-    if (this.enter(layers.dance, danceTime >= 0, delta)) this.dance.write(pose, Math.max(0, danceTime));
+    if (this.enter(layers.dance, danceTime >= 0, delta)) this.dance.write(pose, danceTime, delta);
     if (this.enter(layers.air, !grounded, delta)) airPose(pose, state.velocityY, time);
     if (this.enter(layers.transform, transforming, delta)) transformPose(pose, time);
     attack.update(state, delta);
@@ -164,7 +168,7 @@ export class CharacterAnimator {
   }
 
   private enter(layer: Layer, active: boolean, delta: number): boolean {
-    layer.weight = damp(layer.weight, Number(active), active ? layer.enter : layer.leave, delta);
+    layer.weight = clamp(layer.ease.update(Number(active), active ? layer.enter : layer.leave, delta), 0, 1);
     this.pose.weight = layer.weight;
     return layer.weight > 0.004;
   }
@@ -188,7 +192,7 @@ export class CharacterAnimator {
     const { hips, restHip } = skeleton;
     const standing = state.grounded && state.speed < SPEED_STANDING && !state.hurt && this.captured < 0.5;
     const before = this.planted;
-    this.planted = damp(before, Number(standing), standing ? 11 : 17, delta);
+    this.planted = clamp(this.plant.update(Number(standing), standing ? 20 : 32, delta), 0, 1);
     hips.position.copy(restHip).add(pose.hip);
     hips.position.y = state.grounded ? gaitHeight + Math.min(0, pose.hip.y) : damp(this.bones.hips.position.y, restHip.y, 12, delta);
     skeleton.locateAnkles(pose);
@@ -198,8 +202,9 @@ export class CharacterAnimator {
     else this.moveFeet(state, delta);
     let ceiling = restHip.y + pose.hip.y;
     planter.feet.forEach((foot, side) => {
-      if (foot.stepping && foot.lift > 0.02) return;
-      ceiling = Math.min(ceiling, skeleton.hipCeiling(side as 0 | 1, foot.x, skeleton.restAnkle + foot.lift, foot.z, pose));
+      // el pie que sube deja de sostener la cadera de a poco: soltarla de golpe estiraba la otra rodilla.
+      const free = foot.stepping ? smoothstep(0, 0.045, foot.lift) * 0.12 : 0;
+      ceiling = Math.min(ceiling, free + skeleton.hipCeiling(side as 0 | 1, foot.x, skeleton.restAnkle + foot.lift, foot.z, pose));
     });
     this.standHeight = damp(this.standHeight, ceiling, 20, delta);
     if (this.planted < 0.05) this.standHeight = hips.position.y;
@@ -267,6 +272,7 @@ export class CharacterAnimator {
       grips.hurt = layers.hurt.weight;
     });
     fingers.beat = this.dance.beat * Math.PI;
+    fingers.accent = this.dance.accent;
     fingers.update(Math.max(running * 0.5, attack.weight, layers.hurt.weight), delta, time);
   }
 

@@ -1,4 +1,5 @@
-const STEP_SECONDS = 60 / 122 / 4;
+const STEPS_PER_BEAT = 4;
+const STEP_SECONDS = 60 / 122 / STEPS_PER_BEAT;
 const LOOKAHEAD_SECONDS = 0.18;
 const BASS_NOTES: readonly number[] = [55, 0, 0, 55, 0, 0, 65.4, 0, 49, 0, 0, 49, 0, 73.4, 0, 0];
 
@@ -19,6 +20,13 @@ export class MusicLoop {
     this.output.connect(destination);
   }
 
+  /** pulso que esta sonando ahora, con fraccion; nulo si el audio esta detenido. descuenta lo que tarda en salir al parlante. */
+  get beat(): number | null {
+    if (!this.timer || this.context.state !== 'running') return null;
+    const heard = this.context.currentTime - (this.context.outputLatency || this.context.baseLatency || 0);
+    return (this.step - (this.nextTime - heard) / STEP_SECONDS) / STEPS_PER_BEAT;
+  }
+
   start(): void {
     if (this.timer) return;
     this.nextTime = this.context.currentTime + 0.1;
@@ -37,7 +45,7 @@ export class MusicLoop {
   }
 
   private playStep(step: number, time: number): void {
-    if (step % 4 === 0) this.voice('sine', 130, 40, time, 0.2, 0.7);
+    if (step % STEPS_PER_BEAT === 0) this.voice('sine', 130, 40, time, 0.2, 0.7);
     if (step % 4 === 2) this.hat(time);
     const note = BASS_NOTES[step];
     if (note > 0) this.voice('sawtooth', note, note, time, 0.17, 0.2);

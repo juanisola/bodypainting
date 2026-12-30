@@ -25,6 +25,9 @@ export interface PlantedFoot {
   fromLift: number;
 }
 
+/** sube y baja partiendo del reposo: un seno solo despega el pie de golpe y la rodilla da un tiron. */
+const hop = (progress: number): number => Math.sin(progress * Math.PI) ** 2;
+
 const createFoot = (): PlantedFoot => ({
   x: 0, z: 0, yaw: 0, lift: 0, heel: 0, stepping: false, progress: 0, duration: 1, height: 0, fromX: 0, fromZ: 0, fromYaw: 0, fromLift: 0,
 });
@@ -58,7 +61,7 @@ export class FootPlanter {
       const goalZ = goal.z + clamp(driftZ * 0.24, -0.34, 0.34);
       if (!foot.stepping) this.considerStep(foot, goalX, goalZ, goal.yaw, other.stepping);
       if (foot.stepping) this.advanceStep(foot, goalX, goalZ, goal.yaw, delta);
-      foot.heel = foot.stepping ? goal.heel + Math.sin(Math.min(1, foot.progress * 1.5) * Math.PI) * 0.42 : goal.heel;
+      foot.heel = foot.stepping ? goal.heel + hop(Math.min(1, foot.progress * 1.5)) * 0.42 : goal.heel;
     }
   }
 
@@ -96,7 +99,7 @@ export class FootPlanter {
     foot.x = lerp(foot.fromX, x, travel);
     foot.z = lerp(foot.fromZ, z, travel);
     foot.yaw = lerp(foot.fromYaw, yaw, travel);
-    foot.lift = foot.fromLift * (1 - travel) + Math.sin(foot.progress * Math.PI) * foot.height;
+    foot.lift = foot.fromLift * (1 - travel) + hop(foot.progress) * foot.height;
     if (foot.progress < 1) return;
     foot.stepping = false;
     foot.lift = 0;

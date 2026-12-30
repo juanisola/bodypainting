@@ -14,6 +14,8 @@ interface Capsule {
 
 /** puntos del eslabon que se prueban: solo con la punta, el medio de un mechon largo cruzaria el cuello. */
 const SAMPLES = [0.5, 1] as const;
+/** metros que se suman hacia el lado de la caida en los choques hondos: cerca del eje la salida seria azarosa. */
+const LEAD = 0.04;
 
 /** cuerpo simplificado en capsulas para que el pelo y la falda no lo atraviesen. */
 export class BodyColliders {
@@ -45,9 +47,12 @@ export class BodyColliders {
 
   /**
    * corre la punta hasta que ninguna parte del eslabon quede adentro; solo quita la velocidad que entra.
+   * front y side dicen por donde cae la cadena: si el hombro ya la paso de largo, sale por su lado y no por el contrario.
+   * give es la parte del choque que se resuelve en este paso; devuelve si hubo contacto.
    * es lo que mas se ejecuta del juego: opera con numeros sueltos y sin funciones internas para no generar basura.
    */
-  expel(head: THREE.Vector3, tail: THREE.Vector3, velocity: THREE.Vector3, clearance: readonly number[]): void {
+  expel(head: THREE.Vector3, tail: THREE.Vector3, velocity: THREE.Vector3, clearance: readonly number[], front: THREE.Vector3, side: number, give: number): boolean {
+    let touched = false;
     for (let i = 0; i < this.capsules.length; i++) {
       const { start, span, spanSquared } = this.capsules[i];
       const gap = clearance[i];
@@ -63,18 +68,30 @@ export class BodyColliders {
         const squared = awayX * awayX + awayY * awayY + awayZ * awayZ;
         // la raiz se calcula solo si hay contacto, que es el caso raro.
         if (squared >= gap * gap || squared === 0) continue;
+        touched = true;
         const distance = Math.sqrt(squared);
-        const push = (gap - distance) / (along * distance);
-        tail.x += awayX * push;
-        tail.y += awayY * push;
-        tail.z += awayZ * push;
-        const inward = velocity.x * awayX + velocity.y * awayY + velocity.z * awayZ;
+        // la salida se refleja en el plano del hombro: en el borde coincide con la directa y por eso no salta.
+        const wrong = Math.min(0, (awayX * front.x + awayZ * front.z) * side) * side * 2;
+        const lead = LEAD * (1 - distance / gap) * side - wrong;
+        let outX = awayX + front.x * lead;
+        let outY = awayY;
+        let outZ = awayZ + front.z * lead;
+        const size = Math.sqrt(outX * outX + outY * outY + outZ * outZ) || 1;
+        outX /= size;
+        outY /= size;
+        outZ /= size;
+        const push = give / along;
+        tail.x += (outX * gap - awayX) * push;
+        tail.y += (outY * gap - awayY) * push;
+        tail.z += (outZ * gap - awayZ) * push;
+        const inward = velocity.x * outX + velocity.y * outY + velocity.z * outZ;
         if (inward >= 0) continue;
-        velocity.x -= (awayX * inward) / squared;
-        velocity.y -= (awayY * inward) / squared;
-        velocity.z -= (awayZ * inward) / squared;
+        velocity.x -= outX * inward;
+        velocity.y -= outY * inward;
+        velocity.z -= outZ * inward;
       }
     }
+    return touched;
   }
 
   /** distancia al eje de la capsula; deja en away el camino de salida. */

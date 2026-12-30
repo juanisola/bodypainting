@@ -10,6 +10,8 @@ export interface CharacterUniforms {
   /** presencia del cuerpo: por debajo de uno se deshace en humo. */
   readonly uFade: { value: number };
   readonly uSway: { value: number };
+  /** hacia donde quedan las plumas cuando el cuerpo se mueve, en metros del modelo. */
+  readonly uDrag: { value: THREE.Vector3 };
   /** corrimiento del iris sobre el globo del ojo. */
   readonly uGaze: { value: THREE.Vector2 };
   /** direccion de la luz principal en espacio de camara. */
@@ -17,7 +19,7 @@ export interface CharacterUniforms {
 }
 
 export const createCharacterUniforms = (): CharacterUniforms => ({
-  uPaint: { value: 0 }, uTime: { value: 0 }, uHit: { value: 0 }, uFade: { value: 1 }, uSway: { value: 0 }, uGaze: { value: new THREE.Vector2() },
+  uPaint: { value: 0 }, uTime: { value: 0 }, uHit: { value: 0 }, uFade: { value: 1 }, uSway: { value: 0 }, uDrag: { value: new THREE.Vector3() }, uGaze: { value: new THREE.Vector2() },
   uKeyDirection: { value: new THREE.Vector3(0.3, 0.7, 0.65).normalize() },
 });
 

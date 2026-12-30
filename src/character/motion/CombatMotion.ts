@@ -1,7 +1,8 @@
-import { damp } from '../../core/math';
+import { clamp, damp } from '../../core/math';
 import type { MotionState } from '../motionState';
 import { pulse } from './curves';
 import type { PoseWriter } from './PoseWriter';
+import { Ease } from './springs';
 
 /** momento de maxima extension del golpe, como fraccion de su duracion. */
 const CONTACT = 0.24;
@@ -11,6 +12,7 @@ export class CombatMotion {
   private guard = 0;
   /** cuanto manda el golpe sobre la pose. */
   strikeWeight = 0;
+  private readonly presence = new Ease();
   private lastStrike = 0;
   /** alterna el brazo para que dos golpes seguidos no se vean repetidos. */
   private arm: 1 | -1 = -1;
@@ -22,7 +24,7 @@ export class CombatMotion {
     this.lastStrike = state.strike;
     this.guard = damp(this.guard, Number(state.shielding), state.shielding ? 10 : 7, delta);
     const swinging = state.strike > 0.12;
-    this.strikeWeight = damp(this.strikeWeight, Number(swinging), swinging ? 38 : 9, delta);
+    this.strikeWeight = clamp(this.presence.update(Number(swinging), swinging ? 66 : 16, delta), 0, 1);
     this.open = Math.max(this.strikeWeight * 0.8, this.guard * 0.6);
   }
 

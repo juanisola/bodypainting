@@ -25,6 +25,8 @@ export interface ChainSpec {
   readonly limits: readonly number[];
   /** cuanto puede adelantarse al cuerpo, como fraccion de su largo. */
   readonly front?: number;
+  /** lado del cuerpo por el que cae: uno adelante, menos uno atras. si un hombro lo alcanza, lo empuja hacia ahi. */
+  readonly side?: 1 | -1;
 }
 
 const links = (prefix: string, count: number): string[] => Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
@@ -32,12 +34,12 @@ const skirtPanel = (name: string): ChainSpec => ({ bones: [name], stiffness: 62,
 
 /** la espalda de la melena: la raiz casi no se separa y la libertad crece hacia la punta. */
 const backLock = (prefix: string, stiffness: number): ChainSpec => ({
-  bones: links(prefix, 5), stiffness, drag: 4.6, gravity: 5, tip: [0, -0.1, 0], limits: [0.16, 0.34, 0.56, 0.8, 1], front: 0.06,
+  bones: links(prefix, 5), stiffness, drag: 4.6, gravity: 5, tip: [0, -0.1, 0], limits: [0.16, 0.34, 0.56, 0.8, 1], front: 0.06, side: -1,
 });
 
 /** los mechones de adelante se mueven menos: si no, al caer taparian la cara. */
 const faceLock = (prefix: string, out: number): ChainSpec => ({
-  bones: links(prefix, 4), stiffness: 38, drag: 4.8, gravity: 5, tip: [0.01 * out, -0.1, 0.01], limits: [0.14, 0.3, 0.5, 0.7], front: 0.24,
+  bones: links(prefix, 4), stiffness: 38, drag: 4.8, gravity: 5, tip: [0.01 * out, -0.1, 0.01], limits: [0.14, 0.3, 0.5, 0.7], front: 0.24, side: 1,
 });
 
 /** pelo, falda y cadenas: todo lo que cuelga y reacciona al cuerpo. */
