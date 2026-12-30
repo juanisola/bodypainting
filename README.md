@@ -1,7 +1,7 @@
 # Bodypainting: The Game
 
 Plataformero 2.5D para navegador, instalable como PWA. Hecho con TypeScript estricto, Three.js y Vite.
-Proyecto de fans no oficial: el nombre, la imagen y el logo pertenecen a sus titulares.
+Proyecto de fans no oficial, gratuito y sin fines de lucro. No está afiliado a Emilia Mernes, a su equipo ni a su sello discográfico, ni cuenta con su aprobación o patrocinio. El nombre, la imagen, las canciones, los logos y las marcas pertenecen a sus respectivos titulares.
 
 ## Ejecutar en local
 

@@ -37,6 +37,19 @@ body {
   overscroll-behavior: none;
 }
 
+/* instalado en iphone: la ventana arranca mas corta que la pantalla y dejaba una franja negra abajo. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root {
+    /* ios difumina lo que queda justo debajo de la hora: el marcador baja un poco mas que el recorte. */
+    --edge-top: max(16px, env(safe-area-inset-top) * 1.4);
+  }
+
+  html,
+  body {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
+}
+
 body {
   background: var(--night);
   color: var(--ink);
@@ -95,5 +108,14 @@ dd {
   padding: 24px;
   background: var(--night);
   color: var(--ink-soft);
+  text-align: center;
+}
+
+.loading small {
+  position: absolute;
+  bottom: var(--edge-bottom);
+  padding: 0 24px;
+  color: var(--ink-soft);
+  font: 500 13px/1.4 var(--font);
   text-align: center;
 }

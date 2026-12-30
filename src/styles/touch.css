@@ -75,6 +75,7 @@
 
 .touch-button svg {
   width: 26px;
+  height: 26px;
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;

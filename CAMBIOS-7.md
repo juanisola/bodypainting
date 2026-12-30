@@ -1,3 +1,10 @@
+# Versión 7.2.1
+
+- Resuelto: los íconos y textos de los botones táctiles se salían del círculo durante la partida. Venía de la 7.1: al unificar los dibujos perdieron su alto (`styles/touch.css`). Se agregó una prueba que mide cada ícono dentro de su botón.
+- iPhone con el juego instalado: se corrige la franja negra de abajo y se baja el marcador para que iOS no lo difumine bajo la hora (`styles/base.css`).
+- Aviso legal: proyecto de fans, gratuito y sin fines de lucro. Aparece en la carga, en el menú de computadora y completo en Cómo jugar.
+- Límite: la franja y el difuminado solo ocurren en un iPhone real, así que ese arreglo no se pudo comprobar acá.
+
 # Versión 7.2.0
 
 - Menú nuevo para el teléfono: Emilia grande, botón Jugar ancho y el resto en una barra de íconos abajo. "Tu look" usa la misma barra. El menú de computadora no cambió.
