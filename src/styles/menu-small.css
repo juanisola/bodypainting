@@ -1,75 +1,187 @@
-/* telefono acostado: se va el emblema y la columna usa todo el alto. */
-@media (max-height: 520px) {
+/* portada del telefono: titulo arriba, jugar bien grande y el resto en una barra al alcance del pulgar. */
+@media (max-height: 520px), (orientation: portrait) {
   .menu-column {
-    top: 0;
-    bottom: 0;
-    width: clamp(260px, 38vw, 340px);
-    padding: 10px 18px 0;
+    --bar: calc(74px + var(--edge-bottom) * 0.6);
+
+    inset: 0;
+    width: auto;
+    padding: 0;
   }
 
   .menu-emblem,
-  .menu-hint,
+  .menu-subtitle,
+  .menu-close,
+  .menu-keys,
   .menu .legal {
     display: none;
   }
 
   .menu-title-slot {
-    width: 78%;
-    margin-top: 0;
-  }
-
-  .menu-subtitle {
-    margin-top: 4px;
-    font-size: 13px;
-  }
-
-  .menu-item {
-    min-height: 40px;
-    font-size: 21px;
-  }
-}
-
-/* telefono parado: titulo arriba, personaje al medio y opciones abajo, al alcance del pulgar. */
-@media (orientation: portrait) {
-  .menu {
-    background: linear-gradient(0deg, rgb(7 3 14 / 94%) 26%, transparent 56%);
-  }
-
-  .menu-column {
-    top: var(--edge-top);
-    bottom: calc(var(--edge-bottom) + 20px);
-    left: 50%;
-    width: min(100vw, 560px);
-    padding: 0 24px;
-    transform: translateX(-50%);
-  }
-
-  .menu-emblem,
-  .menu-card {
-    display: none;
-  }
-
-  .menu-title-slot {
-    width: 74%;
-  }
-
-  .menu-subtitle {
-    width: 74%;
-    font-size: 17px;
+    margin: 0;
   }
 
   .menu-list {
-    align-content: end;
-    padding-bottom: 8px;
+    position: absolute;
+    inset: auto 0 0;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    height: var(--bar);
+    padding: 0 max(6px, env(safe-area-inset-right)) calc(var(--edge-bottom) * 0.6) max(6px, env(safe-area-inset-left));
+    background: rgb(10 5 22 / 92%);
+    border-top: 1px solid rgb(182 140 255 / 35%);
   }
 
   .menu-item {
-    min-height: 48px;
-    font-size: 26px;
+    display: grid;
+    gap: 5px;
+    place-content: center;
+    justify-items: center;
+    min-height: 60px;
+    padding: 0;
+    color: #d9ccf5;
+    font: 700 11.5px/1.2 var(--font);
+    letter-spacing: 0;
   }
 
-  .menu .legal {
+  .menu-item svg {
+    display: block;
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.9;
+  }
+
+  .menu-item::before {
+    display: none;
+  }
+
+  .menu-item.is-current span {
+    transform: none;
+  }
+
+  .menu-item:active,
+  .menu-item:focus-visible,
+  .menu-item[aria-pressed='true'] {
+    color: #ff8fd2;
+  }
+
+  /* la opcion elegida se marca con color: la gota quedaba encima de la palabra de al lado. */
+  .menu-item[data-form][aria-pressed='true'] span::after {
+    display: none;
+  }
+
+  #menu-play {
+    position: absolute;
+    right: 24px;
+    bottom: calc(100% + 16px);
+    left: 24px;
+    width: auto;
+    min-height: 66px;
+    background: #8b3dff;
+    color: #fff;
+    font: 700 40px/1 var(--paint-font);
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+
+  #menu-play:active {
+    background: #7426e6;
+  }
+
+  .menu-card {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .menu-card strong {
+    font: 700 13px/1.2 var(--font);
+    letter-spacing: 0;
+  }
+}
+
+/* con el dedo el foco no guia a nadie: solo se marca si hay mouse o teclado. */
+@media (hover: hover) and (max-height: 520px), (hover: hover) and (orientation: portrait) {
+  #menu-play:focus-visible {
+    background: #7426e6;
+  }
+}
+
+/* parado: todo centrado, con el personaje entre el titulo y el boton. */
+@media (orientation: portrait) {
+  .menu {
+    background: linear-gradient(0deg, rgb(8 4 18 / 96%) 9%, transparent 32%);
+  }
+
+  .menu-column {
+    transform: none;
+  }
+
+  .menu-brand {
+    padding-top: calc(var(--edge-top) + 38px);
+  }
+
+  .menu-title-slot {
+    width: min(87vw, 40vh);
+  }
+
+  .menu-card {
+    top: calc(var(--edge-top) + 6px);
+    right: 0;
     left: 0;
-    width: 100%;
+    justify-content: center;
+  }
+
+  #menu-play {
+    right: max(24px, 50vw - 220px);
+    left: max(24px, 50vw - 220px);
+  }
+}
+
+/* acostado: titulo y boton a la izquierda, con el dibujo al lado de cada palabra. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .menu-column {
+    --bar: calc(58px + var(--edge-bottom) * 0.4);
+
+    left: 0;
+  }
+
+  .menu-brand {
+    justify-items: start;
+    padding: calc(var(--edge-top) + 10px) 0 0 calc(var(--edge) + 16px);
+  }
+
+  .menu-title-slot {
+    width: clamp(210px, 77vh, 340px);
+  }
+
+  .menu-list {
+    padding-bottom: calc(var(--edge-bottom) * 0.4);
+  }
+
+  .menu-item {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    font-size: 13px;
+  }
+
+  #menu-play {
+    right: auto;
+    left: calc(var(--edge) + 16px);
+    width: clamp(210px, 74vh, 330px);
+    min-height: 58px;
+    font-size: 36px;
+  }
+
+  .menu-card {
+    top: calc(var(--edge-top) + 2px);
+    right: var(--edge-right);
   }
 }

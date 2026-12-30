@@ -1,3 +1,20 @@
+# Versión 7.2.0
+
+- Menú nuevo para el teléfono: Emilia grande, botón Jugar ancho y el resto en una barra de íconos abajo. "Tu look" usa la misma barra. El menú de computadora no cambió.
+- Reemplaza a la lista de opciones del teléfono. Modificados: `index.html`, `styles/menu-small.css`, `styles/menu.css`, `ui/MainMenu.ts`, `menu/MenuStage.ts`, `render/CameraRig.ts`, `core/viewport.ts`, `config/gameConfig.ts`.
+- El aviso de proyecto no oficial pasó, en el teléfono, a la pantalla Cómo jugar.
+- Pruebas: seis tamaños de teléfono y tableta en Chromium y uno en WebKit. En computadora, cero píxeles de diferencia con la 7.1 a 1280x720 y 1920x1080.
+- Límite: no se probó en un teléfono real.
+
+# Versión 7.1.0
+
+- Los controles se explican todos juntos antes de la primera partida, con Emilia al centro. El juego espera a que se toque Empezar.
+- Eliminado: los carteles que aparecían durante la partida (`ui/Coach.ts`, `ui/coachTips.ts`, `styles/coach.css`).
+- Agregado: `styles/controls.css`. Modificados: `index.html`, `core/Game.ts`, `core/settings.ts`, `ui/Screens.ts`, `ui/SettingsPanel.ts`, `menu/MenuStage.ts`, `render/CameraRig.ts`, `render/GameRenderer.ts`.
+- Después de la primera vez el juego empieza directo. Se reactiva en Ajustes, General, Mostrar los controles al empezar.
+- Pruebas: ocho tamaños de pantalla en Chromium y uno en WebKit, con teclado y con toque, sin errores.
+- Límite: no se probó en un teléfono real.
+
 # Versión 7.0.0
 
 Base: 6.11.0. Hay un punto de restauración por fase y un respaldo completo de la 6.11.

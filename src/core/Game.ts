@@ -10,7 +10,6 @@ import { GameRenderer } from '../render/GameRenderer';
 import { LightRig } from '../render/LightRig';
 import { Reflection } from '../render/Reflection';
 import { MenuStage } from '../menu/MenuStage';
-import { Coach } from '../ui/Coach';
 import { showDeviceNotice } from '../ui/DeviceNotice';
 import { Drawers } from '../ui/Drawers';
 import { Hud } from '../ui/Hud';
@@ -28,7 +27,7 @@ import { saveRecord } from './preferences';
 import { SettingsStore, type GameSettings } from './settings';
 import { World } from './World';
 
-type GameState = 'title' | 'playing' | 'paused' | 'riding' | 'victory' | 'gameOver';
+type GameState = 'title' | 'briefing' | 'playing' | 'paused' | 'riding' | 'victory' | 'gameOver';
 
 /** la pose final se sostiene un momento antes de mostrar el resultado. */
 const DANCE_TIME = DANCE_BEATS * BEAT_SECONDS + 1.9;
@@ -47,7 +46,6 @@ export class Game {
   private readonly hud = new Hud();
   private readonly audio = new AudioEngine(this.events);
   private readonly settings = new SettingsStore((settings) => this.applySettings(settings));
-  private readonly coach = new Coach(this.events, () => this.settings.update({ hints: false }));
   private readonly drawers = new Drawers();
   private readonly panel: SettingsPanel;
   private readonly renderer: GameRenderer;
@@ -63,9 +61,10 @@ export class Game {
   private rideTimer = 0;
   private paintMood = 0;
   private needsFrame = true;
-  private drawing = '';
   /** una practica o un reintento no recorren todo el nivel y no cuentan para la marca. */
   private isFullRun = true;
+  /** la partida elegida espera a que se lean los controles. */
+  private startsAtArena = false;
   private isRecord = false;
 
   constructor(canvas: HTMLCanvasElement, assets: GameAssets) {
@@ -80,8 +79,9 @@ export class Game {
     this.world = new World(assets, this.reflection.uniforms, this.events);
     this.menuStage = new MenuStage(assets.cast.portrait, canvas);
     this.screens = new Screens({
-      start: () => this.start(),
-      practice: () => this.start(true),
+      start: () => this.prepare(),
+      practice: () => this.prepare(true),
+      begin: () => this.begin(),
       retry: () => this.start(this.world.boss.isFighting),
       resume: () => this.resume(),
       menu: () => this.openMenu(),
@@ -90,7 +90,7 @@ export class Game {
       selectForm: (painted) => this.menuStage.setPainted(painted),
       setCloseUp: (close) => { this.cameraRig.closeUp = close; },
     });
-    this.panel = new SettingsPanel(this.settings, this.renderer.device, () => this.renderer.status, () => this.coach.repeat());
+    this.panel = new SettingsPanel(this.settings, this.renderer.device, () => this.renderer.status);
     this.composeScene();
     this.bindEvents();
     this.applySettings(this.settings.value);
@@ -101,20 +101,11 @@ export class Game {
 
   /** aplica todo lo elegido; se llama al abrir el juego y con cada cambio. */
   private applySettings(settings: GameSettings): void {
-    const { graphics, custom, camera, sound, shake, hints } = settings;
+    const { graphics, custom, camera, sound, shake } = settings;
     this.audio.setMuted(!sound);
     this.cameraRig.shakeEnabled = shake;
     this.cameraRig.settings = camera;
-    this.coach.enabled = hints;
-    if (!hints) this.coach.hide();
-    const drawing = graphics === 'custom' ? JSON.stringify(custom) : graphics;
-    // cambiar de perfil vuelve a reservar memoria de video: mover la camara no tiene que pagarlo.
-    if (drawing === this.drawing) return;
-    this.drawing = drawing;
-    if (graphics === 'auto') this.renderer.useAutomatic();
-    else if (graphics === 'custom') this.renderer.useSettings(custom);
-    else this.renderer.useProfile(graphics);
-    this.resize();
+    if (this.renderer.useMode(graphics, custom)) this.resize();
   }
 
   /** arranca el bucle principal cuando la placa de video ya tiene todo preparado. */
@@ -163,12 +154,32 @@ export class Game {
   }
 
   private openMenu(): void {
+    this.enterStage();
+    this.menu.refresh();
+    this.setState('title');
+  }
+
+  /** ubica a la protagonista de cerca en el departamento. */
+  private enterStage(): void {
     this.world.reset();
     const { body } = this.world.player;
     this.cameraRig.snapTo(body.x, body.y);
     this.menuStage.setVisible(true, body.x, body.y);
-    this.menu.refresh();
-    this.setState('title');
+  }
+
+  /** la primera vez muestra los controles; despues va directo a la partida. */
+  private prepare(atArena = false): void {
+    if (!this.settings.value.showControls) return this.start(atArena);
+    this.startsAtArena = atArena;
+    if (this.state !== 'title') this.enterStage();
+    this.screens.setTouch(this.touch.isTouchDevice);
+    this.setState('briefing');
+  }
+
+  private begin(): void {
+    this.settings.update({ showControls: false });
+    this.panel.show(this.settings.value);
+    this.start(this.startsAtArena);
   }
 
   /** con el indicador activo empieza en la puerta de la pelea final. */
@@ -181,7 +192,6 @@ export class Game {
     const { body } = this.world.player;
     this.cameraRig.snapTo(body.x, body.y);
     this.setState('playing');
-    this.coach.hide();
   }
 
   private pause(): void {
@@ -198,13 +208,12 @@ export class Game {
     this.needsFrame = true;
     this.input.reset();
     const screens: Partial<Record<GameState, ScreenName>> = {
-      title: 'title', paused: 'pause', victory: 'victory', gameOver: 'gameOver',
+      title: 'title', briefing: 'controls', paused: 'pause', victory: 'victory', gameOver: 'gameOver',
     };
     this.screens.show(screens[state] ?? null, {
       playTime: this.playTime, isRecord: this.isRecord, lostToShadow: this.world.boss.isFighting,
     });
     const isPlaying = state === 'playing';
-    if (!isPlaying) this.coach.hide();
     this.audio.setPlaying(isPlaying);
     this.hud.setVisible(isPlaying);
     this.touch.setVisible(isPlaying);
@@ -215,14 +224,15 @@ export class Game {
     this.handleSystemInput();
     if (this.state === 'paused') {
       // en pausa los cambios de camara y graficos se ven en el momento.
-      if (this.drawers.isOpen('settings')) this.previewSettings(delta);
+      if (!this.drawers.isOpen('settings')) return;
+      this.followPlayer(0, delta);
+      this.needsFrame = true;
       return;
     }
     this.time += delta;
     if (this.state === 'playing') {
       this.playTime += delta;
       this.world.update(delta, this.time, this.input);
-      this.coach.update(delta, this.world, this.touch.isTouchDevice);
     } else {
       this.world.updateAmbient(delta, this.time);
     }
@@ -238,6 +248,7 @@ export class Game {
     if (!this.input.consumePress('pause')) return;
     if (this.state === 'playing') this.pause();
     else if (this.state === 'paused') this.resume();
+    else if (this.state === 'briefing') this.openMenu();
   }
 
   private updateRide(delta: number): void {
@@ -256,34 +267,31 @@ export class Game {
     this.cameraRig.update(body.x, body.y, facing, closeness, delta, this.time);
   }
 
-  private previewSettings(delta: number): void {
-    this.followPlayer(0, delta);
-    this.needsFrame = true;
-  }
-
   private updatePresentation(delta: number): void {
     const { player, level } = this.world;
     const isTitle = this.state === 'title';
-    if (isTitle) {
-      this.menuStage.update(delta, this.time, this.cameraRig.closeUp);
+    const isOnStage = isTitle || this.state === 'briefing';
+    if (isOnStage) {
+      // de cerca solo se verian trozos de letras: el titulo se borra.
+      this.menuStage.update(delta, this.time, isTitle && !this.cameraRig.closeUp);
       player.model.group.visible = false;
     } else {
       const facesCamera = this.state === 'riding' || this.state === 'victory';
       player.animate(delta, this.time, facesCamera ? player.rideYaw : undefined);
     }
-    this.world.presentAttack(delta, this.time, isTitle ? this.menuStage : player);
+    this.world.presentAttack(delta, this.time, isOnStage ? this.menuStage : player);
     if (player.isPainted && Math.random() < delta * 26) this.effects.drip(player.body.x, player.body.y);
     this.effects.update(delta);
     // el viaje en ascensor se mira de cerca, como el plano de la cabina en el videoclip.
     this.cameraRig.offCenter = isTitle;
     this.cameraRig.isDuel = this.world.boss.isFighting && !this.world.boss.isDefeated;
-    const closeness = Number(isTitle || this.state === 'riding' || this.state === 'victory');
+    const closeness = Number(isOnStage || this.state === 'riding' || this.state === 'victory');
     this.followPlayer(closeness, delta);
     const { x, y } = this.cameraRig;
-    this.lights.update(delta, x, y, player, level, isTitle);
+    this.lights.update(delta, x, y, player, level, isOnStage);
     this.atmosphere.update(this.time, x, y, this.effects.distantFlash);
     this.reflection.follow(level.roofHeightNear(x), delta, this.time);
-    this.paintMood = damp(this.paintMood, (isTitle ? this.menuStage : player).isPainted ? 1 : 0, 5, delta);
+    this.paintMood = damp(this.paintMood, (isOnStage ? this.menuStage : player).isPainted ? 1 : 0, 5, delta);
     this.renderer.setMood(this.time, this.effects.hurt, this.paintMood);
     this.hud.update(player, this.world.boss);
   }

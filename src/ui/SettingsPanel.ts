@@ -10,7 +10,7 @@ export interface DrawingStatus {
 }
 
 const PROFILE_LABELS: Readonly<Record<ProfileName, string>> = { low: 'Bajo', medium: 'Medio', high: 'Alto' };
-const FLAGS = ['sound', 'shake', 'hints'] as const;
+const FLAGS = ['sound', 'shake', 'showControls'] as const;
 const STATUS_PERIOD = 500;
 
 const percent = (value: number): string => `${Math.round(value * 100)} %`;
@@ -28,7 +28,7 @@ export class SettingsPanel {
   private readonly effects = [...this.root.querySelectorAll<HTMLSelectElement>('[data-effect]')];
   private readonly modes = [...this.root.querySelectorAll<HTMLInputElement>('[name="graphics"]')];
 
-  constructor(private readonly store: SettingsStore, private readonly device: GraphicsDevice, readStatus: () => DrawingStatus, onRepeatHints: () => void) {
+  constructor(private readonly store: SettingsStore, private readonly device: GraphicsDevice, readStatus: () => DrawingStatus) {
     this.bindTabs();
     this.bindCamera();
     this.bindGraphics();
@@ -36,13 +36,6 @@ export class SettingsPanel {
       const box = this.flag(flag);
       box.addEventListener('change', () => store.update({ [flag]: box.checked }));
     }
-    const repeat = requireElement<HTMLButtonElement>('repeat-hints');
-    repeat.addEventListener('click', () => {
-      onRepeatHints();
-      store.update({ hints: true });
-      this.show(store.value);
-      repeat.textContent = 'Van a aparecer de nuevo';
-    });
     this.bindFullscreen();
     // la resolucion automatica cambia sola: el dato se refresca mientras el panel esta a la vista.
     window.setInterval(() => { if (!this.root.hidden) this.showStatus(readStatus()); }, STATUS_PERIOD);

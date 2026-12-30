@@ -46,7 +46,7 @@ Después de la primera carga funciona sin conexión. `emilia-jugable.html` no se
 
 - La vida se recupera sola tras cinco segundos sin recibir golpes. Los valores están en `REGEN`.
 - El escudo gasta energía de pintura mientras está encendido y con cada golpe que frena. Alarga el golpe cercano. Los valores están en `SHIELD` y `MELEE`.
-- Las indicaciones aparecen una vez, cuando hacen falta. Se omiten desde el cartel y se repiten desde Ajustes, General.
+- Antes de la primera partida una pantalla muestra todos los controles. Se puede volver a activar en Ajustes, General.
 
 ## Ajustes
 
@@ -76,7 +76,7 @@ src/
   menu/               personaje y titulo pintado del menu principal
   render/             postproceso, luces, reflejos, neon, haces, ciudad y clima
   assets/             modelos glb y texturas webp ya horneados
-  ui/                 menu, hud, ajustes, indicaciones, instalacion y controles tactiles
+  ui/                 menu, hud, ajustes, instalacion y controles tactiles
   styles/             hojas de estilo
 tools/world/          generador del escenario en blender (python)
 tools/models/         compresor de modelos glb

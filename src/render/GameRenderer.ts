@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { AdaptiveQuality } from './AdaptiveQuality';
 import { inspectDevice, lighterProfile, MIN_SCALE, PROFILES, type GraphicsDevice, type GraphicsSettings, type ProfileName } from './graphics';
 import { createGradePass } from './gradePass';
+import type { GraphicsMode } from '../core/settings';
 import type { DrawingStatus } from '../ui/SettingsPanel';
 import type { Reflection } from './Reflection';
 import { guardMaterialLight } from './safeLight';
@@ -28,6 +29,7 @@ export class GameRenderer {
   /** perfil que el juego puede alivianar por su cuenta; nulo si lo eligio la persona. */
   private automatic: ProfileName | null = null;
   private pixelLimit = PROFILE_PIXELS;
+  private chosen = '';
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -58,20 +60,34 @@ export class GameRenderer {
     this.composer.addPass(this.grade);
   }
 
+  /**
+   * pasa al modo elegido y responde si hubo cambio.
+   * cada cambio vuelve a reservar memoria de video: mover la camara no tiene que pagarlo.
+   */
+  useMode(mode: GraphicsMode, custom: GraphicsSettings): boolean {
+    const chosen = mode === 'custom' ? JSON.stringify(custom) : mode;
+    if (chosen === this.chosen) return false;
+    this.chosen = chosen;
+    if (mode === 'auto') this.useAutomatic();
+    else if (mode === 'custom') this.useSettings(custom);
+    else this.useProfile(mode);
+    return true;
+  }
+
   /** el juego elige el perfil y lo aliviana si el equipo no llega. */
-  useAutomatic(): void {
+  private useAutomatic(): void {
     this.automatic = this.device.recommended;
     this.apply(PROFILES[this.automatic], MIN_SCALE[this.automatic]);
   }
 
   /** perfil elegido a mano: conserva los efectos y solo ajusta la resolucion para mantener la fluidez. */
-  useProfile(name: ProfileName): void {
+  private useProfile(name: ProfileName): void {
     this.automatic = null;
     this.apply(PROFILES[name], MIN_SCALE[name]);
   }
 
   /** ajustes propios: no se toca nada de lo elegido. */
-  useSettings(settings: GraphicsSettings): void {
+  private useSettings(settings: GraphicsSettings): void {
     this.automatic = null;
     this.apply(settings, 1, Infinity);
   }

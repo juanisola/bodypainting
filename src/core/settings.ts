@@ -16,7 +16,8 @@ export type GraphicsMode = 'auto' | ProfileName | 'custom';
 export interface GameSettings {
   readonly sound: boolean;
   readonly shake: boolean;
-  readonly hints: boolean;
+  /** la pantalla de controles sale sola la primera vez; despues queda a eleccion. */
+  readonly showControls: boolean;
   readonly camera: CameraSettings;
   readonly graphics: GraphicsMode;
   readonly custom: GraphicsSettings;
@@ -24,7 +25,7 @@ export interface GameSettings {
 
 export const CAMERA_DEFAULTS: CameraSettings = { distance: 1, height: 0, lead: 1, follow: 1 };
 const DEFAULTS: GameSettings = {
-  sound: true, shake: true, hints: true, camera: CAMERA_DEFAULTS, graphics: 'auto', custom: PROFILES.medium,
+  sound: true, shake: true, showControls: true, camera: CAMERA_DEFAULTS, graphics: 'auto', custom: PROFILES.medium,
 };
 const STORAGE_KEY = 'emilia-ajustes';
 

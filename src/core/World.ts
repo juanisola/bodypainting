@@ -42,7 +42,7 @@ export class World {
   private readonly troupe: ShadowTroupe;
   private readonly enemyShots: EnemyShots;
   private readonly targets: readonly CombatTarget[];
-  readonly drones: readonly Drone[];
+  private readonly drones: readonly Drone[];
   private readonly pickups: Pickup[];
   private finished = false;
   private boardingSpeed = 0;

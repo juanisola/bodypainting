@@ -3,6 +3,7 @@ import type { CharacterAssets } from '../character/characterAssets';
 import { createMotion } from '../character/motionState';
 import { CAMERA, MENU_FRAME } from '../config/gameConfig';
 import { clamp, damp } from '../core/math';
+import { menuShape } from '../core/viewport';
 import { requireElement } from '../ui/dom';
 import { MenuTitle } from './MenuTitle';
 import { MenuVeil } from './MenuVeil';
@@ -63,14 +64,15 @@ export class MenuStage {
   layout(): void {
     const { clientWidth, clientHeight } = this.surface;
     const slot = this.slot.getBoundingClientRect();
-    if (slot.width === 0) return;
-    const isTall = clientWidth < clientHeight;
-    const { distance, height, shift } = isTall ? MENU_FRAME.tall : MENU_FRAME.wide;
+    // sin columna a la vista tampoco va su sombra.
+    if (slot.width === 0) return this.veil.setPanel(null, clientWidth, clientHeight);
+    const shape = menuShape(clientWidth, clientHeight);
+    const { distance, height, shift } = MENU_FRAME[shape];
     const metersPerPixel = (2 * (distance + TITLE_DEPTH) * Math.tan((CAMERA.fov * Math.PI) / 360)) / clientHeight;
     const left = this.originX + shift + (slot.left - clientWidth / 2) * metersPerPixel;
     const top = this.originY + height + (clientHeight / 2 - slot.top) * metersPerPixel;
     this.title.place(left, top, -TITLE_DEPTH, slot.width * metersPerPixel);
-    this.veil.setPanel(isTall ? null : this.column.getBoundingClientRect(), clientWidth, clientHeight);
+    this.veil.setPanel(shape === 'wide' ? this.column.getBoundingClientRect() : null, clientWidth, clientHeight);
   }
 
   setPainted(painted: boolean): void {
@@ -79,10 +81,9 @@ export class MenuStage {
     this.poseTimer = TRANSFORM_POSE_TIME;
   }
 
-  /** de cerca el titulo se borra: a esa distancia solo se verian trozos de letras. */
-  update(delta: number, time: number, closeUp: boolean): void {
+  update(delta: number, time: number, isTitled: boolean): void {
     this.veil.update(delta);
-    this.title.update(delta, time, this.isPainted, !closeUp);
+    this.title.update(delta, time, this.isPainted, isTitled);
     this.poseTimer = Math.max(0, this.poseTimer - delta);
     this.motion.transforming = this.poseTimer > 0;
     this.yaw = damp(this.yaw, this.targetYaw, 9, delta);

@@ -1,8 +1,8 @@
 import { formatTime } from '../core/preferences';
 import { requireElement } from './dom';
 
-export type ScreenName = 'title' | 'pause' | 'victory' | 'gameOver';
-export type ScreenAction = 'start' | 'resume' | 'practice' | 'retry' | 'menu';
+export type ScreenName = 'title' | 'controls' | 'pause' | 'victory' | 'gameOver';
+export type ScreenAction = 'start' | 'begin' | 'resume' | 'practice' | 'retry' | 'menu';
 
 /** datos que las pantallas de cierre cuentan sobre la partida. */
 export interface ScreenReport {
@@ -15,6 +15,7 @@ export interface ScreenReport {
 export class Screens {
   private readonly screens: Readonly<Record<ScreenName, HTMLElement>> = {
     title: requireElement('screen-title'),
+    controls: requireElement('screen-controls'),
     pause: requireElement('screen-pause'),
     victory: requireElement('screen-victory'),
     gameOver: requireElement('screen-game-over'),
@@ -31,6 +32,20 @@ export class Screens {
         actions[button.dataset.action as ScreenAction]();
       });
     }
+    window.addEventListener('keydown', (event) => this.onEnter(event));
+  }
+
+  /** enter sirve aunque un clic afuera haya quitado el foco del boton. */
+  private onEnter(event: KeyboardEvent): void {
+    if (event.code !== 'Enter') return;
+    // sostener la tecla pasaria de largo por la pantalla siguiente.
+    if (event.repeat) event.preventDefault();
+    else if (event.target === document.body) document.querySelector<HTMLElement>('main:not([inert]) .screen:not([hidden]) :is(.is-current, .button)')?.click();
+  }
+
+  /** muestra teclas o botones segun con que se juega. */
+  setTouch(isTouch: boolean): void {
+    this.screens.controls.classList.toggle('is-touch', isTouch);
   }
 
   show(name: ScreenName | null, report: ScreenReport): void {

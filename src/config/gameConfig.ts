@@ -147,8 +147,15 @@ export const CAMERA = {
   minX: -4,
 } as const;
 
-/** encuadre de la portada: apaisado con el personaje a un costado y vertical con el personaje al centro. */
+/** encuadre de cerca fuera de la portada: controles, ascensor y cierre. */
+export const CLOSE_FRAME = {
+  wide: { distance: 4.1, height: 0.93, shift: 0 },
+  tall: { distance: 7.2, height: 0.45, shift: 0 },
+} as const;
+
+/** encuadre de la portada; low es el telefono acostado, con la barra de opciones tapando los pies. */
 export const MENU_FRAME = {
   wide: { distance: 4.1, height: 0.93, shift: -0.72 },
-  tall: { distance: 7.2, height: 0.45, shift: 0 },
+  low: { distance: 3.7, height: 1.12, shift: -0.35 },
+  tall: { distance: 4.5, height: 1.06, shift: 0 },
 } as const;

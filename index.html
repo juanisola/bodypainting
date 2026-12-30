@@ -39,6 +39,22 @@
       </button>
     </section>
 
+    <svg hidden>
+      <symbol id="icon-move" viewBox="0 0 24 24"><path d="m8 6-5 6 5 6M16 6l5 6-5 6" /></symbol>
+      <symbol id="icon-jump" viewBox="0 0 24 24"><path d="m5 14 7-8 7 8M12 6v13" /></symbol>
+      <symbol id="icon-shoot" viewBox="0 0 24 24"><path d="M5 9v6M9.5 7a7 7 0 0 1 0 10M13.5 4.5a11 11 0 0 1 0 15" /></symbol>
+      <symbol id="icon-beam" viewBox="0 0 24 24"><path d="M3 12h12M15 7a5 5 0 0 1 0 10 5 5 0 0 1 0-10zM5 7h5M5 17h5" /></symbol>
+      <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.6 2.9 8.2 7 10 4.1-1.8 7-5.4 7-10V6zM9 11v3M12 9v7M15 11v3" /></symbol>
+      <symbol id="icon-transform" viewBox="0 0 24 24"><path d="M12 3c3.6 4.6 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.4 6-11z" /></symbol>
+      <symbol id="icon-boss" viewBox="0 0 24 24"><path d="M12 3c-4 0-6 3-6 7v11l3-2 3 2 3-2 3 2V10c0-4-2-7-6-7zM10 10v1M14 10v1" /></symbol>
+      <symbol id="icon-look" viewBox="0 0 24 24"><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z" /></symbol>
+      <symbol id="icon-guide" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.5v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" /></symbol>
+      <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" /></symbol>
+      <symbol id="icon-install" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></symbol>
+      <symbol id="icon-view" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20M10.5 8v5M8 10.5h5" /></symbol>
+      <symbol id="icon-back" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6" /></symbol>
+    </svg>
+
     <div id="touch" class="touch" hidden>
       <div id="stick-zone" class="stick-zone">
         <div id="stick" class="stick">
@@ -48,28 +64,23 @@
       </div>
       <div class="touch-actions">
         <button class="touch-button touch-transform" id="touch-transform" data-touch="transform" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.6 4.6 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.4 6-11z" /></svg>
+          <svg aria-hidden="true"><use href="#icon-transform" /></svg>
           <span>Pintura</span>
         </button>
         <button class="touch-button touch-shield" id="touch-shield" data-touch="shield" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.9 8.2 7 10 4.1-1.8 7-5.4 7-10V6zM9 11v3M12 9v7M15 11v3" /></svg>
+          <svg aria-hidden="true"><use href="#icon-shield" /></svg>
           <span>Escudo</span>
         </button>
         <button class="touch-button touch-shoot" data-touch="shoot" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6M9.5 7a7 7 0 0 1 0 10M13.5 4.5a11 11 0 0 1 0 15" /></svg>
+          <svg aria-hidden="true"><use href="#icon-shoot" /></svg>
           <span>Atacar</span>
         </button>
         <button class="touch-button touch-jump" data-touch="jump" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 7-8 7 8M12 6v13" /></svg>
+          <svg aria-hidden="true"><use href="#icon-jump" /></svg>
           <span>Saltar</span>
         </button>
       </div>
     </div>
-
-    <aside id="coach" class="coach" role="status" hidden>
-      <p id="coach-text"></p>
-      <button id="coach-skip" type="button">Omitir</button>
-    </aside>
 
     <main>
       <section id="screen-title" class="screen menu" hidden>
@@ -83,18 +94,18 @@
 
           <div class="menu-list" data-panel="main" role="group" aria-label="Menú principal">
             <button class="menu-item" type="button" data-action="start" data-focus data-hint="Azoteas bajo la tormenta" id="menu-play"><span>Jugar</span></button>
-            <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><span>Jefa final</span></button>
-            <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><span>Tu look</span></button>
-            <button class="menu-item" type="button" data-drawer="guide" data-hint="Objetivo, controles y mecánicas"><span>Cómo jugar</span></button>
-            <button class="menu-item" type="button" data-drawer="settings" data-hint="Cámara, gráficos y sonido"><span>Ajustes</span></button>
-            <button class="menu-item" type="button" data-drawer="install" data-hint="En el inicio de tu teléfono o computadora" hidden><span>Instalar</span></button>
+            <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><svg aria-hidden="true"><use href="#icon-boss" /></svg><span>Jefa final</span></button>
+            <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><svg aria-hidden="true"><use href="#icon-look" /></svg><span>Tu look</span></button>
+            <button class="menu-item" type="button" data-drawer="guide" data-hint="Objetivo, controles y mecánicas"><svg aria-hidden="true"><use href="#icon-guide" /></svg><span>Cómo jugar</span></button>
+            <button class="menu-item" type="button" data-drawer="settings" data-hint="Cámara, gráficos y sonido"><svg aria-hidden="true"><use href="#icon-settings" /></svg><span>Ajustes</span></button>
+            <button class="menu-item" type="button" data-drawer="install" data-hint="En el inicio de tu teléfono o computadora" hidden><svg aria-hidden="true"><use href="#icon-install" /></svg><span>Instalar</span></button>
           </div>
 
           <div class="menu-list" data-panel="look" role="group" aria-label="Tu look" hidden>
-            <button class="menu-item" type="button" data-form="stage" aria-pressed="true" data-hint="Ondas y rayo desde los parlantes"><span>Escenario</span></button>
-            <button class="menu-item" type="button" data-form="paint" aria-pressed="false" data-hint="Diez segundos sin recibir daño"><span>Pintura negra</span></button>
-            <button class="menu-item" type="button" id="menu-view" aria-pressed="false" data-hint="Arrastra sobre ella para girarla"><span>De cerca</span></button>
-            <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><span>Volver</span></button>
+            <button class="menu-item" type="button" data-form="stage" aria-pressed="true" data-hint="Ondas y rayo desde los parlantes"><svg aria-hidden="true"><use href="#icon-shoot" /></svg><span>Escenario</span></button>
+            <button class="menu-item" type="button" data-form="paint" aria-pressed="false" data-hint="Diez segundos sin recibir daño"><svg aria-hidden="true"><use href="#icon-transform" /></svg><span>Pintura negra</span></button>
+            <button class="menu-item" type="button" id="menu-view" aria-pressed="false" data-hint="Arrastra sobre ella para girarla"><svg aria-hidden="true"><use href="#icon-view" /></svg><span>De cerca</span></button>
+            <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><svg aria-hidden="true"><use href="#icon-back" /></svg><span>Volver</span></button>
           </div>
 
           <footer class="menu-close">
@@ -115,6 +126,44 @@
           <button type="button">Entendido</button>
         </aside>
         <p class="legal">Proyecto de fans no oficial.</p>
+      </section>
+
+      <section id="screen-controls" class="screen controls" aria-label="Controles" hidden>
+        <ul>
+          <li>
+            <span class="controls-keys"><kbd>A</kbd><kbd>D</kbd></span>
+            <svg class="controls-icon" aria-hidden="true"><use href="#icon-move" /></svg>
+            <p><strong>Moverse</strong>Cruza las azoteas</p>
+          </li>
+          <li>
+            <span class="controls-keys"><kbd>Espacio</kbd></span>
+            <svg class="controls-icon" aria-hidden="true"><use href="#icon-jump" /></svg>
+            <p><strong>Saltar</strong>Mantén para llegar más alto</p>
+          </li>
+          <li>
+            <span class="controls-keys"><kbd>Q</kbd><kbd>E</kbd></span>
+            <svg class="controls-icon" aria-hidden="true"><use href="#icon-shoot" /></svg>
+            <p><strong>Atacar</strong>Onda de lejos, golpe de cerca</p>
+          </li>
+        </ul>
+        <ul>
+          <li>
+            <span class="controls-keys"><kbd>Q</kbd><kbd>E</kbd></span>
+            <svg class="controls-icon" aria-hidden="true"><use href="#icon-beam" /></svg>
+            <p><strong>Cargar el rayo</strong>Mantén el ataque y suelta</p>
+          </li>
+          <li>
+            <span class="controls-keys"><kbd>F</kbd></span>
+            <svg class="controls-icon" aria-hidden="true"><use href="#icon-shield" /></svg>
+            <p><strong>Escudo sonoro</strong>Frena los golpes con pintura</p>
+          </li>
+          <li>
+            <span class="controls-keys"><kbd>K</kbd></span>
+            <svg class="controls-icon" aria-hidden="true"><use href="#icon-transform" /></svg>
+            <p><strong>Pintura negra</strong>Con la barra llena</p>
+          </li>
+        </ul>
+        <button class="button" data-action="begin" type="button">Empezar<small>Enter</small></button>
       </section>
 
       <section id="screen-pause" class="screen screen-center" hidden>
@@ -180,8 +229,7 @@
           <label>Sonido<input id="option-sound" type="checkbox" /></label>
           <label>Sacudidas de cámara<input id="option-shake" type="checkbox" /></label>
           <label>Pantalla completa<input id="option-full" type="checkbox" /></label>
-          <label>Indicaciones al jugar<input id="option-hints" type="checkbox" /></label>
-          <button id="repeat-hints" class="drawer-action" type="button">Ver las indicaciones otra vez</button>
+          <label>Mostrar los controles al empezar<input id="option-showControls" type="checkbox" /></label>
         </div>
       </div>
     </section>
@@ -210,6 +258,7 @@
         <p>Gasta esa misma energía mientras está encendido y con cada golpe que frena. También alarga el ataque de cerca. Se apaga solo al vaciarse.</p>
         <h3>Vida</h3>
         <p>Después de cinco segundos sin recibir golpes empieza a volver de a poco. Otro golpe corta la recuperación.</p>
+        <p>Proyecto de fans no oficial.</p>
       </div>
     </section>
 

@@ -105,7 +105,7 @@ export class MainMenu {
 
   private setCloseUp(close: boolean): void {
     this.view.setAttribute('aria-pressed', String(close));
-    this.view.firstElementChild!.textContent = close ? 'De lejos' : 'De cerca';
+    this.view.querySelector('span')!.textContent = close ? 'De lejos' : 'De cerca';
     this.root.classList.toggle('is-close', close);
     this.actions.setCloseUp(close);
   }
