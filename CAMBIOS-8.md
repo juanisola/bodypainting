@@ -1,3 +1,8 @@
+# Versión 8.2.1
+
+- Menú con el teléfono acostado: sin la franja violeta. Las bocinas quedan sobre la escena, con una sombra suave para que se lean los nombres (`menu-small.css`). Parado no cambia.
+- Sin archivos agregados, borrados ni renombrados.
+
 # Versión 8.2.0
 
 - Al terminar un nivel aparece "Seguir" con el nombre del próximo: Azoteas, Marea negra, Apagón y Ensayo general. En el último quedan "Jugar de nuevo" y "Volver al menú" (`Screens.ts`, `Run.ts`, `levels/index.ts`).

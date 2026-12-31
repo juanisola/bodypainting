@@ -165,7 +165,7 @@
   }
 }
 
-/* acostado: titulo y boton a la izquierda, con la consola a todo lo ancho. */
+/* acostado: titulo y boton a la izquierda, con las bocinas sueltas sobre la escena. */
 @media (max-height: 520px) and (orientation: landscape) {
   .menu-column {
     left: 0;
@@ -181,8 +181,11 @@
   }
 
   .menu-list {
-    padding-top: 8px;
+    padding-top: 10px;
     padding-bottom: calc(var(--edge-bottom) * 0.4 + 2px);
+    background: linear-gradient(transparent, rgb(5 3 12 / 72%) 60%);
+    border-top: 0;
+    box-shadow: none;
   }
 
   #menu-play {
