@@ -1,3 +1,14 @@
+# Versión 9.2.3
+
+Drones más lentos en Azoteas, para que la dificultad suba de a poco (`src/level/difficulty.ts`). Tiempos en Medio; los otros modos los multiplican como antes.
+
+| Drones: apuntan y descansan | Azoteas | Marea negra | Apagón | Ensayo general |
+|---|---|---|---|---|
+| Antes | 0,42 y 1,3 s | 0,40 y 1,2 s | 0,38 y 1,1 s | 0,35 s y al pulso |
+| Ahora | 0,70 y 2,6 s | 0,60 y 1,9 s | 0,48 y 1,4 s | 0,35 s y al pulso |
+
+Los de Azoteas son los del documento de progresión. Marea negra y Apagón quedan a mitad de camino hacia Ensayo general, que no cambia: con los valores anteriores, el segundo nivel disparaba de golpe el doble de rápido. La velocidad de los disparos es la misma. Reemplaza a la decisión de la 9.0.0.
+
 # Versión 9.2.2
 
 Auditoría de código sin uso, memoria y costo de dibujo. No cambia nada de lo que se ve ni de cómo se juega.

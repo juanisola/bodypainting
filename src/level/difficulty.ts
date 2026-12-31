@@ -26,9 +26,9 @@ const FLOOR = { warn: 0.6, aim: 0.35 } as const;
 
 /** la curva entera en un solo lugar: cada nivel aprieta un poco mas que el anterior. es el modo medio. */
 const CURVE: Readonly<Record<LevelId, Difficulty>> = {
-  azoteas: { lightning: { pace: 0.75, warn: 0.7 }, drone: { aim: 0.42, rest: 1.3 }, regenDelay: 4 },
-  marea: { lightning: { pace: 0.72, warn: 0.7 }, drone: { aim: 0.4, rest: 1.2 }, regenDelay: 5 },
-  apagon: { lightning: { pace: 0.68, warn: 0.65 }, drone: { aim: 0.38, rest: 1.1 }, regenDelay: 5 },
+  azoteas: { lightning: { pace: 0.75, warn: 0.7 }, drone: { aim: 0.7, rest: 2.6 }, regenDelay: 4 },
+  marea: { lightning: { pace: 0.72, warn: 0.7 }, drone: { aim: 0.6, rest: 1.9 }, regenDelay: 5 },
+  apagon: { lightning: { pace: 0.68, warn: 0.65 }, drone: { aim: 0.48, rest: 1.4 }, regenDelay: 5 },
   ensayo: { lightning: { pace: 1, warn: 0.6 }, drone: { aim: 0.35, rest: 1 }, regenDelay: 7 },
 };
 
