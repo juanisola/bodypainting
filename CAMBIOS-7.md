@@ -1,3 +1,31 @@
+# Versión 7.5.1
+
+Retoque de forma sobre la cara de la 7.5.0. Ojos, cejas, nariz, labios, maquillaje y texturas quedan como estaban.
+
+- Papada: el piso de la boca caía hacia el cuello. Se levantó hasta 9 mm y ahora el borde de la mandíbula es una sola línea limpia.
+- Marcas de expresión: se alisaron los pliegues de la nariz a la boca, los costados de la boca y las ondas de la mejilla.
+- Labio de abajo: se quitó una mella que estaba de un solo lado.
+- Se reemplazan `emilia.glb` y `emilia-menu.glb`. Sin archivos agregados, borrados ni renombrados.
+
+# Versión 7.5.0
+
+Cara nueva de Emilia, modelada en Blender sobre la foto de referencia. El cuerpo, la ropa, el esqueleto, las animaciones y la luz del juego no cambian.
+
+- Rasgos: ojos, párpados, cejas, nariz, boca y contorno llevados a las medidas de la foto. El pelo solo acompaña la frente y las sienes.
+- Nariz: los orificios ahora son huecos modelados e iguales de los dos lados; antes eran una mancha pintada.
+- Piel: poros, pliegues y tono más fieles, con relieve real en primer plano. El alfa de `head-finish.webp` guarda la altura.
+- Ojos: iris más fiel, superficie húmeda y los dos reflejos de estudio de la foto.
+- Sombreado: relieve de la cara, brillo de los ojos y oscuridad dentro de la nariz (`characterShader.ts`).
+- Se reemplazan `emilia.glb`, `emilia-menu.glb`, `head-fine.webp`, `head-stage.webp`, `head-finish.webp`, `head-paint.webp` e `iris.webp`. Sin archivos agregados, borrados ni renombrados.
+- Límite: la jefa sombra conserva la cara anterior, porque es una silueta de humo.
+
+# Versión 7.4.1
+
+- Parlantes: ahora nacen del cuero y siguen la curva de cada copa, en lugar de ser discos planos apoyados encima. El cono se hunde dentro de la copa, con su borde de goma, el centro plateado y el aro de luz curvados con él. Son un poco más chicos, para que se vea el corpiño alrededor.
+- Corpiño: el cuero se ciñe en el puente, así se leen dos copas. El cuerpo no cambia.
+- La luz y los disparos salen del centro nuevo (`CharacterModel.ts`).
+- Se reemplazan `emilia.glb`, `emilia-menu.glb` y `shadow.glb`. Sin archivos agregados, borrados ni renombrados.
+
 # Versión 7.4.0
 
 Cuerpo ajustado a cuatro fotos de Emilia. Se puso el modelo en la misma pose y cámara de cada foto y se corrigió la diferencia. Los rasgos, el maquillaje, el peinado y las texturas no se tocaron.

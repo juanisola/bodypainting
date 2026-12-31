@@ -110,6 +110,10 @@ roughnessFactor = vFinish.x;
 #ifdef SKIN
   roughnessFactor = mix(skinFinish.g, skinFinish.r, paintMask);
 #endif
+#ifdef EYES
+  // el ojo esta mojado: una superficie mas aspera lo dejaba opaco.
+  roughnessFactor = min(roughnessFactor, 0.14);
+#endif
 `;
 
 export const METALNESS = /* glsl */ `
@@ -136,6 +140,17 @@ export const NORMAL = /* glsl */ `
     valueNoise(grain + vec3(0.0, 0.35, 0.0)) - center,
     valueNoise(grain + vec3(0.0, 0.0, 0.35)) - center);
   normal = normalize(normal - slope * mix(0.10, 0.55, wet));
+  // poros y pliegues de la cara: la altura viaja en el alfa del acabado, que en el cuerpo es constante.
+  float relief = texture2D(uFinishMap, vMapUv).a;
+  float reliefX = texture2D(uFinishMap, vMapUv + dFdx(vMapUv)).a - relief;
+  float reliefY = texture2D(uFinishMap, vMapUv + dFdy(vMapUv)).a - relief;
+  vec3 stepX = dFdx(-vViewPosition);
+  vec3 stepY = dFdy(-vViewPosition);
+  vec3 acrossX = cross(stepY, normal);
+  vec3 acrossY = cross(normal, stepX);
+  float area = dot(stepX, acrossX);
+  vec3 bumped = abs(area) * normal - sign(area) * 0.00045 * (reliefX * acrossX + reliefY * acrossY);
+  if (dot(bumped, bumped) > 0.0) normal = normalize(mix(normal, normalize(bumped), 1.0 - paintMask));
 #elif defined(BEADS)
   if (vFinish.y > 0.45 && vFinish.y < 0.65) {
     vec2 bead = vPieceUv * 22.0;
@@ -157,7 +172,18 @@ export const OCCLUSION = /* glsl */ `
 #include <aomap_fragment>
 reflectedLight.indirectDiffuse *= vTint.a;
 reflectedLight.indirectSpecular *= vTint.a;
+#ifdef EYES
+  // el brillo ancho de la luz principal lavaba el iris: quedan solo los reflejos chicos.
+  reflectedLight.directSpecular *= 0.12;
+#endif
 reflectedLight.directDiffuse *= mix(0.55, 1.0, vTint.a);
+#ifdef SKIN
+  // adentro de los orificios de la nariz no llega la luz: sin esto se veian violetas.
+  reflectedLight.directSpecular *= 1.0 - cavity;
+  reflectedLight.indirectSpecular *= 1.0 - cavity;
+  reflectedLight.indirectDiffuse *= 1.0 - cavity;
+  reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, vec3(0.028, 0.008, 0.007), cavity);
+#endif
 #ifdef HAIR
   // el pelo negro casi no devuelve luz difusa: con toda, donde apoya en los hombros se veia gris.
   reflectedLight.directDiffuse *= 0.42;
@@ -207,7 +233,10 @@ vec3 rimSide = mix(vec3(0.5, 0.18, 1.0), vec3(0.25, 0.55, 1.0), smoothstep(-0.5,
 #endif
 #ifdef SKIN
   // el contraluz viene de arriba: en la piel que mira al piso dejaba una franja azul bajo la mandibula.
-  fresnel *= mix(smoothstep(-0.55, 0.05, normal.y), 1.0, paintMask);
+  fresnel *= mix(smoothstep(-0.55, 0.05, normal.y), 1.0, paintMask) * smoothstep(0.45, 0.9, vTint.a);
+  // el hueco de la nariz se reconoce por ser aspero y estar tapado a la vez.
+  float cavity = smoothstep(0.56, 0.784, skinFinish.g) * (1.0 - smoothstep(0.55, 0.9, vTint.a));
+  totalEmissiveRadiance += vec3(0.014, 0.003, 0.002) * cavity;
 #endif
 #ifdef SHADOW
   float veil = 0.5 + 0.7 * smoke;
@@ -215,6 +244,12 @@ vec3 rimSide = mix(vec3(0.5, 0.18, 1.0), vec3(0.25, 0.55, 1.0), smoothstep(-0.5,
   totalEmissiveRadiance += vec3(0.8, 0.3, 1.0) * smoothstep(0.09, 0.0, dissolve) * step(uFade, 0.99) * 2.4;
 #else
   totalEmissiveRadiance += rimSide * fresnel * vTint.a * RIM_STRENGTH;
+#endif
+#ifdef EYES
+  // los dos reflejos de estudio siguen al iris, uno arriba de la pupila y otro mas chico al lado.
+  float glint = 1.0 - smoothstep(0.040, 0.056, length(vMapUv - vec2(0.525, 0.372)));
+  glint += 0.6 * (1.0 - smoothstep(0.018, 0.032, length(vMapUv - vec2(0.440, 0.385))));
+  totalEmissiveRadiance += vec3(1.0, 0.97, 0.95) * glint * 1.1 * smoothstep(0.2, 0.7, vTint.a);
 #endif
 totalEmissiveRadiance += vec3(0.9, 0.25, 1.0) * paintEdge * 2.0;
 totalEmissiveRadiance += vec3(1.0, 0.75, 0.85) * uHit * (0.2 + fresnel);
