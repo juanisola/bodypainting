@@ -7,6 +7,7 @@ interface Capsule {
   readonly fromOffset: THREE.Vector3;
   readonly toOffset: THREE.Vector3;
   readonly radius: number;
+  readonly hair: number;
   readonly start: THREE.Vector3;
   readonly span: THREE.Vector3;
   spanSquared: number;
@@ -24,9 +25,9 @@ export class BodyColliders {
   private readonly away = new THREE.Vector3();
 
   constructor(bones: BoneMap, scale: number) {
-    this.capsules = COLLIDERS.map(({ from, to = from, fromOffset, toOffset = fromOffset, radius }) => ({
+    this.capsules = COLLIDERS.map(({ from, to = from, fromOffset, toOffset = fromOffset, radius, hair = radius }) => ({
       from: bones[from], to: bones[to], fromOffset: new THREE.Vector3(...fromOffset), toOffset: new THREE.Vector3(...toOffset),
-      radius: radius * scale, start: new THREE.Vector3(), span: new THREE.Vector3(), spanSquared: 0,
+      radius: radius * scale, hair: hair * scale, start: new THREE.Vector3(), span: new THREE.Vector3(), spanSquared: 0,
     }));
   }
 
@@ -40,8 +41,8 @@ export class BodyColliders {
   }
 
   /** separacion de cada capsula: si el peinado ya apoya mas cerca, esa es la distancia que vale. */
-  clearances(head: THREE.Vector3, tail: THREE.Vector3): readonly number[] {
-    return this.capsules.map((capsule) => Math.min(capsule.radius,
+  clearances(head: THREE.Vector3, tail: THREE.Vector3, isHair: boolean): readonly number[] {
+    return this.capsules.map((capsule) => Math.min(isHair ? capsule.hair : capsule.radius,
       ...SAMPLES.map((along) => this.escape(capsule, this.point.copy(head).lerp(tail, along)) * 0.98)));
   }
 

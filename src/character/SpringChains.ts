@@ -85,7 +85,7 @@ export class SpringChains {
         const tail = offset.clone().applyMatrix4(bone.matrixWorld);
         return {
           bone, axis: offset.clone().normalize(), length: offset.length() * scale.y, limitCos: Math.cos(spec.limits[index]), restingCos: Math.cos(spec.limits[index] + EXTRA_SWING), contact: 0,
-          clearance: this.colliders.clearances(bone.getWorldPosition(new THREE.Vector3()), tail), tail, velocity: new THREE.Vector3(),
+          clearance: this.colliders.clearances(bone.getWorldPosition(new THREE.Vector3()), tail, spec.side !== undefined), tail, velocity: new THREE.Vector3(),
         };
       }),
     }));

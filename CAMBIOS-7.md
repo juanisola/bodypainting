@@ -1,3 +1,13 @@
+# Versión 7.6.0
+
+Pelo largo y lacio nuevo para el look del videoclip. La cara, el cuerpo, la ropa y el rodete de "Pintura negra" no cambian.
+
+- Forma: mechones gruesos que nacen en la raya, se levantan del cráneo y se pisan entre sí, con otras capas por dentro que dan volumen real.
+- Raíz: en la frente las hebras salen de la piel y se peinan hacia atrás, así el pelo no se ve flotando.
+- Movimiento: los mechones de adelante tienen dos huesos más por lado (`hairL5`, `hairL6`, `hairR5`, `hairR6`). El pelo tiene topes propios contra cintura, busto y brazos; la falda usa los de antes (`skeletonSpec.ts`, `BodyColliders.ts`, `SpringChains.ts`).
+- Brillo: el de la melena suelta es menos gris y se apaga en los surcos (`characterShader.ts`).
+- Se reemplazan `emilia.glb`, `emilia-menu.glb`, `shadow.glb`, `melena.webp`, `melena-fine.webp` y `melena-normal.webp`. Sin archivos agregados, borrados ni renombrados.
+
 # Versión 7.5.1
 
 Retoque de forma sobre la cara de la 7.5.0. Ojos, cejas, nariz, labios, maquillaje y texturas quedan como estaban.

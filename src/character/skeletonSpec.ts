@@ -34,19 +34,19 @@ const skirtPanel = (name: string): ChainSpec => ({ bones: [name], stiffness: 62,
 
 /** la espalda de la melena: la raiz casi no se separa y la libertad crece hacia la punta. */
 const backLock = (prefix: string, stiffness: number): ChainSpec => ({
-  bones: links(prefix, 5), stiffness, drag: 4.6, gravity: 5, tip: [0, -0.1, 0], limits: [0.16, 0.34, 0.56, 0.8, 1], front: 0.06, side: -1,
+  bones: links(prefix, 5), stiffness, drag: 4.6, gravity: 5, tip: [0, -0.15, 0], limits: [0.16, 0.34, 0.56, 0.8, 1], front: 0.06, side: -1,
 });
 
 /** los mechones de adelante se mueven menos: si no, al caer taparian la cara. */
-const faceLock = (prefix: string, out: number): ChainSpec => ({
-  bones: links(prefix, 4), stiffness: 38, drag: 4.8, gravity: 5, tip: [0.01 * out, -0.1, 0.01], limits: [0.14, 0.3, 0.5, 0.7], front: 0.24, side: 1,
+const faceLock = (prefix: string): ChainSpec => ({
+  bones: links(prefix, 6), stiffness: 38, drag: 4.8, gravity: 5, tip: [0, -0.11, 0], limits: [0.14, 0.3, 0.5, 0.6, 0.7, 0.8], front: 0.24, side: 1,
 });
 
 /** pelo, falda y cadenas: todo lo que cuelga y reacciona al cuerpo. */
 export const CHAINS: readonly ChainSpec[] = [
   // rigideces distintas: si las tres se movieran igual, la espalda se veria como una sola tabla.
   backLock('hairB', 30), backLock('hairP', 34), backLock('hairQ', 27),
-  faceLock('hairL', 1), faceLock('hairR', -1),
+  faceLock('hairL'), faceLock('hairR'),
   ...['skirtF', 'skirtB', 'skirtL', 'skirtR'].map(skirtPanel),
   { bones: ['drape'], stiffness: 26, drag: 3, gravity: 6, tip: [0, -0.12, 0], limits: [0.9] },
 ];
@@ -60,15 +60,24 @@ export interface ColliderSpec {
   readonly to?: BoneName;
   readonly toOffset?: Offset;
   readonly radius: number;
+  /** radio para el pelo, que tiene espesor y necesita mas aire que la falda; sin este dato vale el otro. */
+  readonly hair?: number;
 }
 
 export const COLLIDERS: readonly ColliderSpec[] = [
   { from: 'head', fromOffset: [0, 0.047, 0.01], radius: 0.094 },
-  { from: 'neck', fromOffset: [0, 0, 0], to: 'head', toOffset: [0, 0, 0], radius: 0.062 },
-  { from: 'spine', fromOffset: [0, 0.02, 0], to: 'chest', toOffset: [0, 0.1, 0.01], radius: 0.1 },
-  { from: 'chest', fromOffset: [0, 0.12, 0], to: 'upperArmL', toOffset: [0, 0, 0], radius: 0.06 },
-  { from: 'chest', fromOffset: [0, 0.12, 0], to: 'upperArmR', toOffset: [0, 0, 0], radius: 0.06 },
-  { from: 'hips', fromOffset: [0, -0.02, 0], radius: 0.106 },
+  { from: 'neck', fromOffset: [0, 0, 0], to: 'head', toOffset: [0, 0, 0], radius: 0.062, hair: 0.075 },
+  { from: 'spine', fromOffset: [0, 0.02, 0], to: 'chest', toOffset: [0, 0.1, 0.01], radius: 0.1, hair: 0.125 },
+  { from: 'chest', fromOffset: [0, 0.12, 0], to: 'upperArmL', toOffset: [0, 0, 0], radius: 0.06, hair: 0.075 },
+  { from: 'chest', fromOffset: [0, 0.12, 0], to: 'upperArmR', toOffset: [0, 0, 0], radius: 0.06, hair: 0.075 },
+  { from: 'hips', fromOffset: [0, -0.02, 0], radius: 0.106, hair: 0.135 },
+  // con radio cero la falda los ignora: cintura, busto y brazos solo frenan al pelo, que llega hasta ahi.
+  { from: 'hips', fromOffset: [0.065, 0.055, 0.012], toOffset: [-0.065, 0.055, 0.012], radius: 0, hair: 0.14 },
+  { from: 'chest', fromOffset: [0.075, 0.055, 0.075], toOffset: [-0.075, 0.055, 0.075], radius: 0, hair: 0.1 },
+  { from: 'upperArmL', fromOffset: [0, 0, 0], to: 'foreArmL', radius: 0, hair: 0.066 },
+  { from: 'upperArmR', fromOffset: [0, 0, 0], to: 'foreArmR', radius: 0, hair: 0.066 },
+  { from: 'foreArmL', fromOffset: [0, 0, 0], to: 'handL', radius: 0, hair: 0.055 },
+  { from: 'foreArmR', fromOffset: [0, 0, 0], to: 'handR', radius: 0, hair: 0.055 },
   { from: 'thighL', fromOffset: [0, -0.1, 0], radius: 0.099 },
   { from: 'thighR', fromOffset: [0, -0.1, 0], radius: 0.099 },
 ];
