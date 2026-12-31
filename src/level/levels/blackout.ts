@@ -11,7 +11,10 @@ const sign = (id: string, text: string, color: number, x: number, top: number, w
 /** el rayo cae en el medio del cartel que alimenta; la cadena avanza un cartel cada 1,3 segundos. */
 const rod = (x: number, groundY: number, order: number): LightningSpec => ({ x, groundY, period: 5.2, delay: order * 1.3, height: 5 });
 
-/** se corto la luz del barrio: los carteles de neon solo sostienen mientras tienen corriente. */
+/**
+ * se corto la luz del barrio: los carteles de neon solo sostienen mientras tienen corriente.
+ * sus nombres son canciones de los albumes de emilia, "¿tu crees en mi?" y ".mp3", como guiño.
+ */
 export const BLACKOUT: LevelSpec = {
   id: 'apagon',
   name: 'Apagón',
@@ -33,20 +36,20 @@ export const BLACKOUT: LevelSpec = {
   ],
   signs: [
     // presentar: sin pozo abajo, el cartel es el escalon que falta.
-    sign('bar', 'BAR', AMBER, 33.6, 2, 3.2),
+    sign('bar', 'INTOXICAO', AMBER, 33.6, 2, 3.2),
     // desarrollar: tres sobre el vacio, cada uno con su tablero a la vista.
-    sign('radio', 'RADIO', CYAN, 45.6, 4, 3.6), sign('hotel', 'HOTEL', PINK, 51.8, 5.2, 3.6), sign('disco', 'DISCO', VIOLET, 57.8, 5.2, 3.4),
+    sign('radio', 'JAGGER', CYAN, 45.6, 4, 3.6), sign('hotel', 'EXCLUSIVE', PINK, 51.8, 5.2, 3.6), sign('disco', 'GUERRERO', VIOLET, 57.8, 5.2, 3.4),
     // girar: encender uno apaga el otro.
-    sign('cine', 'CINE', PINK, 71.2, 4.4, 3.6), sign('teatro', 'TEATRO', AMBER, 77.4, 5.2, 3.6, { startsOn: true }),
+    sign('cine', 'LATIN GIRL', PINK, 71.2, 4.4, 3.6), sign('teatro', 'LA ORIGINAL', AMBER, 77.4, 5.2, 3.6, { startsOn: true }),
     // riesgo opcional: arriba, con el tiempo contado.
-    sign('tango', 'TANGO', CYAN, 90.6, 6.6, 3, { hold: 5.5 }), sign('noche', 'NOCHE', VIOLET, 95.6, 8.6, 3, { hold: 6.5 }), sign('vinilo', 'VINILO', PINK, 100.8, 10.4, 3, { hold: 7.5 }),
+    sign('tango', 'A 1000 KM', CYAN, 90.6, 6.6, 3, { hold: 5.5 }), sign('noche', 'MUÑECOS', VIOLET, 95.6, 8.6, 3, { hold: 6.5 }), sign('vinilo', 'LA BALADA', PINK, 100.8, 10.4, 3, { hold: 7.5 }),
     // unico lugar desde el que se alcanza el fusible de la barrera, ademas del camino alto.
-    sign('luna', 'LUNA', AMBER, 104.6, 8.9, 2.6),
+    sign('luna', 'GTA', AMBER, 104.6, 8.9, 2.6),
     // la tormenta hace de puente.
-    sign('en', 'EN', CYAN, 116, 6.4, 4, { rod: 0 }), sign('vivo', 'VIVO', PINK, 122.4, 6.8, 4, { rod: 1 }),
-    sign('hoy', 'HOY', AMBER, 136.2, 6.6, 4, { rod: 2 }), sign('gratis', 'GRATIS', VIOLET, 142.6, 7, 4, { rod: 3 }),
+    sign('en', 'JET', CYAN, 116, 6.4, 4, { rod: 0 }), sign('vivo', 'SET', PINK, 122.4, 6.8, 4, { rod: 1 }),
+    sign('hoy', 'NO SE VE', AMBER, 136.2, 6.6, 4, { rod: 2 }), sign('gratis', 'OJITOS VERDES', VIOLET, 142.6, 7, 4, { rod: 3 }),
     // refugios de la pelea.
-    sign('luz', 'LUZ', CYAN, 156, 8.7, 3.2, { hold: 5 }), sign('club', 'CLUB', PINK, 166.8, 8.7, 3.2, { hold: 5 }),
+    sign('luz', '24 HS', CYAN, 156, 8.7, 3.2, { hold: 5 }), sign('club', 'FACTS', PINK, 166.8, 8.7, 3.2, { hold: 5 }),
   ],
   panels: [
     { x: 31.4, groundY: 0, signs: ['bar'] },
@@ -72,11 +75,16 @@ export const BLACKOUT: LevelSpec = {
     { kind: 'paint', x: 92.1, y: 7.8 }, { kind: 'paint', x: 97.1, y: 9.8 }, { kind: 'health', x: 102.3, y: 11.6 }, { kind: 'paint', x: 101.5, y: 11.6 },
     { kind: 'health', x: 111.8, y: 7.6 }, { kind: 'paint', x: 131.3, y: 7.6 }, { kind: 'health', x: 150.6, y: 7.6 }, { kind: 'paint', x: 152, y: 7.6 },
   ],
-  // sobre dos huecos y arriba de VINILO, que dura poco.
+  // sobre dos huecos y arriba de LA BALADA, que dura poco.
   treasures: [
     { kind: 'lollipop', x: 50.4, y: 8.4 },
     { kind: 'headphones', x: 103.2, y: 14.2 },
     { kind: 'player', x: 141.4, y: 10.4 },
+  ],
+  billboards: [
+    { poster: 'cruce', x: 30.6, y: 0 },
+    { poster: 'rayo', x: 86.4, y: 4.4 },
+    { poster: 'fecha', x: 150, y: 6.4 },
   ],
   hitLimit: 4,
   screens: [],
@@ -88,10 +96,10 @@ export const BLACKOUT: LevelSpec = {
   checkpoints: [{ x: 66, y: 4.4 }, { x: 112.2, y: 6.4 }, { x: 131.3, y: 6.4 }, { x: 151.4, y: 6.4 }],
   tips: [
     { minX: 24, maxX: 33.4, minY: -1, maxY: 1.5, text: 'Dispara al tablero: le da corriente al cartel y puedes pisarlo' },
-    { minX: 63.6, maxX: 71, minY: 4, maxY: 6, text: 'Dispara al tablero para encender CINE' },
-    { minX: 71, maxX: 75.2, minY: 4, maxY: 6, text: 'El próximo enciende TEATRO y apaga CINE: dispara y salta' },
+    { minX: 63.6, maxX: 71, minY: 4, maxY: 6, text: 'Dispara al tablero para encender LATIN GIRL' },
+    { minX: 71, maxX: 75.2, minY: 4, maxY: 6, text: 'El próximo enciende LA ORIGINAL y apaga LATIN GIRL: dispara y salta' },
     { minX: 84, maxX: 89.4, minY: 4, maxY: 5, text: 'Arriba hay premios, pero la luz dura poco' },
-    { minX: 101, maxX: 108.6, minY: 6, maxY: 9.6, text: 'El fusible está arriba: súbete a LUNA y dispara saltando' },
+    { minX: 101, maxX: 108.6, minY: 6, maxY: 9.6, text: 'El fusible está arriba: súbete a GTA y dispara saltando' },
     { minX: 109.4, maxX: 113.6, minY: 6, maxY: 7.4, text: 'Cada rayo enciende el cartel donde cae: cruza detrás de él' },
   ],
   arena: { boss: 'marana', left: 154.5, right: 171.5, trigger: 157, floor: 6.4, storm: [163] },

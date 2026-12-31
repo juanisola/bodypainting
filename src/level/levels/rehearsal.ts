@@ -57,6 +57,11 @@ export const REHEARSAL: LevelSpec = {
     { kind: 'headphones', x: 99.4, y: 9 },
     { kind: 'player', x: 117, y: 15.3 },
   ],
+  billboards: [
+    { poster: 'cruce', x: 43, y: 0 },
+    { poster: 'rayo', x: 94, y: 4 },
+    { poster: 'fecha', x: 113, y: 8 },
+  ],
   hitLimit: 6,
   signs: [
     { id: 'bis', text: 'BIS', color: 0xff4fb8, x: 121.6, top: 14.2, width: 3.2 },

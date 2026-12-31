@@ -85,6 +85,11 @@ export const TIDE: LevelSpec = {
     { kind: 'tower0', x: LEFT - 6, y: ROOF + 1.2 }, { kind: 'tower1', x: LEFT - 6, y: ROOF + 7.2 },
     { kind: 'antenna', x: 32.4, y: ROOF }, { kind: 'tank', x: 45.2, y: ROOF }, { kind: 'air', x: 35.6, y: ROOF },
   ],
+  billboards: [
+    { poster: 'cruce', x: 24.5, y: 11.4, z: -2.6, height: 3.6 },
+    { poster: 'rayo', x: 24.5, y: 51, z: -2.6, height: 3.6 },
+    { poster: 'fecha', x: 36, y: ROOF },
+  ],
   tide: {
     left: LEFT,
     width: WIDTH,

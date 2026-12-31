@@ -164,3 +164,12 @@ La sombra débil tiene tres ataques, saca 14 puntos por golpe y al 66 % de la vi
 ## Archivos agregados
 
 `src/level/difficulty.ts`, `src/level/PaintPool.ts`, `src/core/Encounter.ts` y, en `src/boss/`: `Boss.ts`, `ArenaStage.ts`, `shadowPlans.ts`, `ShadowStalker.ts`, `CableTangle.ts`, `CableLash.ts`, `TangleBody.ts` y `tangleShader.ts`. Ninguno borrado ni renombrado.
+
+## 9.3.3
+
+- Carteles del fondo: DISCO azul pasa a .MPEG, HOTEL rosa a PASARELLA, BAR 24 a FACTS con .MP3, VINILOS a KILL BILL y PINTURA a ICONIC.
+- Apagón: los carteles que sirven de piso llevan canciones de "¿Tú crees en mí?" y ".mp3". Los avisos usan los mismos nombres.
+
+## 9.4.0
+
+- Tres carteles publicitarios separados en cada uno de los cuatro niveles, con los pósters de BODYPAINTING (`src/level/Billboard.ts`, imágenes en `src/assets/posters/`). En Apagón quedan a oscuras hasta que vuelve la luz.

@@ -8,6 +8,7 @@ import { LightningHazard } from '../hazards/LightningHazard';
 import { createSolid, type Solid } from '../physics/collision';
 import type { LevelMaterials, WorldMaterials } from '../render/worldMaterials';
 import { ArenaGate } from './ArenaGate';
+import { Billboard } from './Billboard';
 import { Elevator } from './Elevator';
 import type { Exit } from './Exit';
 import { GiantSpeaker } from './GiantSpeaker';
@@ -56,6 +57,7 @@ export class Level {
   private readonly movers: Mover[] = [];
   private readonly screens: readonly StageWall[];
   private readonly speakers: readonly GiantSpeaker[];
+  private readonly billboards: readonly Billboard[];
   private seconds = 0;
   /** luz de la ciudad, de cero a uno. */
   cityPower = 1;
@@ -78,9 +80,10 @@ export class Level {
     this.pool = arena && arena.boss !== 'sombraDebil' ? new PaintPool(arena) : null;
     this.screens = spec.screens.map(({ x, y, width, height }) => new StageWall(x, y, width, height));
     this.speakers = (spec.speakers ?? []).map((place) => new GiantSpeaker(place, look.parts));
+    this.billboards = (spec.billboards ?? []).map((item) => new Billboard(item));
     this.fuses = [...this.barriers, ...this.grid.panels, ...(this.solo?.lamps ?? [])];
     this.solids.push(...[...this.barriers, ...this.gates].map(({ solid }) => solid), ...this.grid.solids);
-    this.group.add(look.scene, this.exit.group, this.grid.group, ...this.screens.map(({ mesh }) => mesh));
+    this.group.add(look.scene, this.exit.group, this.grid.group, ...this.screens.map(({ mesh }) => mesh), ...this.billboards.map(({ group }) => group));
     for (const part of [...this.lightning, ...this.barriers, ...this.gates, ...this.speakers, this.solo, this.tide, this.pool]) if (part) this.group.add(part.group);
   }
 
@@ -145,6 +148,7 @@ export class Level {
     this.solo?.update(delta, pulse);
     this.pool?.update(delta, time);
     this.cityPower = damp(this.cityPower, Number(this.isCityLit), 1.1, delta);
+    for (const billboard of this.billboards) billboard.setPower(this.cityPower);
   }
 
   /** corta o devuelve la luz de la ciudad. */

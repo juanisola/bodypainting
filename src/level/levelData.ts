@@ -1,3 +1,4 @@
+import type { BillboardSpec } from './Billboard';
 import type { PropKind } from './ModuleKit';
 
 /** aspecto y comportamiento de una superficie; wall es una pared maciza sin pieza propia. */
@@ -180,6 +181,8 @@ export interface LevelSpec {
   readonly hitLimit: number;
   /** pantallas de puntos led detras del plano de juego. */
   readonly screens: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number }[];
+  /** afiches publicitarios del fondo. */
+  readonly billboards?: readonly BillboardSpec[];
   readonly props?: readonly { readonly kind: PropKind; readonly x: number; readonly y: number }[];
   readonly signs?: readonly SignSpec[];
   readonly panels?: readonly PanelSpec[];

@@ -23,6 +23,11 @@ export const MAIN_LEVEL: LevelSpec = {
   ],
   hitLimit: 3,
   screens: [{ x: 65, y: 0.1, width: 15, height: 6.2 }, { x: 143.5, y: 8.9, width: 15, height: 6 }],
+  billboards: [
+    { poster: 'cruce', x: 28, y: -1 },
+    { poster: 'rayo', x: 87, y: 3.7 },
+    { poster: 'fecha', x: 122, y: 8 },
+  ],
   victory: 'La sombra escapó y llegaste al ascensor',
   defeat: 'Espera el aviso naranja antes de cruzar cada rayo.',
 };

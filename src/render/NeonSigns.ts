@@ -10,6 +10,8 @@ interface SignSpec {
   readonly z: number;
   readonly height: number;
   readonly wide?: boolean;
+  /** remate chico y horizontal al pie, como la extension de un archivo. */
+  readonly suffix?: string;
 }
 
 const PINK = '#ff4fb8';
@@ -22,12 +24,12 @@ const RED = '#ff4a4a';
 const SIGNS: readonly SignSpec[] = [
   { text: 'RADIO', color: CYAN, x: 23.4, y: 3.6, z: -9, height: 5.4 },
   { text: 'EN VIVO', color: RED, x: 32.6, y: 4.9, z: -8, height: 1.5, wide: true },
-  { text: 'DISCO', color: BLUE, x: 39.6, y: 5.6, z: -12, height: 6.4 },
-  { text: 'HOTEL', color: PINK, x: 45.6, y: 3.2, z: -8, height: 5 },
-  { text: 'BAR 24', color: AMBER, x: 51.6, y: 5.4, z: -11, height: 5.6 },
-  { text: 'VINILOS', color: CYAN, x: 56, y: 4.4, z: -9, height: 6 },
+  { text: '.MPEG', color: BLUE, x: 39.6, y: 5.6, z: -12, height: 6.4 },
+  { text: 'PASARELLA', color: PINK, x: 45.6, y: 3.2, z: -8, height: 5 },
+  { text: 'FACTS', suffix: '.MP3', color: AMBER, x: 51.6, y: 5.4, z: -11, height: 5.6 },
+  { text: 'KILL BILL', color: CYAN, x: 56, y: 4.4, z: -9, height: 6 },
   { text: 'TEATRO', color: AMBER, x: 75.4, y: 4.4, z: -8, height: 5.6 },
-  { text: 'PINTURA', color: PINK, x: 81.6, y: 7.6, z: -11, height: 6.6 },
+  { text: 'ICONIC', color: PINK, x: 81.6, y: 7.6, z: -11, height: 6.6 },
   { text: 'ESTUDIO', color: VIOLET, x: 89.4, y: 9.4, z: -9, height: 6 },
   { text: 'CINE', color: RED, x: 97, y: 10.6, z: -12, height: 5 },
   { text: 'RADIO', color: BLUE, x: 104, y: 12.8, z: -9, height: 5.4 },
@@ -45,6 +47,10 @@ const CELL_HEIGHT = ATLAS / 2;
 /** ancho del cartel respecto de su alto, igual al de la celda del atlas. */
 const SIGN_RATIO = CELL_WIDTH / CELL_HEIGHT;
 const GLOW_SCALE = 2.2;
+/** alto que el remate le quita a las letras en columna. */
+const SUFFIX_HEIGHT = 130;
+const LETTER_SIZE = 112;
+const SUFFIX_FONT = '76px sans-serif';
 
 /** aclara el color sin llegar al blanco, para que el cartel conserve su tono con el bloom. */
 const tubeCore = (color: string): string => `#${new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55).getHexString()}`;
@@ -62,11 +68,13 @@ function traceTube(context: CanvasRenderingContext2D, color: string, draw: () =>
   draw();
 }
 
-function paintSign(context: CanvasRenderingContext2D, { text, color, wide }: SignSpec, index: number): void {
+function paintSign(context: CanvasRenderingContext2D, { text, color, wide, suffix }: SignSpec, index: number): void {
   const left = (index % COLUMNS) * CELL_WIDTH;
   const top = Math.floor(index / COLUMNS) * CELL_HEIGHT;
-  const letters = [...text.replace(' ', '')];
-  const long = CELL_HEIGHT - 60;
+  // el espacio ocupa su lugar: separa las dos palabras de la columna.
+  const letters = [...text];
+  const reserved = suffix ? SUFFIX_HEIGHT : 0;
+  const long = CELL_HEIGHT - 60 - reserved;
   context.save();
   context.beginPath();
   context.rect(left, top, CELL_WIDTH, CELL_HEIGHT);
@@ -76,10 +84,16 @@ function paintSign(context: CanvasRenderingContext2D, { text, color, wide }: Sig
   // los carteles apaisados se dibujan girados para compartir la misma celda.
   if (wide) context.rotate(Math.PI / 2);
   const step = long / letters.length;
+  // las palabras largas achican la letra para no tocarse ni pisar el marco.
+  context.font = `${Math.min(LETTER_SIZE, Math.round(step * 0.86))}px sans-serif`;
   letters.forEach((letter, order) => {
-    const place = (order + 0.5) * step - long / 2;
+    const place = (order + 0.5) * step - long / 2 - reserved / 2;
     traceTube(context, color, () => context.strokeText(letter, wide ? place : 0, wide ? 0 : place));
   });
+  if (suffix) {
+    context.font = SUFFIX_FONT;
+    traceTube(context, color, () => context.strokeText(suffix, 0, (long - reserved) / 2 + reserved / 2));
+  }
   context.restore();
 }
 
@@ -90,7 +104,6 @@ function createAtlas(): THREE.CanvasTexture {
   if (!context) throw new Error('no hay contexto 2d para dibujar los carteles');
   context.fillStyle = '#04040a';
   context.fillRect(0, 0, ATLAS, ATLAS);
-  context.font = '112px sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.lineJoin = 'round';
