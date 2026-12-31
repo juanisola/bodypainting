@@ -1,7 +1,9 @@
 import { formatTime, readRecord } from '../core/preferences';
+import { readScore } from '../core/score';
 import { currentMode } from '../level/difficulty';
 import type { LevelId } from '../level/levelData';
 import { requireElement } from './dom';
+import { createBadge, fillBadge } from './ScoreBadge';
 import { inMode } from './Screens';
 
 export interface MenuActions {
@@ -23,6 +25,7 @@ export class MainMenu {
   private readonly view = requireElement<HTMLButtonElement>('menu-view');
   private readonly items = [...this.root.querySelectorAll<HTMLButtonElement>('.menu-item')];
   private readonly panels = [...this.root.querySelectorAll<HTMLElement>('[data-panel]')];
+  private readonly badges = new Map<LevelId, HTMLElement>();
   private panel: PanelName = 'main';
   private level: LevelId = 'azoteas';
 
@@ -63,16 +66,21 @@ export class MainMenu {
     this.updateRecord();
   }
 
-  /** la marca acompana al nivel senalado y al modo elegido; fuera de esa lista es la del principal. */
+  /** la marca es la del nivel senalado, o la del principal fuera de esa lista; las notas son las del modo elegido. */
   updateRecord(): void {
     const mode = currentMode();
     const best = readRecord(this.level, mode);
     this.record.textContent = best === null ? `Sin marca${inMode(mode) || ' todavía'}` : formatTime(best) + inMode(mode);
+    for (const [level, badge] of this.badges) fillBadge(badge, readScore(level, mode));
   }
 
   private bindLevels(): void {
     for (const item of this.root.querySelectorAll<HTMLButtonElement>('[data-level]')) {
-      item.addEventListener('click', () => this.actions.play(item.dataset.level as LevelId));
+      const level = item.dataset.level as LevelId;
+      item.addEventListener('click', () => this.actions.play(level));
+      const badge = createBadge();
+      this.badges.set(level, badge);
+      item.append(badge);
     }
   }
 

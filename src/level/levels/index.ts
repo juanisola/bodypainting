@@ -15,6 +15,13 @@ export const MAIN_LEVEL: LevelSpec = {
   bpm: 122,
   // la segunda mitad esta mas alta, por eso el limite de caida sube con ella.
   falls: [{ x: -Infinity, y: -9 }, { x: 100, y: -1 }],
+  // al fondo del departamento, sobre la segunda pasarela y encima del pozo de la plataforma movil.
+  treasures: [
+    { kind: 'lollipop', x: -1.6, y: 1 },
+    { kind: 'headphones', x: 42, y: 6.3 },
+    { kind: 'player', x: 126.4, y: 11.3 },
+  ],
+  hitLimit: 3,
   screens: [{ x: 65, y: 0.1, width: 15, height: 6.2 }, { x: 143.5, y: 8.9, width: 15, height: 6 }],
   victory: 'La sombra escapó y llegaste al ascensor',
   defeat: 'Espera el aviso naranja antes de cruzar cada rayo.',

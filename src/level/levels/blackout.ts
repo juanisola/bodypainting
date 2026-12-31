@@ -72,6 +72,13 @@ export const BLACKOUT: LevelSpec = {
     { kind: 'paint', x: 92.1, y: 7.8 }, { kind: 'paint', x: 97.1, y: 9.8 }, { kind: 'health', x: 102.3, y: 11.6 }, { kind: 'paint', x: 101.5, y: 11.6 },
     { kind: 'health', x: 111.8, y: 7.6 }, { kind: 'paint', x: 131.3, y: 7.6 }, { kind: 'health', x: 150.6, y: 7.6 }, { kind: 'paint', x: 152, y: 7.6 },
   ],
+  // sobre dos huecos y arriba de VINILO, que dura poco.
+  treasures: [
+    { kind: 'lollipop', x: 50.4, y: 8.4 },
+    { kind: 'headphones', x: 103.2, y: 14.2 },
+    { kind: 'player', x: 141.4, y: 10.4 },
+  ],
+  hitLimit: 4,
   screens: [],
   props: [
     { kind: 'air', x: 23, y: 0 }, { kind: 'tank', x: 26.8, y: 0 }, { kind: 'antenna', x: 39.4, y: 4 }, { kind: 'air', x: 66.4, y: 4.4 },

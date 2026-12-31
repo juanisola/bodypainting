@@ -1,0 +1,245 @@
+/* notas musicales y coleccionables: apagados son una silueta tenue. */
+.score-note,
+.score-treasure {
+  width: 13px;
+  height: 13px;
+  fill: rgb(214 196 255 / 26%);
+}
+
+.score-note.is-on {
+  fill: #ff6cc6;
+  filter: drop-shadow(0 0 4px rgb(255 63 180 / 80%));
+}
+
+.score-treasure.is-on {
+  fill: #d9c2ff;
+}
+
+/* niveles como lista de canciones: nombre a la izquierda, notas y coleccionables en columnas. */
+.menu-levels .menu-item {
+  padding: 0 4%;
+  text-align: left;
+}
+
+.menu-levels .menu-item.is-current span {
+  transform-origin: left;
+}
+
+.score-badge {
+  position: absolute;
+  top: 50%;
+  right: 4%;
+  display: flex;
+  gap: 5px;
+  transform: translateY(-50%);
+  /* el dedo toca siempre la fila: los iconos se redibujan y un toque sobre ellos se perdia. */
+  pointer-events: none;
+}
+
+/* la regla de los dibujos del menu los haria de linea y de veinticuatro. */
+.menu-item .score-badge svg {
+  display: block;
+  width: max(20px, 2.8vh);
+  height: max(20px, 2.8vh);
+  fill: rgb(214 196 255 / 26%);
+  stroke: none;
+}
+
+.menu-item .score-badge .score-note.is-on {
+  fill: #ff6cc6;
+}
+
+.menu-item .score-badge .score-treasure.is-on {
+  fill: #e2d0ff;
+}
+
+.score-badge .score-note + .score-treasure {
+  margin-left: 1.1em;
+}
+
+/* parado: una fila por nivel y, debajo, la jefa y volver. */
+@media (orientation: portrait) {
+  .menu-levels {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0;
+    padding-top: 6px;
+    padding-inline: max(18px, 50vw - 260px);
+  }
+
+  .menu-levels .menu-item {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+
+  .menu-levels .menu-item[data-level] {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    border-bottom: 1px solid rgb(182 140 255 / 22%);
+    font-size: 15px;
+  }
+
+  .menu-levels .menu-item > svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* sin bocina, la fila entera se enciende al tocarla. */
+  .menu-levels .menu-item::before {
+    inset: 0;
+    width: auto;
+    height: auto;
+    background: none;
+  }
+
+  .menu-levels .menu-item:active::before {
+    background: linear-gradient(90deg, transparent, rgb(255 63 180 / 45%), transparent);
+  }
+
+  .menu-levels .score-badge {
+    position: relative;
+    inset: auto;
+    margin-left: auto;
+    transform: none;
+  }
+
+  .menu-item .score-badge svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* acostado no hay alto para filas: cada nivel conserva su bocina, con lo ganado debajo. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .menu-levels .menu-item {
+    padding: 0;
+    text-align: center;
+  }
+
+  .score-badge {
+    position: relative;
+    inset: auto;
+    gap: 2px;
+    transform: none;
+  }
+
+  .menu-item .score-badge svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .score-badge .score-note + .score-treasure {
+    margin-left: 6px;
+  }
+}
+
+@media (hover: hover) and (orientation: portrait) {
+  .menu-levels .menu-item:focus-visible::before {
+    background: linear-gradient(90deg, transparent, rgb(255 63 180 / 30%), transparent);
+  }
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: min(560px, 100%);
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.notes strong {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.notes .score-note {
+  width: 46px;
+  height: 46px;
+}
+
+.notes .is-fresh .score-note {
+  animation: note-in 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.notes li:nth-child(2) .score-note {
+  animation-delay: 0.2s;
+}
+
+.notes li:nth-child(3) .score-note {
+  animation-delay: 0.4s;
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.3) rotate(-20deg);
+  }
+}
+
+@media (max-height: 520px) {
+  #screen-victory .notes {
+    width: min(620px, 100%);
+    margin: 0 auto;
+  }
+
+  .notes .score-note {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notes .is-fresh .score-note {
+    animation: none;
+  }
+}
+
+/* con las notas el cierre crece: se ajusta para no taparle la cara. */
+@media (max-height: 520px) {
+  #screen-victory h2 {
+    font-size: 44px;
+  }
+
+  #screen-victory .lead {
+    font-size: 15px;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 740px) {
+  #screen-victory .lead,
+  .notes {
+    margin-top: 8px;
+  }
+
+  #screen-victory .lead {
+    font-size: 15px;
+  }
+
+  .notes .score-note {
+    width: 34px;
+    height: 34px;
+  }
+
+  #screen-victory .button {
+    min-height: 46px;
+    margin-top: 8px;
+    padding-block: 8px;
+  }
+}

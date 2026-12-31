@@ -76,6 +76,10 @@ Cada uno es un archivo de datos en `src/level/levels/` con sus plataformas, peli
 
 La dificultad de cada nivel (rayos, drones y espera de la vida) está en `src/level/difficulty.ts`. El aviso de un rayo no debe bajar de 0,6 segundos.
 
+### Notas y coleccionables
+
+Cada nivel da tres notas: llegar, jugar bien (hasta `hitLimit` golpes o caídas desde el inicio) y explorar (los tres `treasures`). Las reglas están en `src/core/Run.ts` y lo guardado en `src/core/score.ts`.
+
 ### Modos de dificultad
 
 Historia, Fácil, Medio y Difícil se eligen en Ajustes, desde el menú o la pausa. Son factores sobre los valores de cada nivel y están en `src/level/modes.ts`; Medio es siempre uno. Para agregar un modo alcanza con sumarlo a esa tabla. Cada modo guarda sus marcas, y si se cambia a mitad de partida cuenta para el más fácil que se usó.

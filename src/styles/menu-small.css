@@ -152,11 +152,8 @@
     justify-content: center;
   }
 
-  /* seis nombres largos no entran en una fila: van en dos, sin achicar la letra. */
   .menu-levels {
-    grid-template-columns: repeat(3, 1fr);
     grid-auto-flow: row;
-    row-gap: 10px;
   }
 
   #menu-play {

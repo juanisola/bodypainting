@@ -65,6 +65,15 @@ export interface PickupSpec {
   readonly y: number;
 }
 
+export type TreasureKind = 'lollipop' | 'headphones' | 'player';
+
+/** coleccionable escondido fuera del camino corto; hay uno de cada clase por nivel. */
+export interface TreasureSpec {
+  readonly kind: TreasureKind;
+  readonly x: number;
+  readonly y: number;
+}
+
 type BossId = 'sombraDebil' | 'marana' | 'sombra';
 
 /** escenario de una pelea, entre dos cortinas de rayos. */
@@ -166,6 +175,9 @@ export interface LevelSpec {
   readonly barriers: readonly BarrierSpec[];
   readonly drones: readonly DroneSpec[];
   readonly pickups: readonly PickupSpec[];
+  readonly treasures: readonly TreasureSpec[];
+  /** golpes y caidas que admite la nota por jugar bien. */
+  readonly hitLimit: number;
   /** pantallas de puntos led detras del plano de juego. */
   readonly screens: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number }[];
   readonly props?: readonly { readonly kind: PropKind; readonly x: number; readonly y: number }[];

@@ -6,7 +6,7 @@ export type GameEvent =
   | 'droneAim' | 'droneShot' | 'enemyShotHit'
   | 'shadowIntro' | 'shadowWindup' | 'shadowShot' | 'shadowDash' | 'shadowSlam' | 'shadowPhase' | 'shadowDefeated' | 'shadowFlee' | 'lash'
   | 'bounce' | 'powerOn' | 'powerFade' | 'cityLights' | 'tideWake' | 'tideCatch' | 'note' | 'noteWrong'
-  | 'pickup' | 'fuseBroken' | 'elevator' | 'gameOver' | 'victory';
+  | 'pickup' | 'treasure' | 'fuseBroken' | 'elevator' | 'gameOver' | 'victory';
 
 type Listener = (x: number, y: number) => void;
 

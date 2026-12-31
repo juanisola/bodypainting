@@ -24,9 +24,13 @@ import { Encounter } from './Encounter';
 import type { EventBus } from './EventBus';
 import { Finale } from './Finale';
 import type { Input } from './Input';
+import type { Run } from './Run';
+import { TREASURE_NAMES } from './score';
 import { LevelCast } from './LevelCast';
 
 const HEAL_AMOUNT = 35;
+/** segundos que se lee el aviso de un coleccionable. */
+const NOTICE_TIME = 3;
 
 /** desde donde se empieza: el principio, el ultimo descanso o la puerta de la pelea final. */
 export type Entry = 'start' | 'checkpoint' | 'arena';
@@ -49,8 +53,10 @@ export class World {
   private readonly kit: ModuleKit;
   private cast: LevelCast;
   private checkpoint: Place | null = null;
+  private notice = '';
+  private noticeTime = 0;
 
-  constructor(assets: GameAssets, mirror: MirrorUniforms, private readonly events: EventBus, private readonly sight: Sight) {
+  constructor(assets: GameAssets, mirror: MirrorUniforms, private readonly events: EventBus, private readonly sight: Sight, private readonly run: Run) {
     this.look = { level: createLevelMaterials(assets.world, assets.cast.player.cards, mirror), parts: createWorldMaterials(assets.world) };
     this.kit = new ModuleKit(assets.world.modules);
     this.cast = this.main = this.build(MAIN_LEVEL, assets.world.scene);
@@ -83,6 +89,7 @@ export class World {
   /** ayuda de la pelea o de la zona donde esta parada; vacia si no hay ninguna. */
   get tip(): string {
     if (this.boss?.isFighting) return this.boss.tip;
+    if (this.noticeTime > 0) return this.notice;
     const { x, y } = this.player.body;
     for (const tip of this.spec.tips ?? []) {
       if (x > tip.minX && x < tip.maxX && y > tip.minY && y < tip.maxY) return tip.text;
@@ -127,6 +134,7 @@ export class World {
 
   reset(entry: Entry = 'start'): void {
     this.finale.reset();
+    this.noticeTime = 0;
     this.cast.reset();
     this.projectiles.reset();
     this.beam.reset();
@@ -160,6 +168,7 @@ export class World {
     this.updateTide(delta, time);
     this.reachCheckpoints();
     this.collectPickups();
+    this.collectTreasures(delta);
     this.checkEnding();
   }
 
@@ -183,6 +192,7 @@ export class World {
     this.encounter.animate(delta, time);
     for (const drone of this.cast.drones) drone.update(delta, time, this.player.body.x);
     for (const pickup of this.cast.pickups) pickup.update(time);
+    for (const treasure of this.cast.treasures) treasure.update(time);
   }
 
   private applyHazards(): void {
@@ -240,6 +250,19 @@ export class World {
       if (pickup.kind === 'paint') player.gainEnergy(PAINT.pickupGain);
       else player.vitality.heal(HEAL_AMOUNT);
       this.events.emit('pickup', pickup.spec.x, pickup.spec.y);
+    }
+  }
+
+  /** se consulta en cada cuadro porque el modo, y con el lo ya juntado, puede cambiar en plena partida. */
+  private collectTreasures(delta: number): void {
+    this.noticeTime -= delta;
+    for (const treasure of this.cast.treasures) {
+      const { kind, x, y } = treasure.spec;
+      treasure.setFound(this.run.hasFound(kind));
+      if (!treasure.available || !circleTouchesBody(x, y, treasure.radius, this.player.body)) continue;
+      this.notice = `Encontraste ${TREASURE_NAMES[kind]}: ${this.run.find(kind)} de 3`;
+      this.noticeTime = NOTICE_TIME;
+      this.events.emit('treasure', x, y);
     }
   }
 

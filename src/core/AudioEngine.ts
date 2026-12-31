@@ -221,6 +221,7 @@ export class AudioEngine {
     events.on('noteWrong', () => this.tone({ type: 'sawtooth', from: 170, to: 90, duration: 0.35, volume: 0.14 }));
     events.on('fuseBroken', () => this.burst(500, 0.6, 0.6));
     events.on('pickup', () => this.chord([660, 990], 0.06, 0.16));
+    events.on('treasure', () => this.chord([784, 988, 1175, 1568], 0.08, 0.5));
     events.on('elevator', () => this.chord([523, 659], 0.16, 0.7));
     events.on('gameOver', () => this.chord([311, 247, 185], 0.18, 0.6));
     events.on('victory', () => this.chord([392, 523, 659, 784], 0.12, 0.9));

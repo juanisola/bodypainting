@@ -67,6 +67,13 @@ export const TIDE: LevelSpec = {
     { kind: 'paint', x: 27.4, y: 31.4 }, { kind: 'paint', x: 26.7, y: 31.4 }, { kind: 'health', x: 28.1, y: 31.4 },
     { kind: 'health', x: 22.4, y: 46.3 }, { kind: 'paint', x: 27, y: 66.1 }, { kind: 'health', x: 22, y: 77.3 },
   ],
+  // siempre contra la pared contraria a la que sigue el camino.
+  treasures: [
+    { kind: 'lollipop', x: 28, y: 14.6 },
+    { kind: 'headphones', x: 28.1, y: 59.4 },
+    { kind: 'player', x: 21.2, y: 86 },
+  ],
+  hitLimit: 4,
   screens: [],
   props: [
     ...floors(ROOF).flatMap((y, index) => [

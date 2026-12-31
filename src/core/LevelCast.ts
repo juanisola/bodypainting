@@ -3,6 +3,7 @@ import type { Boss } from '../boss/Boss';
 import type { CombatTarget } from '../entities/CombatTarget';
 import { Drone } from '../entities/Drone';
 import type { Battlefield } from '../entities/MeleeStrike';
+import { Treasure } from '../entities/Treasure';
 import { Pickup } from '../entities/Pickup';
 import { Level, type LevelLook } from '../level/Level';
 import { DIFFICULTY } from '../level/difficulty';
@@ -15,6 +16,7 @@ export class LevelCast implements Battlefield {
   readonly level: Level;
   readonly drones: readonly Drone[];
   readonly pickups: readonly Pickup[];
+  readonly treasures: readonly Treasure[];
   targets: readonly CombatTarget[];
   fuses: Level['fuses'];
 
@@ -22,9 +24,10 @@ export class LevelCast implements Battlefield {
     this.level = new Level(spec, look, events);
     this.drones = spec.drones.map((item) => new Drone(item, DIFFICULTY[spec.id].drone, events));
     this.pickups = spec.pickups.map((item) => new Pickup(item));
+    this.treasures = spec.treasures.map((item) => new Treasure(item));
     this.targets = this.drones;
     this.fuses = this.level.fuses;
-    this.group.add(this.level.group, ...[...this.drones, ...this.pickups].map(({ group }) => group));
+    this.group.add(this.level.group, ...[...this.drones, ...this.pickups, ...this.treasures].map(({ group }) => group));
   }
 
   get solids(): Level['solids'] {

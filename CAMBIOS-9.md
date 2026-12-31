@@ -1,3 +1,47 @@
+# Versión 9.3.2
+
+El menú Niveles pasa a ser una lista de canciones.
+
+- Cada nivel ocupa una fila: nombre a la izquierda, sus tres notas y sus tres coleccionables en columnas. Vale para la computadora y para el teléfono parado, donde la lista reemplaza a las bocinas de esa pantalla.
+- Con el teléfono acostado no hay alto para filas: se conservan las bocinas, con los íconos algo más grandes.
+- Las notas salen de la tarjeta del mejor tiempo, porque ya se ven en cada fila.
+- Corrige un error de la 9.3.0: en el teléfono, un toque justo sobre los íconos de un nivel no lo abría.
+- Archivos: `score.css`, `menu-small.css`, `MainMenu.ts`.
+
+# Versión 9.3.1
+
+Chupetín nuevo, según una imagen del videoclip.
+
+- `src/entities/glitterLollipop.ts`: bola de brillantina violeta con costura entre las dos mitades, cuello y palito blanco. Reemplaza al caramelo plano con espiral, que se quita de `treasureMeshes.ts`.
+- Cada escama brilla según su inclinación, sin texturas nuevas. De lejos las más finas se apagan para que no titilen.
+- Su ícono (`ScoreBadge.ts`) tiene la misma forma. Posiciones, alcance y reglas no cambian.
+
+# Versión 9.3.0
+
+Tres notas musicales y tres coleccionables por nivel.
+
+**Notas** (`src/core/score.ts`, `Run.ts`)
+
+| Nota | Se gana |
+|---|---|
+| Llegar | Al terminar el nivel |
+| Jugar bien | Al terminarlo desde el inicio con pocos golpes o caídas: Azoteas 3, Marea negra 4, Apagón 4, Ensayo general 6 (`hitLimit`) |
+| Explorar | Al terminarlo con los tres coleccionables encontrados |
+
+- Se suman entre partidas y no se pierden. Se guardan por nivel y por modo; si el modo baja en plena partida, cuenta el más fácil.
+- Un reintento desde un descanso da la primera y la tercera. La práctica de "Jefa final" no da notas.
+
+**Coleccionables** (`Treasure.ts`, `treasureMeshes.ts`, `beadedHeadphones.ts`)
+
+- Un chupetín violeta, los auriculares de cuentas del videoclip y un reproductor mp3 violeta oscuro en cada nivel, siempre fuera del camino corto. Las posiciones están en `treasures`, en los datos de cada nivel.
+- Llevan un destello claro con rayos; las recargas conservan su aro. Se guardan al tocarlos, aunque después se pierda, y no vuelven a aparecer en ese modo.
+- El reproductor es un diseño propio.
+
+**Pantallas** (`ScoreBadge.ts`, `score.css`)
+
+- Al ganar se ven las tres notas y qué faltó para cada una.
+- En Niveles, el teléfono muestra notas y coleccionables debajo de cada nombre. En la computadora la lista no cambia: aparecen en la tarjeta del mejor tiempo.
+
 # Versión 9.2.3
 
 Drones más lentos en Azoteas, para que la dificultad suba de a poco (`src/level/difficulty.ts`). Tiempos en Medio; los otros modos los multiplican como antes.

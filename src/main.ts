@@ -8,6 +8,7 @@ import './styles/controls.css';
 import './styles/menu.css';
 import './styles/menu-small.css';
 import './styles/screens.css';
+import './styles/score.css';
 import './styles/drawer.css';
 import './styles/touch.css';
 import { loadGameAssets } from './core/assets';

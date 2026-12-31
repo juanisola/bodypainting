@@ -51,6 +51,13 @@ export const REHEARSAL: LevelSpec = {
     { kind: 'paint', x: 122.2, y: 17.6 }, { kind: 'paint', x: 123.2, y: 17.6 }, { kind: 'health', x: 124.2, y: 17.6 },
     { kind: 'health', x: 129.4, y: 9.2 }, { kind: 'paint', x: 130.6, y: 9.2 },
   ],
+  // entre los rayos, entre las plataformas que saltan y sobre la pasarela del solo.
+  treasures: [
+    { kind: 'lollipop', x: 46, y: 3.5 },
+    { kind: 'headphones', x: 99.4, y: 9 },
+    { kind: 'player', x: 117, y: 15.3 },
+  ],
+  hitLimit: 6,
   signs: [
     { id: 'bis', text: 'BIS', color: 0xff4fb8, x: 121.6, top: 14.2, width: 3.2 },
     // refugios de la ultima fase.

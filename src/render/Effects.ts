@@ -168,6 +168,7 @@ export class Effects {
       this.explode(x, y);
     });
     events.on('fuseBroken', (x, y) => this.explode(x, y));
+    events.on('treasure', (x, y) => this.sparks.burst(x, y, 0.4, { count: 34, color: COLORS.violet, speed: 5, size: 0.15, life: 0.8, gravity: -1 }));
     events.on('pickup', (x, y) => this.sparks.burst(x, y, 0.3, {
       count: 16, color: COLORS.health, speed: 3.4, size: 0.12, life: 0.5, gravity: -2,
     }));

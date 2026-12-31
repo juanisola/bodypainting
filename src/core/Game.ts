@@ -59,7 +59,7 @@ export class Game {
   private readonly menuStage: MenuStage;
   private state: GameState = 'title';
   private time = 0;
-  private readonly run = new Run();
+  private readonly run = new Run(this.events);
   private rideTimer = 0;
   private paintMood = 0;
   private needsFrame = true;
@@ -74,15 +74,15 @@ export class Game {
       this.effects.setDensity(settings.particles);
       this.atmosphere.setDensity(settings.particles);
     });
-    this.world = new World(assets, this.reflection.uniforms, this.events, this.cameraRig);
+    this.world = new World(assets, this.reflection.uniforms, this.events, this.cameraRig, this.run);
     this.menuStage = new MenuStage(assets.cast.portrait, canvas);
     this.screens = new Screens({
       // en la portada es el nivel principal; en el cierre, el que se acaba de jugar.
       start: () => this.prepare(this.state === 'title' ? 'azoteas' : this.run.level),
-      practice: () => this.prepare('ensayo', 'arena'),
+      practice: () => this.prepare('ensayo', 'arena', true),
       begin: () => this.begin(),
       next: () => this.prepare(this.run.next),
-      retry: () => this.start(this.run.level, this.world.retryEntry),
+      retry: () => this.start(this.run.level, this.world.retryEntry, this.run.isPractice),
       resume: () => this.resume(),
       menu: () => this.openMenu(),
     });
@@ -174,9 +174,9 @@ export class Game {
   }
 
   /** la primera vez muestra los controles; despues va directo a la partida. */
-  private prepare(level: LevelId, entry: Entry = 'start'): void {
-    if (!this.settings.value.showControls) return this.start(level, entry);
-    this.run.choose(level, entry);
+  private prepare(level: LevelId, entry: Entry = 'start', isPractice = false): void {
+    if (!this.settings.value.showControls) return this.start(level, entry, isPractice);
+    this.run.choose(level, entry, isPractice);
     if (this.state !== 'title') this.enter(true);
     this.screens.setTouch(this.touch.isTouchDevice);
     this.setState('briefing');
@@ -184,12 +184,12 @@ export class Game {
 
   private begin(): void {
     this.settings.update({ showControls: false });
-    this.start(this.run.level, this.run.entry);
+    this.start(this.run.level, this.run.entry, this.run.isPractice);
   }
 
-  private start(level: LevelId = 'azoteas', entry: Entry = 'start'): void {
+  private start(level: LevelId = 'azoteas', entry: Entry = 'start', isPractice = false): void {
     this.audio.unlock();
-    this.run.choose(level, entry);
+    this.run.choose(level, entry, isPractice);
     this.world.load(level);
     this.enter(false, entry);
     this.setState('playing');
@@ -212,7 +212,7 @@ export class Game {
       title: 'title', briefing: 'controls', paused: 'pause', victory: 'victory', gameOver: 'gameOver',
     };
     this.screens.show(screens[state] ?? null, {
-      playTime: this.run.time, isRecord: this.run.isRecord, mode: this.run.mode, lostTo: this.world.boss?.isFighting ? this.world.boss : null, level: this.world.spec,
+      playTime: this.run.time, isRecord: this.run.isRecord, outcome: this.run.outcome, mode: this.run.mode, lostTo: this.world.boss?.isFighting ? this.world.boss : null, level: this.world.spec,
     });
     const isPlaying = state === 'playing';
     this.audio.setPlaying(isPlaying);

@@ -1,9 +1,11 @@
 import type { Boss } from '../boss/Boss';
+import type { Outcome } from '../core/score';
 import { formatTime } from '../core/preferences';
 import type { LevelSpec } from '../level/levelData';
 import { nextLevel } from '../level/levels';
 import { MODES, type ModeId } from '../level/modes';
 import { requireElement } from './dom';
+import { fillOutcome } from './ScoreBadge';
 
 export type ScreenName = 'title' | 'controls' | 'pause' | 'victory' | 'gameOver';
 export type ScreenAction = 'start' | 'begin' | 'resume' | 'practice' | 'retry' | 'next' | 'menu';
@@ -12,6 +14,8 @@ export type ScreenAction = 'start' | 'begin' | 'resume' | 'practice' | 'retry' |
 export interface ScreenReport {
   readonly playTime: number;
   readonly isRecord: boolean;
+  /** nulo si no era una partida con notas. */
+  readonly outcome: Outcome | null;
   readonly mode: ModeId;
   /** con quien se estaba peleando al perder. */
   readonly lostTo: Boss | null;
@@ -31,6 +35,7 @@ export class Screens {
     gameOver: requireElement('screen-game-over'),
   };
   private readonly victoryText = requireElement('victory-text');
+  private readonly notes = requireElement('victory-notes');
   private readonly nextButton = requireElement('next-level');
   private readonly defeatTitle = requireElement('defeat-title');
   private readonly defeatText = requireElement('defeat-text');
@@ -66,8 +71,9 @@ export class Screens {
     if (name) this.screens[name].querySelector<HTMLButtonElement>('[data-focus], .button:not([hidden])')?.focus({ preventScroll: true });
   }
 
-  private describeVictory({ playTime, isRecord, mode, level }: ScreenReport): void {
+  private describeVictory({ playTime, isRecord, outcome, mode, level }: ScreenReport): void {
     this.victoryText.textContent = `${level.victory} en ${formatTime(playTime)}.${isRecord ? ` Es tu mejor marca${inMode(mode)}.` : ''}`;
+    fillOutcome(this.notes, outcome);
     const next = nextLevel(level.id);
     this.nextButton.hidden = !next;
     if (next) this.nextButton.textContent = `Seguir: ${next.name}`;
