@@ -1,8 +1,13 @@
 import * as THREE from 'three';
+import posterFont from '../assets/fonts/afiche.woff2?url';
 import { damp } from '../core/math';
 import { TITLE_FRAGMENT, TITLE_VERTEX } from './titleShader';
 
-const FONT = 'Afiche';
+/** nombre propio: el de la hoja de estilos puede existir sin estar descargado todavia. */
+const FONT = 'AfichePintado';
+/** si la fuente no llega se dibuja con lo mas parecido, nunca con la letra con remates del sistema. */
+const FALLBACK = "'Arial Narrow', Impact, sans-serif";
+const RETRY = { times: 20, wait: 250 } as const;
 const WEIGHT = 700;
 const TEXTURE_WIDTH = 2048;
 /** aire alrededor del texto para que los chorros no se corten contra el borde. */
@@ -12,6 +17,18 @@ const TITLE = 'BODY PAINTING';
 const TITLE_STRETCH = 2.12;
 /** cuanta pintura cubre las letras con cada forma del personaje. */
 const COVER = { stage: 0.03, paint: 0.4 } as const;
+
+/** la fuente esta en uso si el texto deja de medir lo mismo que con dos letras muy distintas. */
+function isFontReady(): boolean {
+  const context = document.createElement('canvas').getContext('2d')!;
+  return ['serif', 'monospace'].every((other) => {
+    const [mine, plain] = [`${FONT}, ${other}`, other].map((family) => {
+      context.font = `${WEIGHT} 100px ${family}`;
+      return context.measureText(TITLE).width;
+    });
+    return Math.abs(mine - plain) > 1;
+  });
+}
 
 /**
  * titulo pintado en la pared, dentro de la escena: queda detras del personaje
@@ -40,7 +57,18 @@ export class MenuTitle {
 
   /** la escena se arma sin esperar la fuente: el titulo aparece cuando esta lista. */
   private async load(): Promise<void> {
-    await document.fonts.load(`${WEIGHT} 100px ${FONT}`, TITLE);
+    // safari de iphone a veces avisa que la fuente esta y el lienzo todavia no la usa: manda lo que mide el texto.
+    let isLoaded = false;
+    for (let attempt = 0; attempt < RETRY.times && !isFontReady(); attempt++) {
+      if (attempt > 0) await new Promise((resolve) => { window.setTimeout(resolve, RETRY.wait); });
+      if (isLoaded) continue;
+      try {
+        document.fonts.add(await new FontFace(FONT, `url(${posterFont})`, { weight: String(WEIGHT) }).load());
+        isLoaded = true;
+      } catch {
+        // sin red en este intento: se vuelve a pedir en el proximo.
+      }
+    }
     this.uniforms.uLetters.value = this.drawLetters();
   }
 
@@ -48,8 +76,8 @@ export class MenuTitle {
   private drawLetters(): THREE.CanvasTexture {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d')!;
-    context.font = `${WEIGHT} 100px ${FONT}`;
-    const font = `${WEIGHT} ${(100 * (TEXTURE_WIDTH - MARGIN.x * 2)) / context.measureText(TITLE).width}px ${FONT}`;
+    context.font = `${WEIGHT} 100px ${FONT}, ${FALLBACK}`;
+    const font = `${WEIGHT} ${(100 * (TEXTURE_WIDTH - MARGIN.x * 2)) / context.measureText(TITLE).width}px ${FONT}, ${FALLBACK}`;
     context.font = font;
     const height = context.measureText(TITLE).actualBoundingBoxAscent * TITLE_STRETCH;
     canvas.width = TEXTURE_WIDTH;

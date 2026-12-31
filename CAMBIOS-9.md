@@ -1,3 +1,7 @@
+# Versión 9.2.1
+
+Título del menú (`src/menu/MenuTitle.ts`): en el iPhone podía aparecer con la letra con remates del sistema. El título se pinta una sola vez y Safari a veces avisa que la fuente está lista antes de poder usarla. Ahora el juego carga la fuente por su cuenta, comprueba que esté en uso antes de pintar y reintenta si falla. Sin archivos agregados, borrados ni renombrados.
+
 # Versión 9.2.0
 
 ## Modos de dificultad
