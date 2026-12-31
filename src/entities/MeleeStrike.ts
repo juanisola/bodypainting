@@ -1,38 +1,56 @@
+import { BOUNCE } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
-import type { Barrier } from '../hazards/Barrier';
+import type { Fuse } from '../hazards/Fuse';
 import { circleTouchesBox, type Solid } from '../physics/collision';
 import type { CombatTarget } from './CombatTarget';
 
 /** alto medio de la zona de golpe, contado desde el pecho. */
 const HALF_HEIGHT = 0.85;
 
+/** todo lo que un ataque puede tocar en el nivel que se esta jugando. */
+export interface Battlefield {
+  readonly solids: readonly Solid[];
+  readonly targets: readonly CombatTarget[];
+  readonly fuses: readonly Fuse[];
+}
+
 /** golpe cercano: resuelve de una sola vez a todo lo que este adelante y al alcance, sin repetir impactos. */
 export class MeleeStrike {
-  constructor(
-    private readonly events: EventBus, private readonly solids: readonly Solid[],
-    private readonly targets: readonly CombatTarget[], private readonly barriers: readonly Barrier[],
-  ) {}
+  /** field cambia con cada nivel. */
+  constructor(private readonly events: EventBus, public field: Battlefield) {}
 
   /** devuelve falso si no habia nada al alcance: en ese caso corresponde la onda. */
   tryStrike(x: number, y: number, direction: number, reach: number, damage: number): boolean {
     let landed = false;
-    for (const target of this.targets) {
-      if (!target.alive || !this.isReachable(target, x, y, direction, reach)) continue;
+    for (const target of this.field.targets) {
+      if (!target.alive || target.bounces || !this.isReachable(target, x, y, direction, reach)) continue;
       landed = true;
       this.events.emit('meleeHit', target.x, target.y);
       target.takeDamage(damage);
     }
-    for (const barrier of this.barriers) {
-      const { fuseBox } = barrier;
+    for (const fuse of this.field.fuses) {
+      const { fuseBox } = fuse;
       const fuseX = (fuseBox.minX + fuseBox.maxX) / 2;
       const isAhead = (fuseX - x) * direction > 0;
-      if (!barrier.active || !isAhead || !circleTouchesBox(x, y, reach, fuseBox) || this.isBlocked(x, fuseX, y)) continue;
+      if (!fuse.active || !isAhead || !circleTouchesBox(x, y, reach, fuseBox) || this.isBlocked(x, fuseX, y)) continue;
       landed = true;
       this.events.emit('meleeHit', fuseX, y);
-      barrier.hitFuse(damage);
+      fuse.hitFuse(damage);
     }
     if (landed) this.events.emit('melee', x + direction * reach * 0.6, y);
     return landed;
+  }
+
+  /** busca un dron boya cerca, sin importar hacia donde se mira. */
+  tryBounce(x: number, y: number): boolean {
+    for (const target of this.field.targets) {
+      if (!target.bounces || !target.touches(x, y, BOUNCE.reach)) continue;
+      target.takeDamage(0);
+      this.events.emit('meleeHit', target.x, target.y);
+      this.events.emit('bounce', target.x, target.y);
+      return true;
+    }
+    return false;
   }
 
   /** prueba el punto de la zona mas cercano al blanco, asi vale igual para un dron y para la jefa. */
@@ -48,6 +66,6 @@ export class MeleeStrike {
   private isBlocked(fromX: number, toX: number, y: number): boolean {
     const left = Math.min(fromX, toX);
     const right = Math.max(fromX, toX);
-    return this.solids.some((solid) => solid.active && !solid.oneWay && solid.minX < right && solid.maxX > left && solid.minY < y && solid.maxY > y);
+    return this.field.solids.some((solid) => solid.active && !solid.oneWay && solid.minX < right && solid.maxX > left && solid.minY < y && solid.maxY > y);
   }
 }

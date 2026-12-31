@@ -3,6 +3,8 @@ import { clamp } from '../core/math';
 import { requireElement } from './dom';
 
 const STICK_TRAVEL = 44;
+/** la perilla se mueve menos que el dedo para no salirse del aro. */
+const KNOB_TRAVEL = 30;
 const DEAD_ZONE = 0.22;
 
 /** joystick virtual y botones; aparecen solo si la pantalla es tactil. */
@@ -68,7 +70,7 @@ export class TouchControls {
 
   private moveStick(clientX: number): void {
     const offset = clamp((clientX - this.stickOriginX) / STICK_TRAVEL, -1, 1);
-    this.knob.style.transform = `translateX(${offset * STICK_TRAVEL}px)`;
+    this.knob.style.transform = `translateX(${offset * KNOB_TRAVEL}px)`;
     // pasado el umbral se corre a fondo: en un plataformero la media marcha molesta.
     this.input.setStickAxis(Math.abs(offset) < DEAD_ZONE ? 0 : Math.sign(offset));
   }

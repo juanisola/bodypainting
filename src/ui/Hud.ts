@@ -15,6 +15,8 @@ export class Hud {
   private readonly shieldButton = requireElement('touch-shield');
   private readonly bossBar = requireElement('boss-bar');
   private readonly bossFill = requireElement('boss-fill');
+  private readonly tip = requireElement('tip');
+  private lastTip = '';
   private lastHealth = -1;
   private lastBoss = -1;
   private lastEnergy = -1;
@@ -31,8 +33,14 @@ export class Hud {
   }
 
   /** escribe en el dom solo cuando un valor cambia, para no forzar repintados. */
-  update(player: Player, boss: ShadowBoss): void {
+  update(player: Player, boss: ShadowBoss, tip: string): void {
     this.updateBoss(boss);
+    if (tip !== this.lastTip) {
+      this.lastTip = tip;
+      // al irse conserva las letras para que el fundido no muestre un cartel vacio.
+      if (tip) this.tip.textContent = tip;
+      this.tip.classList.toggle('is-shown', tip !== '');
+    }
     const health = Math.round(player.health);
     if (health !== this.lastHealth) {
       this.lastHealth = health;
@@ -45,6 +53,7 @@ export class Hud {
       this.lastEnergy = energy;
       this.energyFill.style.transform = `scaleX(${energy / PAINT.maxEnergy})`;
       this.energyBar.setAttribute('aria-valuenow', String(energy));
+      this.transformButton.style.setProperty('--charge', `${(energy / PAINT.maxEnergy) * 100}%`);
     }
     this.updateFlags(player);
     this.updateStatus(player);

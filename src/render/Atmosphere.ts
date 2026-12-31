@@ -29,13 +29,14 @@ export class Atmosphere {
     this.rain.setDensity(density);
   }
 
-  /** flash es la intensidad del relampago lejano. */
-  update(time: number, x: number, y: number, flash: number): void {
+  /** flash es la intensidad del relampago lejano y power la luz de la ciudad. */
+  update(time: number, x: number, y: number, flash: number, power: number): void {
     this.sky.update(time, x, flash);
-    this.skyline.setFlash(flash);
+    this.skyline.setLight(flash, power);
     this.mist.update(time, x, y, flash);
     this.rain.update(time, x, y);
-    this.signs.update(time);
+    this.signs.update(time, power);
     this.beams.update(time);
+    this.beams.mesh.visible = power > 0.5;
   }
 }

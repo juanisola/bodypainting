@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { NORMAL_SHOT, PAINT_SHOT, type ShotStats } from '../config/gameConfig';
 import { PALETTE } from '../config/palette';
 import type { EventBus } from '../core/EventBus';
-import type { Barrier } from '../hazards/Barrier';
+import type { Fuse } from '../hazards/Fuse';
 import { circleTouchesBox, type Solid } from '../physics/collision';
 import type { CombatTarget } from './CombatTarget';
 
@@ -84,18 +84,18 @@ export class Projectiles {
     shot.offsets.forEach((offset, index) => offset.copy(speakers[index]).sub(this.place.set(x, y, 0)));
   }
 
-  update(delta: number, solids: readonly Solid[], targets: readonly CombatTarget[], barriers: readonly Barrier[]): void {
+  update(delta: number, solids: readonly Solid[], targets: readonly CombatTarget[], fuses: readonly Fuse[]): void {
     for (const shot of this.shots) {
       if (!shot.active) continue;
       shot.age += delta;
       shot.x += shot.direction * shot.stats.speed * delta;
       if (shot.age > shot.stats.life) shot.active = false;
-      else this.resolveHits(shot, solids, targets, barriers);
+      else this.resolveHits(shot, solids, targets, fuses);
     }
     this.syncMesh();
   }
 
-  private resolveHits(shot: Shot, solids: readonly Solid[], targets: readonly CombatTarget[], barriers: readonly Barrier[]): void {
+  private resolveHits(shot: Shot, solids: readonly Solid[], targets: readonly CombatTarget[], fuses: readonly Fuse[]): void {
     for (const target of targets) {
       if (!target.alive || target === shot.lastTarget || !target.touches(shot.x, shot.y, shot.stats.radius)) continue;
       target.takeDamage(shot.stats.damage);
@@ -103,9 +103,9 @@ export class Projectiles {
       this.finishHit(shot);
       if (!shot.active) return;
     }
-    for (const barrier of barriers) {
-      if (!barrier.active || !circleTouchesBox(shot.x, shot.y, shot.stats.radius, barrier.fuseBox)) continue;
-      barrier.hitFuse(shot.stats.damage);
+    for (const fuse of fuses) {
+      if (!fuse.active || !circleTouchesBox(shot.x, shot.y, shot.stats.radius, fuse.fuseBox)) continue;
+      fuse.hitFuse(shot.stats.damage);
       this.events.emit('shotHit', shot.x, shot.y);
       shot.active = false;
       return;

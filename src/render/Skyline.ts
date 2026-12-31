@@ -36,6 +36,7 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 uniform float uFlash;
+uniform float uPower;
 varying vec3 vWorld;
 varying vec3 vFace;
 varying vec2 vEdge;
@@ -66,17 +67,17 @@ void main() {
   // la cara lateral recibe el resplandor de la avenida y separa los volumenes.
   vec3 base = mix(vec3(0.006, 0.008, 0.020), vec3(0.016, 0.026, 0.07), side);
   base += uFlash * vec3(0.10, 0.14, 0.28) * (0.35 + side);
-  vec3 color = base + tint * glow * 0.34 * (1.0 - step(0.5, vFace.y));
+  vec3 color = base + tint * glow * 0.34 * mix(0.05, 1.0, uPower) * (1.0 - step(0.5, vFace.y));
   // algunos edificios llevan el contorno de neon rosado de la referencia.
   vec2 rim = (0.5 - abs(vEdge)) * vSize;
   float outline = smoothstep(0.10, 0.03, rim.x) + smoothstep(0.10, 0.03, (0.5 - vEdge.y) * vSize.y);
-  color += pink * outline * step(0.88, vSeed) * (1.0 - side) * 0.75;
+  color += pink * outline * step(0.88, vSeed) * (1.0 - side) * 0.75 * uPower;
   color = mix(color, vec3(0.010, 0.020, 0.075) * (1.0 + uFlash), far * 0.6);
   float haze = smoothstep(5.0, -14.0, vWorld.y);
   // la avenida alterna zonas magenta y cian, como si cada cuadra tuviera sus propios carteles.
   float district = valueNoise(vec3(vWorld.x * 0.045, 4.0, 1.0));
   vec3 street = mix(vec3(0.02, 0.07, 0.17), vec3(0.13, 0.02, 0.15), smoothstep(0.35, 0.65, district));
-  color = mix(color, street, haze * 0.78);
+  color = mix(color, street, haze * mix(0.3, 0.78, uPower));
   gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -84,20 +85,22 @@ void main() {
 export class Skyline {
   readonly mesh: THREE.InstancedMesh;
   private readonly flash = { value: 0 };
+  private readonly power = { value: 1 };
 
   constructor(minX: number, maxX: number) {
     const geometry = new THREE.BoxGeometry(1, 1, 1);
     const material = new THREE.ShaderMaterial({
-      vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { uFlash: this.flash },
+      vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { uFlash: this.flash, uPower: this.power },
     });
     this.mesh = new THREE.InstancedMesh(geometry, material, BUILDING_COUNT * TIERS.length);
     this.mesh.frustumCulled = false;
     this.placeBuildings(minX, maxX);
   }
 
-  /** ilumina los edificios cuando cae un rayo lejano. */
-  setFlash(value: number): void {
-    this.flash.value = value;
+  /** flash ilumina los edificios cuando cae un rayo lejano; power enciende ventanas y carteles. */
+  setLight(flash: number, power: number): void {
+    this.flash.value = flash;
+    this.power.value = power;
   }
 
   private placeBuildings(minX: number, maxX: number): void {

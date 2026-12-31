@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
 import { damp, smoothstep } from '../core/math';
 import type { WorldMaterials } from '../render/worldMaterials';
+import type { Exit } from './Exit';
 import { buildCabin, buildShaft, CABIN, createFloorDisplay } from './elevatorCabin';
 
 const RISE_DELAY = 1.5;
@@ -11,10 +12,12 @@ const RISE_TIME = 5;
 const FOLDED = 0.03;
 
 /** meta del nivel: cabina del videoclip, cerrada hasta vencer a la jefa. */
-export class Elevator {
+export class Elevator implements Exit {
   readonly group = new THREE.Group();
   /** profundidad a la que queda parado el personaje. */
   readonly depth = CABIN.front - CABIN.depth * 0.42;
+  /** la alfombra queda apenas mas alta que la azotea. */
+  readonly step = 0.06;
   /** altura recorrida, para mover tambien al personaje. */
   lift = 0;
   private readonly cabin: THREE.Group;

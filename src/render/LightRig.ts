@@ -111,11 +111,11 @@ export class LightRig {
 
   /** una sola luz sirve al departamento y al ascensor porque nunca se ven juntos. */
   private updateAccent(focusX: number, level: Level): void {
-    const { elevator } = level;
-    if (focusX > 60) {
+    const { exit, spec } = level;
+    if (focusX > 60 || spec.id !== 'azoteas') {
       this.accent.color.setHex(0xff9ade);
-      this.accent.position.set(elevator.x - 1.15, elevator.y + 2.3 + elevator.lift, elevator.depth + 2.1);
-      this.accent.intensity = 2.3 * elevator.glow;
+      this.accent.position.set(exit.x - 1.15, exit.y + 2.3 + exit.lift, exit.depth + 2.1);
+      this.accent.intensity = 2.3 * exit.glow;
     } else {
       this.accent.color.setHex(PALETTE.gold);
       this.accent.position.set(8.4, 2.4, -3.2);

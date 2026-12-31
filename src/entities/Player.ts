@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { CharacterModel } from '../character/CharacterModel';
 import type { CharacterAssets } from '../character/characterAssets';
 import { createMotion } from '../character/motionState';
-import { BEAM, LOOP, MELEE, NORMAL_SHOT, PAINT, PAINT_SHOT, PLAYER, SHIELD, SHOT_WINDUP } from '../config/gameConfig';
+import { BEAM, BOUNCE, LOOP, MELEE, NORMAL_SHOT, PAINT, PAINT_SHOT, PLAYER, SHIELD, SHOT_WINDUP } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import type { Input } from '../core/Input';
 import { approach, clamp } from '../core/math';
 import { followGround, moveBody, type Body, type Solid } from '../physics/collision';
+import { groundAcceleration } from './groundAcceleration';
 import { BodyTracker } from './BodyTracker';
 import type { MeleeStrike } from './MeleeStrike';
 import { PaintEnergy } from './PaintEnergy';
@@ -50,12 +51,15 @@ export class Player implements WeaponCarrier {
   private jumpBuffer = 0;
   private hurtLock = 0;
   private wasGrounded = true;
+  /** el impulso de un dron no depende de sostener el boton de salto. */
+  private isLaunched = false;
   /** reloj del baile final; negativo mientras no corresponde. */
   danceTime = -1;
   /** hacia donde mira durante el viaje final. */
   rideYaw = 0;
   private lastSpeed = 0;
-  private readonly safePoint = { x: 0, y: 0 };
+  /** lugar al que devuelve una caida. */
+  readonly safePoint = { x: 0, y: 0 };
   private readonly motion = createMotion();
   private readonly tracker: BodyTracker;
   private readonly tank = new PaintEnergy();
@@ -97,6 +101,7 @@ export class Player implements WeaponCarrier {
     this.shield.turnOff();
     this.tank.value = this.paintTime = this.recoil = this.strike = this.depth = 0;
     this.hurtLock = this.jumpBuffer = 0;
+    this.isLaunched = false;
     this.weapon.reset();
     this.facing = 1;
     this.danceTime = -1;
@@ -224,6 +229,7 @@ export class Player implements WeaponCarrier {
   attack(): number {
     const { body, facing, isPainted } = this;
     const y = body.y + PLAYER.muzzleHeight;
+    if (!body.ground && this.arsenal.melee.tryBounce(body.x, y)) return this.bounce();
     if (this.arsenal.melee.tryStrike(body.x, y, facing, this.meleeReach, isPainted ? MELEE.paintDamage : MELEE.damage)) {
       this.strike = 1;
       return MELEE.cooldown;
@@ -237,6 +243,13 @@ export class Player implements WeaponCarrier {
     return stats.cooldown - SHOT_WINDUP;
   }
 
+  private bounce(): number {
+    this.body.velocityY = BOUNCE.speed;
+    this.isLaunched = true;
+    this.strike = 1;
+    return BOUNCE.rest;
+  }
+
   /** rayo sostenido que sale de los dos parlantes. */
   fireBeam(): void {
     this.recoil = 1;
@@ -245,13 +258,14 @@ export class Player implements WeaponCarrier {
 
   private stepPhysics(delta: number, axis: number, input: Input, solids: readonly Solid[]): void {
     const { body } = this;
-    const acceleration = body.ground ? this.groundAcceleration(axis) : PLAYER.airAcceleration;
+    const acceleration = body.ground ? groundAcceleration(axis, body.velocityX) : PLAYER.airAcceleration;
     if (this.hurtLock <= 0) {
       body.velocityX = approach(body.velocityX, axis * PLAYER.runSpeed, acceleration * delta);
     }
     // el margen tras dejar el borde y la memoria del boton perdonan errores de milisegundos.
     if (this.jumpBuffer > 0 && this.coyote > 0) this.jump();
-    if (!input.isHeld('jump') && body.velocityY > 0 && this.hurtLock <= 0) {
+    if (body.velocityY <= 0) this.isLaunched = false;
+    if (!this.isLaunched && !input.isHeld('jump') && body.velocityY > 0 && this.hurtLock <= 0) {
       body.velocityY -= body.velocityY * (1 - PLAYER.jumpCutFactor) * Math.min(1, delta * 22);
     }
     // caer mas rapido que subir da peso al salto sin reducir su altura.
@@ -260,12 +274,6 @@ export class Player implements WeaponCarrier {
     body.velocityY = Math.max(body.velocityY - gravity * delta, -PLAYER.maxFallSpeed);
     moveBody(body, solids, delta);
     if (body.ground) this.coyote = PLAYER.coyoteTime;
-  }
-
-  /** arrancar y frenar cuestan; girar sobre la marcha sigue siendo inmediato para no perder control. */
-  private groundAcceleration(axis: number): number {
-    if (axis === 0) return PLAYER.groundBrake;
-    return axis * this.body.velocityX < 0 ? PLAYER.groundTurn : PLAYER.groundAcceleration;
   }
 
   private jump(): void {
@@ -279,7 +287,7 @@ export class Player implements WeaponCarrier {
     const { ground } = this.body;
     if (ground && !this.wasGrounded) this.events.emit('land', this.body.x, this.body.y);
     this.wasGrounded = ground !== null;
-    const isStable = ground && !ground.oneWay
+    const isStable = ground?.firm
       && this.body.x > ground.minX + 0.6 && this.body.x < ground.maxX - 0.6;
     // solo se guarda suelo firme: reaparecer sobre una plataforma movil seria injusto.
     if (isStable) Object.assign(this.safePoint, { x: this.body.x, y: this.body.y });

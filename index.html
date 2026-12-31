@@ -30,6 +30,7 @@
         </div>
         <p class="hud-status" id="status"></p>
       </div>
+      <p class="hud-tip" id="tip" role="status"></p>
       <div class="boss-bar" id="boss-bar" role="progressbar" aria-label="Vida de la sombra" aria-valuemin="0" aria-valuemax="100" hidden>
         <span>La sombra</span>
         <span class="boss-track"><span class="boss-fill" id="boss-fill"></span></span>
@@ -46,6 +47,11 @@
       <symbol id="icon-beam" viewBox="0 0 24 24"><path d="M3 12h12M15 7a5 5 0 0 1 0 10 5 5 0 0 1 0-10zM5 7h5M5 17h5" /></symbol>
       <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.6 2.9 8.2 7 10 4.1-1.8 7-5.4 7-10V6zM9 11v3M12 9v7M15 11v3" /></symbol>
       <symbol id="icon-transform" viewBox="0 0 24 24"><path d="M12 3c3.6 4.6 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.4 6-11z" /></symbol>
+      <symbol id="icon-levels" viewBox="0 0 24 24"><path d="M3 20h7v-6h6V8h5M14 4l3 2-3 2M17 6h-5" /></symbol>
+      <symbol id="icon-city" viewBox="0 0 24 24"><path d="M3 21V11h6v10M9 21V4h7v17M16 21v-8h5v8M12 8v1M12 12v1M12 16v1" /></symbol>
+      <symbol id="icon-tide" viewBox="0 0 24 24"><path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0M12 11V3M8.5 6.5 12 3l3.5 3.5" /></symbol>
+      <symbol id="icon-power" viewBox="0 0 24 24"><path d="M13 3 6 13h5l-1 8 8-11h-6z" /></symbol>
+      <symbol id="icon-beat" viewBox="0 0 24 24"><path d="M9 18V5l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" /></symbol>
       <symbol id="icon-boss" viewBox="0 0 24 24"><path d="M12 3c-4 0-6 3-6 7v11l3-2 3 2 3-2 3 2V10c0-4-2-7-6-7zM10 10v1M14 10v1" /></symbol>
       <symbol id="icon-look" viewBox="0 0 24 24"><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z" /></symbol>
       <symbol id="icon-guide" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.5v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" /></symbol>
@@ -94,11 +100,20 @@
 
           <div class="menu-list" data-panel="main" role="group" aria-label="Menú principal">
             <button class="menu-item" type="button" data-action="start" data-focus data-hint="Azoteas bajo la tormenta" id="menu-play"><span>Jugar</span></button>
-            <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><svg aria-hidden="true"><use href="#icon-boss" /></svg><span>Jefa final</span></button>
+            <button class="menu-item" type="button" data-open="levels" data-hint="Cuatro azoteas distintas y la pelea final"><svg aria-hidden="true"><use href="#icon-levels" /></svg><span>Niveles</span></button>
             <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><svg aria-hidden="true"><use href="#icon-look" /></svg><span>Tu look</span></button>
             <button class="menu-item" type="button" data-drawer="guide" data-hint="Objetivo, controles y mecánicas"><svg aria-hidden="true"><use href="#icon-guide" /></svg><span>Cómo jugar</span></button>
             <button class="menu-item" type="button" data-drawer="settings" data-hint="Cámara, gráficos y sonido"><svg aria-hidden="true"><use href="#icon-settings" /></svg><span>Ajustes</span></button>
             <button class="menu-item" type="button" data-drawer="install" data-hint="En el inicio de tu teléfono o computadora" hidden><svg aria-hidden="true"><use href="#icon-install" /></svg><span>Instalar</span></button>
+          </div>
+
+          <div class="menu-list menu-levels" data-panel="levels" role="group" aria-label="Niveles" hidden>
+            <button class="menu-item" type="button" data-level="azoteas" data-hint="Bajo la tormenta, hasta la jefa"><svg aria-hidden="true"><use href="#icon-city" /></svg><span>Azoteas</span></button>
+            <button class="menu-item" type="button" data-level="marea" data-hint="Sube antes que la pintura"><svg aria-hidden="true"><use href="#icon-tide" /></svg><span>Marea negra</span></button>
+            <button class="menu-item" type="button" data-level="apagon" data-hint="Los carteles son tu camino"><svg aria-hidden="true"><use href="#icon-power" /></svg><span>Apagón</span></button>
+            <button class="menu-item" type="button" data-level="ensayo" data-hint="Todo cae con la música"><svg aria-hidden="true"><use href="#icon-beat" /></svg><span>Ensayo general</span></button>
+            <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><svg aria-hidden="true"><use href="#icon-boss" /></svg><span>Jefa final</span></button>
+            <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><svg aria-hidden="true"><use href="#icon-back" /></svg><span>Volver</span></button>
           </div>
 
           <div class="menu-list" data-panel="look" role="group" aria-label="Tu look" hidden>
@@ -178,10 +193,10 @@
       <section id="screen-victory" class="screen screen-center" hidden>
         <h2>Nivel completado</h2>
         <p class="lead" id="victory-text"></p>
-        <button class="button" data-action="start" type="button">Jugar de nuevo</button>
+        <button class="button" data-action="next" id="next-level" type="button" hidden></button>
+        <button class="button button-quiet" data-action="start" type="button">Jugar de nuevo</button>
         <button class="button button-quiet" data-action="menu" type="button">Volver al menú</button>
       </section>
-
       <section id="screen-game-over" class="screen screen-center" hidden>
         <h2 id="defeat-title"></h2>
         <p class="lead" id="defeat-text"></p>
@@ -250,6 +265,8 @@
             <tr><td>Pausa y silencio</td><td>Esc y M</td><td>Botón de pausa</td></tr>
           </tbody>
         </table>
+        <h3>Niveles extra</h3>
+        <p>En Marea negra golpea en el aire a los drones celestes para rebotar. En Apagón dispara a los tableros para encender carteles y pisarlos. En Ensayo general los rayos caen con el pulso de la música.</p>
         <h3>Ataque</h3>
         <p>De lejos sale una onda. Si tienes un enemigo cerca, Emilia golpea y hace el triple de daño.</p>
         <h3>Energía de pintura</h3>

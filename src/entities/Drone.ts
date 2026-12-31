@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
 import { DRONE_ATTACK } from '../config/gameConfig';
+import { BAR, type BeatClock } from '../core/BeatClock';
 import { damp } from '../core/math';
 import type { EventBus } from '../core/EventBus';
 import type { DroneSpec } from '../level/levelData';
@@ -11,6 +12,8 @@ import type { EnemyShots } from './EnemyShots';
 const MAX_HEALTH = 3;
 const RADIUS = 0.42;
 const SHELL = new THREE.MeshStandardMaterial({ color: 0x2b2e42, metalness: 0.85, roughness: 0.28 });
+/** los que impulsan son claros y celestes: no se parecen a los que atacan. */
+const BUOY = new THREE.MeshStandardMaterial({ color: 0xb8d8e8, metalness: 0.6, roughness: 0.3 });
 const DARK = new THREE.MeshStandardMaterial({ color: 0x0a0a12, metalness: 0.5, roughness: 0.2 });
 
 /** lo que alcanza a ver la persona que juega; los drones comparten ese limite. */
@@ -34,9 +37,14 @@ export class Drone implements CombatTarget {
   private readonly rotors: THREE.Mesh[] = [];
   private readonly lens = new THREE.MeshBasicMaterial();
   private readonly eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), this.lens);
-  private readonly lensColor = new THREE.Color(0xff2d55).multiplyScalar(2.6);
+  private readonly lensColor: THREE.Color;
+  /** cuanto se hunde al recibir el golpe que impulsa. */
+  private dip = 0;
+  readonly bounces: boolean;
 
   constructor(private readonly spec: DroneSpec, private readonly events: EventBus) {
+    this.bounces = spec.bounces ?? false;
+    this.lensColor = new THREE.Color(this.bounces ? 0x3fe6ff : 0xff2d55).multiplyScalar(2.6);
     this.buildMesh();
     this.reset();
   }
@@ -44,7 +52,7 @@ export class Drone implements CombatTarget {
   reset(): void {
     this.alive = true;
     this.health = MAX_HEALTH;
-    this.hitFlash = this.aim = this.seenTime = 0;
+    this.hitFlash = this.aim = this.seenTime = this.dip = 0;
     // arrancar desfasados evita que dos drones vecinos disparen a la vez.
     this.cooldown = 0.8 + (this.spec.x % 7) * 0.2;
     this.group.visible = true;
@@ -55,8 +63,12 @@ export class Drone implements CombatTarget {
   }
 
   takeDamage(amount: number): void {
-    this.health -= amount;
     this.hitFlash = 1;
+    if (this.bounces) {
+      if (amount === 0) this.dip = 1;
+      return;
+    }
+    this.health -= amount;
     if (this.health > 0) return;
     this.alive = false;
     this.group.visible = false;
@@ -67,8 +79,8 @@ export class Drone implements CombatTarget {
    * apunta con un destello y tira hacia el pecho; quien se mueve a tiempo lo esquiva.
    * espera a que se lo vea por primera vez; despues sigue atacando aunque quede fuera de la pantalla.
    */
-  attack(delta: number, target: Body, shots: EnemyShots, sight: Sight): void {
-    if (!this.alive) return;
+  attack(delta: number, target: Body, shots: EnemyShots, sight: Sight, clock: BeatClock): void {
+    if (!this.alive || this.bounces) return;
     this.cooldown -= delta;
     const isSpotted = this.seenTime >= DRONE_ATTACK.noticeTime;
     if (!isSpotted) {
@@ -78,7 +90,7 @@ export class Drone implements CombatTarget {
     }
     const distance = Math.abs(target.x - this.x);
     if (this.aim <= 0) {
-      if (this.cooldown > 0 || distance > DRONE_ATTACK.range || distance < DRONE_ATTACK.blindSpot) return;
+      if (this.isWaiting(clock) || distance > DRONE_ATTACK.range || distance < DRONE_ATTACK.blindSpot) return;
       this.aim = DRONE_ATTACK.aimTime;
       this.events.emit('droneAim', this.x, this.y);
       return;
@@ -93,15 +105,23 @@ export class Drone implements CombatTarget {
     shots.fire('orb', this.x + (offsetX / length) * 0.5, this.y + (offsetY / length) * 0.5, offsetX / length, offsetY / length);
   }
 
+  /** a tempo no hay pausa propia: apunta justo antes de su pulso para que el tiro caiga con el. */
+  private isWaiting(clock: BeatClock): boolean {
+    if (this.spec.beat === undefined) return this.cooldown > 0;
+    const left = clock.secondsUntil(BAR, this.spec.beat);
+    return left > DRONE_ATTACK.aimTime || left < DRONE_ATTACK.aimTime - 0.1;
+  }
+
   update(delta: number, time: number, targetX: number): void {
     if (!this.alive) return;
     const phase = time * 1.1 + this.spec.x;
     this.x = this.spec.x + Math.sin(phase) * this.spec.range;
-    this.y = this.spec.y + Math.sin(phase * 2.3) * 0.25;
+    this.y = this.spec.y + Math.sin(phase * 2.3) * (this.bounces ? 0.08 : 0.25) - this.dip * 0.5;
     this.group.position.set(this.x, this.y, 0);
     const facing = targetX < this.x ? -Math.PI / 2 : Math.PI / 2;
     this.body.rotation.y = damp(this.body.rotation.y, facing * 0.8, 5, delta);
     this.group.rotation.z = -Math.cos(phase) * 0.16;
+    this.dip = damp(this.dip, 0, 7, delta);
     this.hitFlash = damp(this.hitFlash, 0, 9, delta);
     const charge = this.aim > 0 ? 1 - this.aim / DRONE_ATTACK.aimTime : 0;
     this.lens.color.copy(this.lensColor).multiplyScalar(1 + this.hitFlash * 5 + charge * (3 + 2 * Math.sin(time * 45)));
@@ -110,7 +130,8 @@ export class Drone implements CombatTarget {
   }
 
   private buildMesh(): void {
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 18), SHELL);
+    const skin = this.bounces ? BUOY : SHELL;
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 18), skin);
     shell.scale.set(1.05, 0.82, 1);
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.24, 20), DARK);
     barrel.rotation.x = Math.PI / 2;
@@ -118,19 +139,31 @@ export class Drone implements CombatTarget {
     this.eye.position.z = 0.42;
     const band = new THREE.Mesh(
       new THREE.TorusGeometry(0.345, 0.018, 8, 32),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(PALETTE.magenta).multiplyScalar(1.6) }),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(this.bounces ? 0x3fe6ff : PALETTE.magenta).multiplyScalar(1.6) }),
     );
     band.rotation.x = Math.PI / 2;
     this.body.add(shell, barrel, this.eye, band);
-    for (const side of [-1, 1]) this.addRotor(side);
+    for (const side of [-1, 1]) this.addRotor(side, skin);
+    if (this.bounces) this.addPad();
     this.group.add(this.body);
     this.group.traverse((child) => { child.castShadow = child instanceof THREE.Mesh; });
   }
 
-  private addRotor(side: number): void {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.09), SHELL);
+  /** aro de luz debajo: anticipa que se puede usar de apoyo. */
+  private addPad(): void {
+    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3fe6ff).multiplyScalar(1.5) });
+    for (const [radius, y] of [[0.52, -0.3], [0.36, -0.42]]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.02, 8, 36), material);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y;
+      this.group.add(ring);
+    }
+  }
+
+  private addRotor(side: number, skin: THREE.Material): void {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.09), skin);
     arm.position.set(side * 0.45, 0.12, 0);
-    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.022, 8, 28), SHELL);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.022, 8, 28), skin);
     guard.rotation.x = Math.PI / 2;
     guard.position.set(side * 0.68, 0.18, 0);
     const rotor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.012, 0.05), DARK);

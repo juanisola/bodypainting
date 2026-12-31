@@ -1,7 +1,6 @@
 {
   "startX": 4.2,
   "startY": 0,
-  "killY": -9,
   "elevatorX": 157.2,
   "elevatorY": 8,
   "arena": {"left": 134, "right": 153, "trigger": 137.5, "floor": 8, "storm": [138, 142, 146, 150]},
@@ -39,8 +38,8 @@
     {"x": 116.4, "groundY": 8, "fuseX": 115}
   ],
   "drones": [
-    {"x": 27, "y": 2.4, "range": 1.6},
-    {"x": 43, "y": 4.4, "range": 2},
+    {"x": 37, "y": 3.2, "range": 0.8},
+    {"x": 44.2, "y": 4.4, "range": 1.4},
     {"x": 64, "y": 1.4, "range": 2.6},
     {"x": 73.8, "y": 2, "range": 1},
     {"x": 82.8, "y": 5.2, "range": 1.2},

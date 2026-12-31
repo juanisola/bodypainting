@@ -1,8 +1,6 @@
-/* portada del telefono: titulo arriba, jugar bien grande y el resto en una barra al alcance del pulgar. */
+/* portada del telefono: titulo arriba y, al alcance del pulgar, una consola con una bocina por opcion. */
 @media (max-height: 520px), (orientation: portrait) {
   .menu-column {
-    --bar: calc(74px + var(--edge-bottom) * 0.6);
-
     inset: 0;
     width: auto;
     padding: 0;
@@ -25,69 +23,86 @@
     inset: auto 0 0;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
-    height: var(--bar);
-    padding: 0 max(6px, env(safe-area-inset-right)) calc(var(--edge-bottom) * 0.6) max(6px, env(safe-area-inset-left));
-    background: rgb(10 5 22 / 92%);
-    border-top: 1px solid rgb(182 140 255 / 35%);
+    padding: 12px max(6px, env(safe-area-inset-right)) calc(var(--edge-bottom) * 0.6 + 6px) max(6px, env(safe-area-inset-left));
+    background: linear-gradient(rgb(7 3 18 / 60%), rgb(7 3 18 / 73%)), url('../assets/ui/console.webp') center / cover;
+    border-top: 2px solid #a55bff;
+    box-shadow: 0 -6px 26px rgb(120 50 255 / 35%);
   }
 
   .menu-item {
     display: grid;
-    gap: 5px;
-    place-content: center;
-    justify-items: center;
-    min-height: 60px;
+    grid-template-rows: 56px auto;
+    gap: 4px;
+    place-content: start center;
+    place-items: center;
+    min-height: 0;
     padding: 0;
-    color: #d9ccf5;
-    font: 700 11.5px/1.2 var(--font);
+    color: #fff;
+    font: 700 11.5px/1.3 var(--font);
     letter-spacing: 0;
   }
 
   .menu-item svg {
+    position: relative;
     display: block;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     fill: none;
     stroke: currentcolor;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 1.9;
+    stroke-width: 2.2;
   }
 
+  /* la marca del menu de escritorio pasa a ser la bocina de cada opcion. */
   .menu-item::before {
-    display: none;
+    inset: 0 auto auto calc(50% - 28px);
+    width: 56px;
+    height: 56px;
+    border: 0;
+    background: url('../assets/ui/speaker-off.webp') center / contain;
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 
   .menu-item.is-current span {
     transform: none;
   }
 
-  .menu-item:active,
-  .menu-item:focus-visible,
-  .menu-item[aria-pressed='true'] {
-    color: #ff8fd2;
+  .menu-item:active::before,
+  .menu-item[aria-pressed='true']::before {
+    background: url('../assets/ui/speaker-on.webp') center / contain;
   }
 
-  /* la opcion elegida se marca con color: la gota quedaba encima de la palabra de al lado. */
+  /* la opcion elegida se marca con su bocina encendida: la gota quedaba encima de la palabra de al lado. */
   .menu-item[data-form][aria-pressed='true'] span::after {
     display: none;
   }
 
   #menu-play {
     position: absolute;
-    right: 24px;
-    bottom: calc(100% + 16px);
-    left: 24px;
+    right: 18px;
+    bottom: calc(100% + 12px);
+    left: 18px;
+    grid-template-rows: auto;
+    place-content: center;
     width: auto;
-    min-height: 66px;
-    background: #8b3dff;
-    color: #fff;
-    font: 700 40px/1 var(--paint-font);
-    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    aspect-ratio: 7.8 / 2.1;
+    font: 700 42px/1 var(--paint-font);
+    letter-spacing: 0.06em;
+    text-shadow: 0 0 14px rgb(165 91 255 / 95%), 0 2px 3px #0b0420;
   }
 
-  #menu-play:active {
-    background: #7426e6;
+  #menu-play::before {
+    inset: 0;
+    width: auto;
+    height: auto;
+    background: url('../assets/ui/play.webp') center / 100% 100%;
+  }
+
+  #menu-play:active::before {
+    filter: brightness(1.5);
   }
 
   .menu-card {
@@ -107,8 +122,8 @@
 
 /* con el dedo el foco no guia a nadie: solo se marca si hay mouse o teclado. */
 @media (hover: hover) and (max-height: 520px), (hover: hover) and (orientation: portrait) {
-  #menu-play:focus-visible {
-    background: #7426e6;
+  .menu-item:focus-visible::before {
+    filter: brightness(1.5);
   }
 }
 
@@ -137,17 +152,22 @@
     justify-content: center;
   }
 
+  /* seis nombres largos no entran en una fila: van en dos, sin achicar la letra. */
+  .menu-levels {
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: row;
+    row-gap: 10px;
+  }
+
   #menu-play {
-    right: max(24px, 50vw - 220px);
-    left: max(24px, 50vw - 220px);
+    right: max(18px, 50vw - 220px);
+    left: max(18px, 50vw - 220px);
   }
 }
 
-/* acostado: titulo y boton a la izquierda, con el dibujo al lado de cada palabra. */
+/* acostado: titulo y boton a la izquierda, con la consola a todo lo ancho. */
 @media (max-height: 520px) and (orientation: landscape) {
   .menu-column {
-    --bar: calc(58px + var(--edge-bottom) * 0.4);
-
     left: 0;
   }
 
@@ -161,22 +181,15 @@
   }
 
   .menu-list {
-    padding-bottom: calc(var(--edge-bottom) * 0.4);
-  }
-
-  .menu-item {
-    grid-auto-flow: column;
-    align-items: center;
-    gap: 8px;
-    min-height: 56px;
-    font-size: 13px;
+    padding-top: 8px;
+    padding-bottom: calc(var(--edge-bottom) * 0.4 + 2px);
   }
 
   #menu-play {
     right: auto;
-    left: calc(var(--edge) + 16px);
-    width: clamp(210px, 74vh, 330px);
-    min-height: 58px;
+    bottom: calc(100% + 8px);
+    left: calc(var(--edge) + 8px);
+    width: clamp(210px, 74vh, 300px);
     font-size: 36px;
   }
 

@@ -154,6 +154,7 @@ float flicker(float seed, float time) {
 const PANEL_FRAGMENT = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform float uTime;
+uniform float uPower;
 varying vec4 vTint;
 varying vec2 vMap;
 varying vec3 vWorld;
@@ -162,26 +163,28 @@ void main() {
   vec3 color = vec3(0.012, 0.012, 0.026);
   if (vTint.a < 1.0) {
     vec3 tube = texture2D(uAtlas, vMap).rgb;
-    color += tube * 1.5 * flicker(vTint.a * 2.0, uTime);
+    color += tube * mix(0.05, 1.5, uPower) * flicker(vTint.a * 2.0, uTime);
   }
   gl_FragColor = vec4(color, 1.0);
 }`;
 
 const GLOW_FRAGMENT = /* glsl */ `
 uniform float uTime;
+uniform float uPower;
 varying vec4 vTint;
 varying vec2 vMap;
 varying vec3 vWorld;
 ${FLICKER}
 void main() {
   float reach = max(0.0, 1.0 - length(vMap - 0.5) * 2.0);
-  gl_FragColor = vec4(vTint.rgb * reach * reach * 0.2 * flicker((vTint.a - 1.0) * 2.0, uTime), 1.0);
+  gl_FragColor = vec4(vTint.rgb * reach * reach * 0.2 * uPower * flicker((vTint.a - 1.0) * 2.0, uTime), 1.0);
 }`;
 
 /** carteles luminosos detras de las azoteas: dan color al aire y al piso mojado. */
 export class NeonSigns {
   readonly group = new THREE.Group();
   private readonly time = { value: 0 };
+  private readonly power = { value: 1 };
 
   constructor() {
     const solids: THREE.BufferGeometry[] = [];
@@ -193,7 +196,7 @@ export class NeonSigns {
       const size = sign.height * GLOW_SCALE * (sign.wide ? 1.6 : 1);
       glows.push(tag(new THREE.PlaneGeometry(size, size).translate(sign.x, sign.y, sign.z + 0.3), color, 1, seed));
     });
-    const uniforms = { uTime: this.time };
+    const uniforms = { uTime: this.time, uPower: this.power };
     const panels = new THREE.Mesh(mergeGeometries(solids), new THREE.ShaderMaterial({
       vertexShader: VERTEX, fragmentShader: PANEL_FRAGMENT, uniforms: { ...uniforms, uAtlas: { value: createAtlas() } },
     }));
@@ -204,7 +207,8 @@ export class NeonSigns {
     this.group.add(panels, halo);
   }
 
-  update(time: number): void {
+  update(time: number, power: number): void {
+    this.power.value = power;
     this.time.value = time;
   }
 }

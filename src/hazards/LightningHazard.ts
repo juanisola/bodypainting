@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LIGHTNING } from '../config/gameConfig';
 import { PALETTE } from '../config/palette';
+import type { BeatClock } from '../core/BeatClock';
 import type { EventBus } from '../core/EventBus';
 import type { LightningSpec } from '../level/levelData';
 import type { Box } from '../physics/collision';
@@ -16,24 +17,29 @@ export class LightningHazard {
   readonly group = new THREE.Group();
   readonly damageBox: Box;
   phase: Phase = 'idle';
-  private readonly bolt = new BoltRibbon(LIGHTNING.height, 0.62, 0x4a8dff);
-  private readonly column = createWarningColumn(LIGHTNING.height, LIGHTNING.halfWidth);
+  private readonly bolt: BoltRibbon;
+  private readonly column: ReturnType<typeof createWarningColumn>;
   private readonly disc = createWarningDisc(LIGHTNING.halfWidth);
-  private readonly coil = createCoil();
+  private readonly coil: ReturnType<typeof createCoil>;
   private clock: number;
   private running: boolean;
   private reshapeTimer = 0;
 
   /** en modo a pedido espera a que alguien lo llame en lugar de repetirse. */
   constructor(private readonly spec: LightningSpec, private readonly events: EventBus, private readonly onDemand = false) {
+    const height = spec.height ?? LIGHTNING.height;
+    this.bolt = new BoltRibbon(height, 0.62, 0x4a8dff);
+    this.column = createWarningColumn(height, LIGHTNING.halfWidth);
+    // con poco alto la bobina cuelga del balcon de arriba y no lleva mastil.
+    this.coil = createCoil(spec.height === undefined);
     this.running = !onDemand;
     this.clock = spec.period - spec.delay;
     this.damageBox = {
       minX: spec.x - LIGHTNING.halfWidth, maxX: spec.x + LIGHTNING.halfWidth,
-      minY: spec.groundY, maxY: spec.groundY + LIGHTNING.height,
+      minY: spec.groundY, maxY: spec.groundY + height,
     };
     this.group.position.set(spec.x, spec.groundY, 0);
-    this.coil.group.position.y = LIGHTNING.height;
+    this.coil.group.position.y = height;
     this.group.add(this.bolt.mesh, this.column, this.disc, this.coil.group);
     this.applyPhase(0);
   }
@@ -65,15 +71,19 @@ export class LightningHazard {
     this.applyPhase(0);
   }
 
-  /** avanza el ciclo; audible evita sonar cuando esta fuera de pantalla. */
-  update(delta: number, audible: boolean): void {
+  /** avanza el ciclo; audible evita sonar cuando esta fuera de pantalla. los rayos a tempo siguen al reloj de la musica. */
+  update(delta: number, audible: boolean, clock: BeatClock): void {
     if (!this.running) return;
     if (this.onDemand && this.clock + delta >= this.spec.period) {
       this.reset();
       return;
     }
-    this.clock = (this.clock + delta) % this.spec.period;
-    const strikeStart = this.spec.period - LIGHTNING.strikeTime;
+    const { beats } = this.spec;
+    const period = beats ? beats.every * clock.beatSeconds : this.spec.period;
+    const strikeStart = period - LIGHTNING.strikeTime;
+    // a tempo, la descarga empieza justo en su pulso.
+    if (beats) this.clock = (strikeStart - clock.secondsUntil(beats.every, beats.offset) + period) % period;
+    else this.clock = (this.clock + delta) % period;
     const warnStart = strikeStart - LIGHTNING.warnTime;
     const next: Phase = this.clock >= strikeStart ? 'strike' : this.clock >= warnStart ? 'warn' : 'idle';
     if (next !== this.phase) this.enterPhase(next, audible);

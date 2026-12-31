@@ -11,7 +11,7 @@ def platform(kit, spec):
         builder(kit, spec['x'], spec['top'], spec['width'], spec['height'], np.random.default_rng(int(spec['x'] * 10)))
 
 
-def roof(kit, x, top, width, height, rng):
+def roof(kit, x, top, width, height, rng, rows=3):
     center = x + width / 2
     # piso en losas con juntas: el plano jugable se lee por la moldura luminosa del canto.
     slabs = max(2, round(width / 2.4))
@@ -24,7 +24,7 @@ def roof(kit, x, top, width, height, rng):
     for i in range(int(width / 0.9)):
         kit.drum('chrome', (x + 0.5 + i * 0.9, top - 0.55, FRONT + 0.04), 0.035, 0.04, 'z', 0.01, 8)
     kit.box('concreteDark', (center, top - height / 2 - 0.4, -0.9), (width - 0.3, height, 4.4), 0.04, 0.7)
-    facade(kit, x, top, width, rng)
+    facade(kit, x, top, width, rng, rows)
     parapet(kit, x, top, width)
 
 
@@ -40,7 +40,7 @@ def parapet(kit, x, top, width):
         kit.tube('metal', [(x + 0.1, top + y, z), (x + width - 0.1, top + y, z)], 0.024, 8)
 
 
-def facade(kit, x, top, width, rng):
+def facade(kit, x, top, width, rng, rows=3):
     bays = max(1, round(width / 3.1))
     step = width / bays
     z = FRONT - 0.45
@@ -53,7 +53,7 @@ def facade(kit, x, top, width, rng):
                 kit.drum('chrome', (px + dx, top - 1.15 + dy, z + 0.47), 0.04, 0.04, 'z', 0.012, 8)
     for i in range(bays):
         cx, inner = x + step * (i + 0.5), step - 0.7
-        for row in range(3):
+        for row in range(rows):
             y = top - 2 - row * 2.35
             [window_bay, vent_bay, panel_bay][(i * 2 + row + int(x)) % 3](kit, cx, y, z, inner, rng)
             kit.box('metalDark', (cx, y - 1.15, z + 0.06), (inner + 0.1, 0.16, 0.36), 0.04, 0.6)

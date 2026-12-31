@@ -23,10 +23,11 @@ import { EventBus } from './EventBus';
 import { GameLoop } from './GameLoop';
 import { Input } from './Input';
 import { damp } from './math';
-import { saveRecord } from './preferences';
+import { Run } from './Run';
 import { SettingsStore, type GameSettings } from './settings';
 import { watchSize } from './viewport';
-import { World } from './World';
+import type { LevelId } from '../level/levelData';
+import { World, type Entry } from './World';
 
 type GameState = 'title' | 'briefing' | 'playing' | 'paused' | 'riding' | 'victory' | 'gameOver';
 
@@ -58,16 +59,11 @@ export class Game {
   private readonly menuStage: MenuStage;
   private state: GameState = 'title';
   private time = 0;
-  private playTime = 0;
+  private readonly run = new Run();
   private rideTimer = 0;
   private paintMood = 0;
   private needsFrame = true;
   private isResized = false;
-  /** una practica o un reintento no recorren todo el nivel y no cuentan para la marca. */
-  private isFullRun = true;
-  /** la partida elegida espera a que se lean los controles. */
-  private startsAtArena = false;
-  private isRecord = false;
 
   constructor(canvas: HTMLCanvasElement, assets: GameAssets) {
     this.reflection = new Reflection(this.atmosphere.unreflected);
@@ -81,14 +77,17 @@ export class Game {
     this.world = new World(assets, this.reflection.uniforms, this.events, this.cameraRig);
     this.menuStage = new MenuStage(assets.cast.portrait, canvas);
     this.screens = new Screens({
-      start: () => this.prepare(),
-      practice: () => this.prepare(true),
+      // en la portada es el nivel principal; en el cierre, el que se acaba de jugar.
+      start: () => this.prepare(this.state === 'title' ? 'azoteas' : this.run.level),
+      practice: () => this.prepare('azoteas', 'arena'),
       begin: () => this.begin(),
-      retry: () => this.start(this.world.boss.isFighting),
+      next: () => this.prepare(this.run.next),
+      retry: () => this.start(this.run.level, this.world.retryEntry),
       resume: () => this.resume(),
       menu: () => this.openMenu(),
     });
     this.menu = new MainMenu({
+      play: (level) => this.prepare(level),
       selectForm: (painted) => this.menuStage.setPainted(painted),
       setCloseUp: (close) => { this.cameraRig.closeUp = close; },
     });
@@ -111,7 +110,7 @@ export class Game {
   }
 
   /** arranca el bucle principal cuando la placa de video ya tiene todo preparado. */
-  async run(): Promise<void> {
+  async launch(): Promise<void> {
     await this.renderer.warmUp();
     new GameLoop((delta) => this.update(delta), (rawDelta) => {
       // en pausa la imagen no cambia: dibujarla una vez alcanza y el telefono descansa.
@@ -157,23 +156,24 @@ export class Game {
   }
 
   private openMenu(): void {
+    this.world.load('azoteas');
     this.enter(true);
     this.menu.refresh();
     this.setState('title');
   }
 
   /** reinicia el mundo y pone en escena a la protagonista de cerca o a la de la partida. */
-  private enter(onStage: boolean, atArena = false): void {
-    this.world.reset(atArena);
+  private enter(onStage: boolean, entry: Entry = 'start'): void {
+    this.world.reset(entry);
     const { body } = this.world.player;
     this.cameraRig.snapTo(body.x, body.y);
     this.menuStage.setVisible(onStage, body.x, body.y);
   }
 
   /** la primera vez muestra los controles; despues va directo a la partida. */
-  private prepare(atArena = false): void {
-    if (!this.settings.value.showControls) return this.start(atArena);
-    this.startsAtArena = atArena;
+  private prepare(level: LevelId, entry: Entry = 'start'): void {
+    if (!this.settings.value.showControls) return this.start(level, entry);
+    this.run.choose(level, entry);
     if (this.state !== 'title') this.enter(true);
     this.screens.setTouch(this.touch.isTouchDevice);
     this.setState('briefing');
@@ -182,15 +182,14 @@ export class Game {
   private begin(): void {
     this.settings.update({ showControls: false });
     this.panel.show(this.settings.value);
-    this.start(this.startsAtArena);
+    this.start(this.run.level, this.run.entry);
   }
 
-  /** con el indicador activo empieza en la puerta de la pelea final. */
-  private start(atArena = false): void {
+  private start(level: LevelId = 'azoteas', entry: Entry = 'start'): void {
     this.audio.unlock();
-    this.enter(false, atArena);
-    this.playTime = 0;
-    this.isFullRun = !atArena;
+    this.run.choose(level, entry);
+    this.world.load(level);
+    this.enter(false, entry);
     this.setState('playing');
   }
 
@@ -211,7 +210,7 @@ export class Game {
       title: 'title', briefing: 'controls', paused: 'pause', victory: 'victory', gameOver: 'gameOver',
     };
     this.screens.show(screens[state] ?? null, {
-      playTime: this.playTime, isRecord: this.isRecord, lostToShadow: this.world.boss.isFighting,
+      playTime: this.run.time, isRecord: this.run.isRecord, lostToShadow: this.world.boss.isFighting, level: this.world.spec,
     });
     const isPlaying = state === 'playing';
     this.audio.setPlaying(isPlaying);
@@ -232,9 +231,10 @@ export class Game {
       return;
     }
     this.time += delta;
+    this.audio.score(this.world.spec.bpm, this.world.hasDrums);
     if (this.state === 'playing') {
-      this.playTime += delta;
-      this.world.update(delta, this.time, this.input);
+      this.run.time += delta;
+      this.world.update(delta, this.time, this.input, this.audio.beat);
     } else {
       this.world.updateAmbient(delta, this.time, this.audio.beat);
     }
@@ -259,7 +259,7 @@ export class Game {
     const skipped = this.rideTimer > 2 && this.input.consumePress('jump');
     const isOver = this.world.player.danceTime >= DANCE_TIME || this.rideTimer > RIDE_LIMIT;
     if (!isOver && !skipped) return;
-    this.isRecord = this.isFullRun && saveRecord(this.playTime);
+    this.run.finish();
     this.events.emit('victory');
     this.setState('victory');
   }
@@ -291,10 +291,10 @@ export class Game {
     this.followPlayer(closeness, delta);
     const { x, y } = this.cameraRig;
     this.lights.update(delta, x, y, player, level, isOnStage);
-    this.atmosphere.update(this.time, x, y, this.effects.distantFlash);
-    this.reflection.follow(level.roofHeightNear(x), delta, this.time);
+    this.atmosphere.update(this.time, x, y, this.effects.distantFlash, level.cityPower);
+    this.reflection.follow(level.roofHeightNear(x, y), delta, this.time);
     this.paintMood = damp(this.paintMood, (isOnStage ? this.menuStage : player).isPainted ? 1 : 0, 5, delta);
     this.renderer.setMood(this.time, this.effects.hurt, this.paintMood);
-    this.hud.update(player, boss);
+    this.hud.update(player, boss, this.world.tip);
   }
 }

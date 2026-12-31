@@ -55,7 +55,19 @@ La cámara (distancia, altura, adelanto y rapidez) y los gráficos (automático,
 
 ## Jefa final
 
-La sombra aparece en la última azotea y el ascensor se abre al vencerla. Tiene tres fases: medias lunas, embestida y salto; después suma rayos; al final, reflejos que atacan desde los extremos. Sus ataques están en `src/boss/shadowMoves.ts` y sus valores en `SHADOW`, dentro de `src/config/gameConfig.ts`. Desde el menú se puede practicar la pelea sin jugar el nivel.
+La sombra aparece en la última azotea y el ascensor se abre al vencerla. Tiene tres fases: medias lunas, embestida y salto; después suma rayos; al final, reflejos que atacan desde los extremos. Sus ataques están en `src/boss/shadowMoves.ts` y sus valores en `SHADOW`, dentro de `src/config/gameConfig.ts`. Desde el menú, en Niveles, se puede practicar la pelea sin jugar el nivel.
+
+## Niveles
+
+"Jugar" abre siempre las azoteas, el nivel principal. En Niveles hay tres más, sin nada que desbloquear:
+
+- Marea negra: subida por el hueco de un edificio mientras sube la pintura. Se rebota en los drones celestes.
+- Apagón: la ciudad está a oscuras y los carteles encendidos son las plataformas.
+- Ensayo general: rayos, plataformas y disparos siguen el pulso de la música.
+
+Cada uno es un archivo de datos en `src/level/levels/` con sus plataformas, peligros y su `bpm`. `BeatClock.ts` lleva ese pulso y lo toma de la música cuando suena. Para usar otra canción en Ensayo general alcanza con reemplazar la pista y poner su tempo en `bpm`; hoy es 120.
+
+Medidas para que un salto obligatorio sea cómodo en el teléfono: hasta 3 m de hueco y 2,5 m de altura.
 
 ## Estructura
 
@@ -68,7 +80,8 @@ src/
   config/             ajustes de juego y colores
   core/               estados, bucle, entrada, audio y reglas
   physics/            colisiones compartidas
-  level/              datos del nivel, escenario y ascensor
+  level/              niveles, plataformas, carteles, marea y ascensor
+    levels/           datos de cada nivel extra
   hazards/            rayos y barreras electricas
   entities/           jugador, vida, energia, escudo, ataques, drones, disparos enemigos y objetos
   boss/               jefa final: reglas, ataques por fase y siluetas
@@ -81,10 +94,11 @@ src/
   styles/             hojas de estilo
 tools/world/          generador del escenario en blender (python)
 tools/models/         compresor de modelos glb
+tools/ui/             generador de las bocinas de los controles y del menu del telefono
 licenses/             licencias de terceros
 ```
 
-Las medidas del nivel están en `src/level/level.json` y el balance en `src/config/gameConfig.ts`.
+Las medidas del nivel principal están en `src/level/level.json` y el balance en `src/config/gameConfig.ts`.
 
 ## Animación
 
@@ -109,13 +123,17 @@ El departamento y las azoteas se modelan por código y su luz se calcula en Blen
 pip install bpy numpy scipy opencv-python pillow
 python tools/world/textures.py src/assets/world
 python tools/world/build.py . 40
+python tools/world/modules.py . 32 src/assets/world/modules.glb
 ```
+
+`modules.py` hornea las piezas sueltas con las que `ModuleKit.ts` arma los niveles extra.
 
 El resultado pesa casi el doble que el incluido. Para comprimirlo:
 
 ```bash
 npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
 node tools/models/compress.mjs src/assets/world/world.glb src/assets/world/world.glb
+node tools/models/compress.mjs src/assets/world/modules.glb src/assets/world/modules.glb
 ```
 
 El departamento sigue la sala de emiliaoficial.com: la estructura está en `apartment.py` y los objetos en `lounge.py`.

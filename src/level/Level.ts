@@ -1,23 +1,30 @@
 import * as THREE from 'three';
+import { BeatClock } from '../core/BeatClock';
 import type { EventBus } from '../core/EventBus';
+import { damp } from '../core/math';
 import { Barrier } from '../hazards/Barrier';
+import type { Fuse } from '../hazards/Fuse';
 import { LightningHazard } from '../hazards/LightningHazard';
 import { createSolid, type Solid } from '../physics/collision';
 import type { LevelMaterials, WorldMaterials } from '../render/worldMaterials';
-import { Elevator } from './Elevator';
 import { ArenaGate } from './ArenaGate';
-import type { LevelSpec, PlatformSpec } from './levelData';
+import { Elevator } from './Elevator';
+import type { Exit } from './Exit';
+import { GiantSpeaker } from './GiantSpeaker';
+import type { LevelSpec, PlatformKind } from './levelData';
+import { Mover } from './Mover';
+import { PowerGrid } from './PowerGrid';
+import { SoloLamps } from './SoloLamps';
+import { SpotMark } from './SpotMark';
 import { StageWall } from './StageWall';
+import { Tide } from './Tide';
 import { dressWorld } from './worldMeshes';
 
 /** deja lugar para la demora mas larga con la que se encadenan los rayos pedidos. */
 const STORM_CYCLE = 4;
-
-interface Mover {
-  readonly spec: PlatformSpec;
-  readonly solid: Solid;
-  readonly mesh: THREE.Object3D;
-}
+const ONE_WAY: ReadonlySet<PlatformKind> = new Set(['gantry', 'mover', 'balcony']);
+/** pisos de cemento mojado, los unicos que reflejan. */
+const MIRRORS: ReadonlySet<PlatformKind> = new Set(['roof', 'interior', 'balcony']);
 
 /** lo que necesita el nivel para mostrarse. */
 export interface LevelLook {
@@ -33,39 +40,53 @@ export class Level {
   readonly lightning: LightningHazard[];
   /** rayos que solo caen cuando la jefa los pide; tambien figuran en lightning. */
   readonly storm: LightningHazard[];
-  private readonly gates: readonly ArenaGate[];
   readonly barriers: Barrier[];
-  readonly elevator: Elevator;
+  /** todo lo que reacciona a un disparo sin ser un enemigo. */
+  readonly fuses: readonly Fuse[];
+  readonly exit: Exit;
+  readonly tide: Tide | null;
+  readonly clock: BeatClock;
+  private readonly gates: readonly ArenaGate[];
+  private readonly grid: PowerGrid;
+  private readonly solo: SoloLamps | null;
   private readonly movers: Mover[] = [];
-  private readonly stages = [new StageWall(65, 0.1, 15, 6.2), new StageWall(143.5, 8.9, 15, 6)];
-  private clock = 0;
+  private readonly screens: readonly StageWall[];
+  private readonly speakers: readonly GiantSpeaker[];
+  private seconds = 0;
+  /** luz de la ciudad, de cero a uno. */
+  cityPower = 1;
+  private isCityLit = true;
 
-  constructor(readonly spec: LevelSpec, look: LevelLook, events: EventBus) {
+  constructor(readonly spec: LevelSpec, look: LevelLook, private readonly events: EventBus) {
+    this.clock = new BeatClock(spec.bpm);
     this.buildSolids(dressWorld(look.scene, look.level));
-    this.group.add(look.scene);
-    const { storm, floor, left, right } = spec.arena;
-    this.storm = storm.map((x) => new LightningHazard({ x, groundY: floor, period: STORM_CYCLE, delay: 0 }, events, true));
+    const { arena } = spec;
+    this.storm = (arena?.storm ?? []).map((x) => new LightningHazard({ x, groundY: arena!.floor, period: STORM_CYCLE, delay: 0 }, events, true));
     this.lightning = [...spec.lightning.map((item) => new LightningHazard(item, events)), ...this.storm];
     this.barriers = spec.barriers.map((item) => new Barrier(item, events));
-    this.elevator = new Elevator(spec.elevatorX, spec.elevatorY, look.parts);
-    for (const hazard of this.lightning) this.group.add(hazard.group);
-    for (const barrier of this.barriers) {
-      this.group.add(barrier.group);
-      this.solids.push(barrier.solid);
-    }
+    this.exit = spec.spotlight ? new SpotMark(spec.elevatorX, spec.elevatorY) : new Elevator(spec.elevatorX, spec.elevatorY, look.parts);
     // una de cada lado: sin la derecha se podia dejar atras a la jefa y quedar contra el borde de la azotea.
-    this.gates = [left - 0.4, right + 0.6].map((x) => new ArenaGate(x, floor));
-    this.solids.push(...this.gates.map(({ solid }) => solid));
-    this.group.add(this.elevator.group, ...this.gates.map(({ group }) => group), ...this.stages.map(({ mesh }) => mesh));
+    this.gates = arena ? [arena.left - 0.4, arena.right + 0.6].map((x) => new ArenaGate(x, arena.floor)) : [];
+    this.grid = new PowerGrid(spec, this.lightning, events);
+    this.solo = spec.solo ? new SoloLamps(spec.solo, events, (sign) => this.grid.open(sign)) : null;
+    this.tide = spec.tide ? new Tide(spec.tide, events) : null;
+    this.screens = spec.screens.map(({ x, y, width, height }) => new StageWall(x, y, width, height));
+    this.speakers = (spec.speakers ?? []).map((place) => new GiantSpeaker(place, look.parts));
+    this.fuses = [...this.barriers, ...this.grid.panels, ...(this.solo?.lamps ?? [])];
+    this.solids.push(...[...this.barriers, ...this.gates].map(({ solid }) => solid), ...this.grid.solids);
+    this.group.add(look.scene, this.exit.group, this.grid.group, ...this.screens.map(({ mesh }) => mesh));
+    for (const part of [...this.lightning, ...this.barriers, ...this.gates, ...this.speakers, this.solo, this.tide]) if (part) this.group.add(part.group);
   }
 
-  /** altura del piso reflectante mas cercano: el departamento o una azotea. */
-  roofHeightNear(x: number): number {
+  /** altura del piso reflectante mas cercano. */
+  roofHeightNear(x: number, y: number): number {
     let best = Infinity;
     let height = 0;
     for (const { kind, x: left, width, top } of this.spec.platforms) {
-      if (kind !== 'roof' && kind !== 'interior') continue;
-      const distance = Math.max(left - x, x - left - width, 0);
+      if (!MIRRORS.has(kind)) continue;
+      const aside = Math.max(left - x, x - left - width, 0);
+      // la distancia vertical solo desempata: en un hueco hay un piso encima del otro.
+      const distance = aside + Math.abs(top - y) * 0.3;
       if (distance >= best) continue;
       best = distance;
       height = top;
@@ -73,10 +94,24 @@ export class Level {
     return height;
   }
 
+  /** debajo de esta altura se considera caida. */
+  fallLimit(x: number): number {
+    let limit = -Infinity;
+    for (const fall of this.spec.falls) if (x >= fall.x) limit = fall.y;
+    return limit;
+  }
+
   reset(): void {
-    this.clock = 0;
-    this.elevator.reset();
+    this.seconds = 0;
+    this.clock.reset();
+    this.isCityLit = this.spec.blackoutUntil === undefined;
+    this.cityPower = Number(this.isCityLit);
+    this.exit.reset();
+    if (!this.spec.arena) this.exit.unlock();
     this.closeArena(false);
+    this.grid.reset();
+    this.solo?.reset();
+    this.tide?.rewind(-Infinity);
     for (const hazard of this.storm) hazard.reset();
     for (const barrier of this.barriers) barrier.reset();
   }
@@ -86,42 +121,43 @@ export class Level {
     for (const gate of this.gates) gate.setClosed(closed);
   }
 
-  update(delta: number, time: number, focusX: number): void {
-    this.clock += delta;
-    this.updateMovers();
-    for (const stage of this.stages) stage.update(time);
-    this.stages[1].setBlaze(Number(this.gates[0].solid.active), delta);
+  /** music es el pulso que esta sonando, o nulo sin sonido. */
+  update(delta: number, time: number, focusX: number, music: number | null): void {
+    this.seconds += delta;
+    this.clock.update(delta, music);
+    const { pulse } = this.clock;
+    for (const mover of this.movers) mover.update(this.seconds, this.clock);
+    for (const screen of this.screens) screen.update(time);
+    if (this.gates.length > 0) this.screens[this.screens.length - 1].setBlaze(Number(this.gates[0].solid.active), delta);
+    for (const speaker of this.speakers) speaker.update(pulse);
     for (const gate of this.gates) gate.update(delta);
-    this.elevator.update(delta, time);
+    this.exit.update(delta, time);
     for (const barrier of this.barriers) barrier.update(delta);
-    for (const hazard of this.lightning) hazard.update(delta, Math.abs(hazard.x - focusX) < 10);
+    for (const hazard of this.lightning) hazard.update(delta, Math.abs(hazard.x - focusX) < 10, this.clock);
+    this.grid.update(delta, time, focusX);
+    this.solo?.update(delta, pulse);
+    this.updateCity(delta, focusX);
   }
 
-  private updateMovers(): void {
-    for (const { spec, solid, mesh } of this.movers) {
-      if (!spec.motion) continue;
-      const progress = (1 - Math.cos((this.clock / spec.motion.period) * Math.PI * 2)) / 2;
-      const left = spec.x + spec.motion.x * progress;
-      const top = spec.top + spec.motion.y * progress;
-      solid.deltaX = left - solid.minX;
-      solid.deltaY = top - solid.maxY;
-      solid.minX = left;
-      solid.maxX = left + spec.width;
-      solid.maxY = top;
-      solid.minY = top - spec.height;
-      mesh.position.set(left, top, 0);
+  /** la luz vuelve una sola vez, al llegar a la ultima azotea. */
+  private updateCity(delta: number, focusX: number): void {
+    const { blackoutUntil } = this.spec;
+    if (!this.isCityLit && blackoutUntil !== undefined && focusX >= blackoutUntil) {
+      this.isCityLit = true;
+      this.events.emit('cityLights', focusX, 0);
     }
+    this.cityPower = damp(this.cityPower, Number(this.isCityLit), 1.1, delta);
   }
 
   private buildSolids(meshes: readonly THREE.Group[]): void {
     for (const platform of this.spec.platforms) {
-      const oneWay = platform.kind === 'gantry' || platform.kind === 'mover';
-      const solid = createSolid(platform.x, platform.top, platform.width, platform.height, oneWay);
+      const { kind, motion } = platform;
+      const solid = createSolid(platform.x, platform.top, platform.width, platform.height, ONE_WAY.has(kind), !ONE_WAY.has(kind) || kind === 'balcony');
       this.solids.push(solid);
-      if (!platform.motion) continue;
+      if (!motion) continue;
       const mesh = meshes[this.movers.length];
       this.group.add(mesh);
-      this.movers.push({ spec: platform, solid, mesh });
+      this.movers.push(new Mover({ ...platform, motion }, solid, mesh));
     }
     // paredes invisibles en los extremos del recorrido.
     const first = this.spec.platforms[0];

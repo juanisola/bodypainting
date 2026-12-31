@@ -1,144 +1,161 @@
 import * as THREE from 'three';
+import { ShadowBoss } from '../boss/ShadowBoss';
+import { ShadowTroupe } from '../boss/ShadowTroupe';
+import type { CharacterModel } from '../character/CharacterModel';
 import { DAMAGE, PAINT, PLAYER } from '../config/gameConfig';
-import { Drone, type Sight } from '../entities/Drone';
-import { Pickup } from '../entities/Pickup';
+import type { Sight } from '../entities/Drone';
+import { EnemyShots } from '../entities/EnemyShots';
 import { MeleeStrike } from '../entities/MeleeStrike';
 import { Player } from '../entities/Player';
 import { Projectiles } from '../entities/Projectiles';
 import { SonicBeam } from '../entities/SonicBeam';
-import { ShieldBubble } from '../render/ShieldBubble';
-import { Level } from '../level/Level';
-import { LEVEL } from '../level/levelData';
-import type { CharacterModel } from '../character/CharacterModel';
-import { BEAT_SECONDS } from '../character/motion/danceSteps';
-import type { CombatTarget } from '../entities/CombatTarget';
-import { EnemyShots } from '../entities/EnemyShots';
-import { ShadowBoss } from '../boss/ShadowBoss';
-import { ShadowTroupe } from '../boss/ShadowTroupe';
-import { clamp, damp } from './math';
+import type { Level, LevelLook } from '../level/Level';
+import type { LevelId, LevelSpec, Place } from '../level/levelData';
+import { findLevel, MAIN_LEVEL } from '../level/levels';
+import { ModuleKit } from '../level/ModuleKit';
 import { bodyTouchesBox, circleTouchesBody } from '../physics/collision';
 import type { MirrorUniforms } from '../render/Reflection';
+import { ShieldBubble } from '../render/ShieldBubble';
 import { SpeakerGlow } from '../render/SpeakerGlow';
 import { createLevelMaterials, createWorldMaterials } from '../render/worldMaterials';
 import type { GameAssets } from './assets';
 import type { EventBus } from './EventBus';
+import { Finale } from './Finale';
 import type { Input } from './Input';
+import { LevelCast } from './LevelCast';
 
 const HEAL_AMOUNT = 35;
-/** paso tranquilo con el que entra al ascensor, en metros por segundo. */
-const WALK_SPEED = 1.4;
-/** de frente a camara, apenas de tres cuartos. */
-const DANCE_YAW = 0.15;
-/** pulsos de tolerancia para arrancar con el golpe, y cuanto puede apurar o demorar el paso sin que se note. */
-const START_WINDOW = 0.08;
-const MAX_NUDGE = 0.05;
+/** cuanto se apura la marea cuando la sombra se asoma. */
+const HAUNT_RUSH = 1.25;
+
+/** desde donde se empieza: el principio, el ultimo descanso o la puerta de la pelea final. */
+export type Entry = 'start' | 'checkpoint' | 'arena';
 
 /** reglas de la partida: relaciona al jugador con peligros, objetos y meta. */
 export class World {
   readonly group = new THREE.Group();
-  readonly level: Level;
   readonly player: Player;
+  readonly boss: ShadowBoss;
   private readonly projectiles: Projectiles;
   private readonly beam: SonicBeam;
   private readonly glow = new SpeakerGlow();
   private readonly bubble: ShieldBubble;
-  readonly boss: ShadowBoss;
   private readonly troupe: ShadowTroupe;
   private readonly enemyShots: EnemyShots;
-  private readonly targets: readonly CombatTarget[];
-  private readonly drones: readonly Drone[];
-  private readonly pickups: Pickup[];
-  private finished = false;
-  private boardingSpeed = 0;
+  private readonly melee: MeleeStrike;
+  private readonly finale: Finale;
+  private readonly casts = new Map<LevelId, LevelCast>();
+  private readonly look: Omit<LevelLook, 'scene'>;
+  private readonly kit: ModuleKit;
+  private cast: LevelCast;
+  private checkpoint: Place | null = null;
+  private isHaunted = false;
 
   constructor(assets: GameAssets, mirror: MirrorUniforms, private readonly events: EventBus, private readonly sight: Sight) {
-    this.level = new Level(LEVEL, {
-      scene: assets.world.scene,
-      level: createLevelMaterials(assets.world, assets.cast.player.cards, mirror),
-      parts: createWorldMaterials(assets.world),
-    }, events);
+    this.look = { level: createLevelMaterials(assets.world, assets.cast.player.cards, mirror), parts: createWorldMaterials(assets.world) };
+    this.kit = new ModuleKit(assets.world.modules);
+    this.cast = this.build(MAIN_LEVEL, assets.world.scene);
+    const arena = MAIN_LEVEL.arena!;
     this.projectiles = new Projectiles(events);
     this.beam = new SonicBeam(events);
-    this.drones = LEVEL.drones.map((spec) => new Drone(spec, events));
     this.enemyShots = new EnemyShots(events);
-    this.boss = new ShadowBoss(LEVEL.arena, this.level.storm, this.enemyShots, events);
-    this.troupe = new ShadowTroupe(assets.cast.shadow, this.boss, LEVEL.arena);
-    this.targets = [...this.drones, this.boss];
-    const melee = new MeleeStrike(events, this.level.solids, this.targets, this.level.barriers);
-    this.player = new Player(assets.cast.player, events, { projectiles: this.projectiles, beam: this.beam, melee });
+    this.boss = new ShadowBoss(arena, this.level.storm, this.enemyShots, events);
+    this.cast.addBoss(this.boss);
+    this.troupe = new ShadowTroupe(assets.cast.shadow, this.boss, arena);
+    this.melee = new MeleeStrike(events, this.cast);
+    this.player = new Player(assets.cast.player, events, { projectiles: this.projectiles, beam: this.beam, melee: this.melee });
+    this.finale = new Finale(this.player);
     this.bubble = new ShieldBubble(events);
-    this.pickups = LEVEL.pickups.map((spec) => new Pickup(spec));
-    this.group.add(this.level.group, this.projectiles.mesh, this.enemyShots.mesh, this.troupe.group, this.beam.mesh, this.glow.group, this.bubble.group, this.player.model.group);
-    for (const entity of [...this.drones, ...this.pickups]) this.group.add(entity.group);
+    this.group.add(this.projectiles.mesh, this.enemyShots.mesh, this.troupe.group, this.beam.mesh, this.glow.group, this.bubble.group, this.player.model.group);
     events.on('droneDestroyed', () => this.player.gainEnergy(PAINT.droneGain));
     events.on('shadowDefeated', () => this.openExit());
     events.on('paintStart', (x, y) => this.burstDrones(x, y));
     this.reset();
   }
 
-  /** con el indicador activo empieza en la puerta de la pelea final, para reintentar o practicar. */
-  reset(atArena = false): void {
-    this.finished = false;
-    this.level.reset();
+  get level(): Level {
+    return this.cast.level;
+  }
+
+  get spec(): LevelSpec {
+    return this.cast.spec;
+  }
+
+  /** ayuda de la zona donde esta parada; vacia si no hay ninguna. */
+  get tip(): string {
+    const { x, y } = this.player.body;
+    for (const tip of this.spec.tips ?? []) {
+      if (x > tip.minX && x < tip.maxX && y > tip.minY && y < tip.maxY) return tip.text;
+    }
+    return '';
+  }
+
+  /** en el puente del ensayo la base se corta. */
+  get hasDrums(): boolean {
+    const pause = this.spec.musicBreak;
+    return !pause || this.player.body.x < pause[0] || this.player.body.x > pause[1];
+  }
+
+  /** desde donde conviene reintentar despues de perder. */
+  get retryEntry(): Entry {
+    if (this.boss.isFighting) return 'arena';
+    return this.checkpoint ? 'checkpoint' : 'start';
+  }
+
+  /** los niveles extra se arman la primera vez que se eligen y despues quedan listos. */
+  load(id: LevelId): void {
+    if (id === this.spec.id) return;
+    this.cast.group.visible = false;
+    const spec = findLevel(id);
+    this.cast = this.casts.get(id) ?? this.build(spec, this.kit.assemble(spec));
+    this.cast.group.visible = true;
+    this.melee.field = this.cast;
+    this.checkpoint = null;
+    this.reset();
+  }
+
+  private build(spec: LevelSpec, scene: THREE.Group): LevelCast {
+    const cast = new LevelCast(spec, { ...this.look, scene }, this.events);
+    this.casts.set(spec.id, cast);
+    this.group.add(cast.group);
+    return cast;
+  }
+
+  reset(entry: Entry = 'start'): void {
+    this.finale.reset();
+    this.cast.reset();
     this.projectiles.reset();
     this.beam.reset();
     this.enemyShots.reset();
     this.boss.reset();
     this.troupe.reset();
-    for (const entity of [...this.drones, ...this.pickups]) entity.reset();
-    const { arena } = LEVEL;
-    if (atArena) this.player.spawn(arena.left - 4.6, arena.floor);
-    else this.player.spawn(LEVEL.startX, LEVEL.startY);
+    this.isHaunted = false;
+    if (entry === 'start') this.checkpoint = null;
+    const { arena, startX, startY } = this.spec;
+    if (entry === 'arena' && arena) this.player.spawn(arena.left - 4.6, arena.floor);
+    else this.player.spawn(this.checkpoint?.x ?? startX, this.checkpoint?.y ?? startY);
+    this.level.tide?.rewind(this.player.body.y);
   }
 
   /** mueve el escenario sin partida activa, para la portada y los finales. */
   updateAmbient(delta: number, time: number, beat: number | null): void {
-    this.level.update(delta, time, Infinity);
-    if (this.finished) {
-      this.boardElevator(delta, beat);
-    }
+    this.level.update(delta, time, Infinity, beat);
+    this.finale.update(delta, this.level.exit, beat);
     this.updateEntities(delta, time);
-  }
-
-  /** entra caminando; recien cuando llega al fondo empieza a contar el baile. */
-  private boardElevator(delta: number, beat: number | null): void {
-    const { player, level: { elevator } } = this;
-    const { body } = player;
-    body.y = elevator.y + elevator.lift + 0.06;
-    const gapX = elevator.x - body.x;
-    const gapZ = elevator.depth - player.depth;
-    const distance = Math.hypot(gapX, gapZ);
-    if (distance > 0.02) {
-      this.boardingSpeed = damp(this.boardingSpeed, Math.min(WALK_SPEED, distance * 4.5), 7, delta);
-      const step = Math.min(1, (this.boardingSpeed * delta) / distance);
-      body.x += gapX * step;
-      player.depth += gapZ * step;
-    }
-    // entra de espaldas y gira al llegar, como quien se sube a un ascensor de verdad.
-    player.rideYaw = distance > 0.3 ? Math.atan2(gapX, gapZ) : DANCE_YAW;
-    if (distance < 0.09) this.keepBeat(delta, beat);
-  }
-
-  /** el baile arranca justo en un golpe de la musica y despues corrige apenas su paso para no separarse; sin audio corre solo. */
-  private keepBeat(delta: number, beat: number | null): void {
-    const { player } = this;
-    const position = Math.max(0, player.danceTime) / BEAT_SECONDS;
-    const gap = beat === null ? 0 : beat - position;
-    const drift = gap - Math.round(gap);
-    if (player.danceTime < 0 && Math.abs(drift) > START_WINDOW) return;
-    player.danceTime = Math.max(0, player.danceTime) + delta * (1 + clamp(drift, -MAX_NUDGE, MAX_NUDGE));
   }
 
   /** avanza un cuadro de partida. */
-  update(delta: number, time: number, input: Input): void {
-    const { player, level } = this;
-    level.update(delta, time, player.body.x);
+  update(delta: number, time: number, input: Input, beat: number | null): void {
+    const { player, level, cast } = this;
+    level.update(delta, time, player.body.x, beat);
     player.update(delta, input, level.solids);
     this.updateEntities(delta, time);
-    this.projectiles.update(delta, level.solids, this.targets, level.barriers);
-    this.beam.update(delta, player.body.x, player.body.y + PLAYER.muzzleHeight, player.facing, level.solids, this.targets, level.barriers);
+    this.projectiles.update(delta, cast.solids, cast.targets, cast.fuses);
+    this.beam.update(delta, player.body.x, player.body.y + PLAYER.muzzleHeight, player.facing, cast.solids, cast.targets, cast.fuses);
     this.updateEnemies(delta, time);
     this.applyHazards();
+    this.updateTide(delta, time);
+    this.reachCheckpoints();
     this.collectPickups();
     this.checkEnding();
   }
@@ -153,27 +170,33 @@ export class World {
 
   /** solo atacan con la partida en marcha: en la portada patrullan sin disparar. */
   private updateEnemies(delta: number, time: number): void {
-    const { player, level, boss } = this;
-    for (const drone of this.drones) drone.attack(delta, player.body, this.enemyShots, this.sight);
-    if (!boss.isFighting && !boss.isDefeated && player.body.x > LEVEL.arena.trigger) {
+    const { player, level, boss, spec } = this;
+    for (const drone of this.cast.drones) drone.attack(delta, player.body, this.enemyShots, this.sight, level.clock);
+    if (spec.arena && !boss.isFighting && !boss.isDefeated && player.body.x > spec.arena.trigger) {
       level.closeArena(true);
       boss.awaken();
     }
     boss.update(delta, player);
+    if (spec.haunt && !this.isHaunted && player.body.y >= spec.haunt.y - 1) {
+      this.isHaunted = true;
+      this.troupe.haunt(spec.haunt.x, spec.haunt.y);
+      if (level.tide) level.tide.rush = HAUNT_RUSH;
+      this.events.emit('shadowPhase', spec.haunt.x, spec.haunt.y + 1);
+    }
     this.enemyShots.update(delta, time, level.solids, player);
   }
 
   /** la sombra vencida libera la azotea y el ascensor. */
   private openExit(): void {
     this.level.closeArena(false);
-    this.level.elevator.unlock();
+    this.level.exit.unlock();
     this.enemyShots.reset();
   }
 
   private updateEntities(delta: number, time: number): void {
     this.troupe.update(delta, time, this.enemyShots);
-    for (const drone of this.drones) drone.update(delta, time, this.player.body.x);
-    for (const pickup of this.pickups) pickup.update(time);
+    for (const drone of this.cast.drones) drone.update(delta, time, this.player.body.x);
+    for (const pickup of this.cast.pickups) pickup.update(time);
   }
 
   private applyHazards(): void {
@@ -188,23 +211,41 @@ export class World {
         player.takeDamage(DAMAGE.barrier, barrier.x);
       }
     }
-    for (const drone of this.drones) {
-      if (!drone.alive || !circleTouchesBody(drone.x, drone.y, drone.radius * 0.85, player.body)) continue;
+    for (const drone of this.cast.drones) {
+      if (!drone.alive || drone.bounces || !circleTouchesBody(drone.x, drone.y, drone.radius * 0.85, player.body)) continue;
       // cubierta de pintura, embestir tambien destruye.
       if (player.isPainted) drone.takeDamage(Infinity);
       else player.takeDamage(DAMAGE.drone, drone.x);
     }
-    if (player.body.y < this.fallLimit()) player.fall(DAMAGE.fall);
+    if (player.body.y < level.fallLimit(player.body.x)) player.fall(DAMAGE.fall);
   }
 
-  /** la segunda mitad esta mas alta, por eso el limite de caida sube con ella. */
-  private fallLimit(): number {
-    return this.player.body.x > 100 ? LEVEL.killY + 8 : LEVEL.killY;
+  /** ahogarse cuesta como una caida y devuelve al ultimo descanso, con la marea otra vez abajo. */
+  private updateTide(delta: number, time: number): void {
+    const { tide } = this.level;
+    if (!tide) return;
+    const { player } = this;
+    tide.update(delta, time, player.body.x, player.body.y);
+    if (tide.gap(player.body.y) > 0) return;
+    this.events.emit('tideCatch', player.body.x, tide.y);
+    player.safePoint.x = this.checkpoint?.x ?? this.spec.startX;
+    player.safePoint.y = this.checkpoint?.y ?? this.spec.startY;
+    player.fall(DAMAGE.fall);
+    tide.rewind(player.body.y);
+  }
+
+  /** cuenta recien al apoyarse: pasar volando por al lado no guarda un lugar al que no se llego. */
+  private reachCheckpoints(): void {
+    const { body } = this.player;
+    if (!body.ground) return;
+    for (const place of this.spec.checkpoints ?? []) {
+      if (Math.abs(body.x - place.x) < 3 && Math.abs(body.y - place.y) < 0.5) this.checkpoint = place;
+    }
   }
 
   private collectPickups(): void {
     const { player } = this;
-    for (const pickup of this.pickups) {
+    for (const pickup of this.cast.pickups) {
       if (!pickup.available || !circleTouchesBody(pickup.spec.x, pickup.spec.y, pickup.radius, player.body)) continue;
       // no se gasta un objeto que no aportaria nada.
       if (pickup.kind === 'health' && player.health >= PLAYER.maxHealth) continue;
@@ -217,23 +258,20 @@ export class World {
 
   /** la explosion inicial de pintura limpia los drones cercanos. */
   private burstDrones(x: number, y: number): void {
-    for (const drone of this.drones) {
+    for (const drone of this.cast.drones) {
       if (drone.alive && drone.touches(x, y, PAINT.burstRadius)) drone.takeDamage(Infinity);
     }
   }
 
   private checkEnding(): void {
-    const { player, level } = this;
+    const { player, level: { exit } } = this;
     if (player.health <= 0) {
       this.projectiles.reset();
       this.events.emit('gameOver', player.body.x, player.body.y);
-    } else if (player.body.ground && level.elevator.contains(player.body.x, player.body.y)) {
-      this.finished = true;
-      this.boardingSpeed = Math.abs(player.body.velocityX) * 0.4;
+    } else if (player.body.ground && exit.contains(player.body.x, player.body.y)) {
       this.projectiles.reset();
-      player.celebrate();
-      level.elevator.leave();
-      this.events.emit('elevator', level.elevator.x, level.elevator.y);
+      this.finale.start(exit);
+      this.events.emit('elevator', exit.x, exit.y);
     }
   }
 }

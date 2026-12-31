@@ -19,6 +19,7 @@ export class AudioEngine {
   private music: MusicLoop | null = null;
   private hum: ShieldHum | null = null;
   private muted = false;
+  private bpm = 122;
 
   constructor(events: EventBus) {
     this.bindEvents(events);
@@ -34,6 +35,14 @@ export class AudioEngine {
   /** pulso de la musica, para que el baile caiga con ella. */
   get beat(): number | null {
     return this.music?.beat ?? null;
+  }
+
+  /** tempo del nivel y si suena la base ritmica. */
+  score(bpm: number, hasDrums: boolean): void {
+    this.bpm = bpm;
+    if (!this.music) return;
+    this.music.setTempo(bpm);
+    this.music.hasDrums = hasDrums;
   }
 
   suspend(): void {
@@ -60,6 +69,7 @@ export class AudioEngine {
     this.master = master;
     this.noise = this.createNoise(context);
     this.music = new MusicLoop(context, master, this.noise);
+    this.music.setTempo(this.bpm);
     this.hum = new ShieldHum(context, master);
   }
 
@@ -186,6 +196,21 @@ export class AudioEngine {
       this.tone({ type: 'sawtooth', from: 520, to: 28, duration: 1.9, volume: 0.3 });
       this.chord([262, 330, 392, 523], 0.16, 1.2);
     });
+    events.on('bounce', () => {
+      this.tone({ type: 'triangle', from: 240, to: 960, duration: 0.26, volume: 0.24 });
+      this.burst(1800, 0.1, 0.2);
+    });
+    events.on('powerOn', () => this.chord([392, 587], 0.05, 0.2));
+    events.on('powerFade', () => this.tone({ type: 'square', from: 220, to: 120, duration: 0.3, volume: 0.05 }));
+    events.on('cityLights', () => this.chord([262, 392, 523, 659, 784], 0.14, 1.4));
+    events.on('tideWake', () => {
+      this.tone({ type: 'sawtooth', from: 38, to: 74, duration: 1.8, volume: 0.32 });
+      this.burst(240, 1.6, 0.4);
+    });
+    events.on('tideCatch', () => this.burst(300, 0.7, 0.6));
+    // el numero de foco llega como x: cada uno es una nota mas de la escala.
+    events.on('note', (order) => this.chord([392 * 2 ** (order * 3 / 12), 784 * 2 ** (order * 3 / 12)], 0.03, 0.7));
+    events.on('noteWrong', () => this.tone({ type: 'sawtooth', from: 170, to: 90, duration: 0.35, volume: 0.14 }));
     events.on('fuseBroken', () => this.burst(500, 0.6, 0.6));
     events.on('pickup', () => this.chord([660, 990], 0.06, 0.16));
     events.on('elevator', () => this.chord([523, 659], 0.16, 0.7));

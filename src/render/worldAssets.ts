@@ -9,6 +9,7 @@ import metalNormalUrl from '../assets/world/metal-normal.webp?url';
 import metalWearUrl from '../assets/world/metal-wear.webp?url';
 import plasterNormalUrl from '../assets/world/plaster-normal.webp?url';
 import plasterWearUrl from '../assets/world/plaster-wear.webp?url';
+import modulesUrl from '../assets/world/modules.glb?url';
 import worldUrl from '../assets/world/world.glb?url';
 import { loadDataMap, tiled } from '../core/textures';
 
@@ -22,6 +23,8 @@ export type SurfaceName = 'concrete' | 'metal' | 'fabric' | 'plaster';
 
 export interface WorldAssets {
   readonly scene: THREE.Group;
+  /** piezas con las que se arman los niveles extra. */
+  readonly modules: THREE.Group;
   readonly surfaces: Readonly<Record<SurfaceName, SurfaceMaps>>;
 }
 
@@ -32,12 +35,14 @@ async function loadSurface(normalUrl: string, wearUrl: string): Promise<SurfaceM
 
 /** descarga el nivel ya iluminado y las texturas de sus superficies. */
 export async function loadWorldAssets(): Promise<WorldAssets> {
-  const [gltf, concrete, metal, fabric, plaster] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(worldUrl),
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [gltf, modules, concrete, metal, fabric, plaster] = await Promise.all([
+    loader.loadAsync(worldUrl),
+    loader.loadAsync(modulesUrl),
     loadSurface(concreteNormalUrl, concreteWearUrl),
     loadSurface(metalNormalUrl, metalWearUrl),
     loadSurface(fabricNormalUrl, fabricWearUrl),
     loadSurface(plasterNormalUrl, plasterWearUrl),
   ]);
-  return { scene: gltf.scene, surfaces: { concrete, metal, fabric, plaster } };
+  return { scene: gltf.scene, modules: modules.scene, surfaces: { concrete, metal, fabric, plaster } };
 }

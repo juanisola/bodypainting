@@ -11,7 +11,7 @@ const MIDDLE = CABIN.front - CABIN.depth / 2;
 const FRAME = 0.26;
 
 /** perfil de un parlante: aro, suspension, cono hundido y tapa central. */
-function createCone(radius: number): THREE.LatheGeometry {
+export function createCone(radius: number): THREE.LatheGeometry {
   const profile = [[1.12, 0], [1.12, 0.1], [1, 0.12], [0.93, 0.05], [0.84, 0.09], [0.36, -0.22], [0.3, -0.12], [0.16, -0.06], [0, -0.04]];
   return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r * radius, y * radius)), 32);
 }

@@ -1,10 +1,12 @@
 const STEPS_PER_BEAT = 4;
-const STEP_SECONDS = 60 / 122 / STEPS_PER_BEAT;
 const LOOKAHEAD_SECONDS = 0.18;
 const BASS_NOTES: readonly number[] = [55, 0, 0, 55, 0, 0, 65.4, 0, 49, 0, 0, 49, 0, 73.4, 0, 0];
 
 /** base ritmica original generada en tiempo real, sin melodia de terceros. */
 export class MusicLoop {
+  /** en falso calla el bombo y el platillo: queda solo el bajo. */
+  hasDrums = true;
+  private stepSeconds = 60 / 122 / STEPS_PER_BEAT;
   private step = 0;
   private nextTime = 0;
   private timer = 0;
@@ -24,7 +26,16 @@ export class MusicLoop {
   get beat(): number | null {
     if (!this.timer || this.context.state !== 'running') return null;
     const heard = this.context.currentTime - (this.context.outputLatency || this.context.baseLatency || 0);
-    return (this.step - (this.nextTime - heard) / STEP_SECONDS) / STEPS_PER_BEAT;
+    return (this.step - (this.nextTime - heard) / this.stepSeconds) / STEPS_PER_BEAT;
+  }
+
+  /** cambia el tempo y vuelve al principio del compas. */
+  setTempo(bpm: number): void {
+    const stepSeconds = 60 / bpm / STEPS_PER_BEAT;
+    if (stepSeconds === this.stepSeconds) return;
+    this.stepSeconds = stepSeconds;
+    this.step = 0;
+    this.nextTime = this.context.currentTime + 0.1;
   }
 
   start(): void {
@@ -40,13 +51,13 @@ export class MusicLoop {
     while (this.nextTime < this.context.currentTime + LOOKAHEAD_SECONDS) {
       this.playStep(this.step, this.nextTime);
       this.step = (this.step + 1) % BASS_NOTES.length;
-      this.nextTime += STEP_SECONDS;
+      this.nextTime += this.stepSeconds;
     }
   }
 
   private playStep(step: number, time: number): void {
-    if (step % STEPS_PER_BEAT === 0) this.voice('sine', 130, 40, time, 0.2, 0.7);
-    if (step % 4 === 2) this.hat(time);
+    if (this.hasDrums && step % STEPS_PER_BEAT === 0) this.voice('sine', 130, 40, time, 0.2, 0.7);
+    if (this.hasDrums && step % STEPS_PER_BEAT === 2) this.hat(time);
     const note = BASS_NOTES[step];
     if (note > 0) this.voice('sawtooth', note, note, time, 0.17, 0.2);
   }

@@ -29,16 +29,17 @@ export function createWarningDisc(halfWidth: number): BasicMesh {
 const COIL_METAL = new THREE.MeshStandardMaterial({ color: 0x3a3c4e, metalness: 0.9, roughness: 0.35 });
 
 /** bobina que emite el rayo; su brillo adelanta la descarga. */
-export function createCoil(): { group: THREE.Group; glow: THREE.MeshBasicMaterial } {
+export function createCoil(hasMast = true): { group: THREE.Group; glow: THREE.MeshBasicMaterial } {
   const group = new THREE.Group();
   const glow = new THREE.MeshBasicMaterial({ color: PALETTE.warning });
   const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 0.55, 16), COIL_METAL);
   housing.position.y = 0.42;
+  group.add(housing);
   const arm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 4), COIL_METAL);
   arm.position.set(0, 0.75, -2);
   const mast = new THREE.Mesh(new THREE.BoxGeometry(0.3, 12, 0.3), COIL_METAL);
   mast.position.set(0, -5.1, -4);
-  group.add(housing, arm, mast);
+  if (hasMast) group.add(arm, mast);
   for (let i = 0; i < 3; i++) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4 - i * 0.09, 0.035, 8, 24), i === 0 ? COIL_METAL : glow);
     ring.rotation.x = Math.PI / 2;

@@ -1,12 +1,14 @@
 import { formatTime, readRecord } from '../core/preferences';
+import type { LevelId } from '../level/levelData';
 import { requireElement } from './dom';
 
 export interface MenuActions {
+  readonly play: (level: LevelId) => void;
   readonly selectForm: (painted: boolean) => void;
   readonly setCloseUp: (close: boolean) => void;
 }
 
-type PanelName = 'main' | 'look';
+type PanelName = 'main' | 'look' | 'levels';
 
 const NEXT_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'KeyS']);
 const PREVIOUS_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'KeyW']);
@@ -25,13 +27,12 @@ export class MainMenu {
     this.bindSelection();
     this.bindPanels();
     this.bindForms();
+    this.bindLevels();
     this.view.addEventListener('click', () => this.setCloseUp(this.view.getAttribute('aria-pressed') !== 'true'));
   }
 
   /** vuelve al estado inicial cada vez que se entra al menu. */
   refresh(): void {
-    const best = readRecord();
-    this.record.textContent = best === null ? 'Sin marca todavía' : formatTime(best);
     this.openPanel('main');
   }
 
@@ -55,6 +56,19 @@ export class MainMenu {
   private mark(current: HTMLElement): void {
     for (const item of this.items) item.classList.toggle('is-current', item === current);
     this.hint.textContent = current.dataset.hint ?? '';
+    this.showRecord((current.dataset.level ?? 'azoteas') as LevelId);
+  }
+
+  /** la marca acompana al nivel senalado; fuera de esa lista es la del principal. */
+  private showRecord(level: LevelId): void {
+    const best = readRecord(level);
+    this.record.textContent = best === null ? 'Sin marca todavía' : formatTime(best);
+  }
+
+  private bindLevels(): void {
+    for (const item of this.root.querySelectorAll<HTMLButtonElement>('[data-level]')) {
+      item.addEventListener('click', () => this.actions.play(item.dataset.level as LevelId));
+    }
   }
 
   private move(step: 1 | -1): void {

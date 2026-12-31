@@ -71,18 +71,23 @@ h2 {
     font-size: 25px;
   }
 
-  #screen-pause {
+  #screen-pause,
+  #screen-victory {
     flex-flow: row wrap;
     align-content: center;
     gap: 10px 14px;
     padding-inline: 12vw;
   }
 
-  #screen-pause h2 {
+  #screen-pause h2,
+  #screen-victory > :is(h2, p) {
     width: 100%;
+    max-width: none;
+    margin: 0;
   }
 
-  #screen-pause .button {
+  #screen-pause .button,
+  #screen-victory .button {
     flex: 0 1 240px;
     margin: 0;
   }
@@ -93,4 +98,19 @@ h2 {
   justify-content: flex-end;
   padding-bottom: calc(var(--edge-bottom) + 4vh);
   background: linear-gradient(0deg, rgb(8 4 18 / 92%) 12%, transparent 62%);
+}
+
+/* en una sola fila, para no taparla con el telefono acostado. */
+@media (max-height: 520px) {
+  #screen-victory {
+    align-content: flex-end;
+    justify-content: center;
+    padding-inline: var(--edge) var(--edge-right);
+  }
+
+  #screen-victory .button {
+    flex-basis: 230px;
+    min-width: 0;
+    padding-inline: 18px;
+  }
 }

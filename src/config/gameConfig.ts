@@ -50,6 +50,9 @@ export const SHIELD = {
 /** golpe cercano: reemplaza a la onda cuando hay algo al alcance; el escudo casi duplica la distancia. */
 export const MELEE = { reach: 1.3, shieldReach: 2.4, damage: 3, paintDamage: 8, cooldown: 0.34, time: 0.36 } as const;
 
+/** rebote en los drones boya: se alcanza de cualquier lado, porque en pleno salto no hay tiempo de darse vuelta. */
+export const BOUNCE = { speed: 17, reach: 1.75, rest: 0.35 } as const;
+
 /** comportamiento de un tipo de disparo. */
 export interface ShotStats {
   readonly cooldown: number;

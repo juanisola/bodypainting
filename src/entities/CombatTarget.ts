@@ -6,4 +6,6 @@ export interface CombatTarget {
   readonly radius: number;
   touches(x: number, y: number, radius: number): boolean;
   takeDamage(amount: number): void;
+  /** con valor verdadero, un golpe en el aire no lastima: impulsa hacia arriba. */
+  readonly bounces?: boolean;
 }

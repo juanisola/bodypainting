@@ -4,13 +4,14 @@ import type { EventBus } from '../core/EventBus';
 import type { BarrierSpec } from '../level/levelData';
 import { createSolid, type Box, type Solid } from '../physics/collision';
 import { BoltRibbon } from './BoltRibbon';
+import type { Fuse } from './Fuse';
 
 const BARRIER_HEIGHT = 6;
 const FUSE_HEALTH = 4;
 const METAL = new THREE.MeshStandardMaterial({ color: 0x343a55, metalness: 0.85, roughness: 0.4 });
 
 /** muro electrico permanente; da sentido a los disparos porque solo cede al romper el fusible. */
-export class Barrier {
+export class Barrier implements Fuse {
   readonly group = new THREE.Group();
   /** impide atravesar el muro durante la invencibilidad. */
   readonly solid: Solid;

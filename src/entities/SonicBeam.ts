@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BEAM } from '../config/gameConfig';
 import { damp } from '../core/math';
 import type { EventBus } from '../core/EventBus';
-import type { Barrier } from '../hazards/Barrier';
+import type { Fuse } from '../hazards/Fuse';
 import type { Solid } from '../physics/collision';
 import { BEAM_FRAGMENT, BEAM_VERTEX } from './beamShader';
 import type { CombatTarget } from './CombatTarget';
@@ -37,7 +37,7 @@ export class SonicBeam {
     uLeft: { value: new THREE.Vector3() }, uRight: { value: new THREE.Vector3() }, uEnd: { value: new THREE.Vector3() },
     uWidth: { value: BEAM.halfWidth as number }, uTime: { value: 0 }, uLife: { value: 0 }, uPaint: { value: 0 }, uSpan: { value: 1 },
   };
-  private readonly struck = new Set<CombatTarget | Barrier>();
+  private readonly struck = new Set<CombatTarget | Fuse>();
   private age = Infinity;
   private reach = 0;
   private sparkClock = 0;
@@ -69,7 +69,7 @@ export class SonicBeam {
   }
 
   /** x e y ubican el pecho; direction es hacia donde mira el personaje. */
-  update(delta: number, x: number, y: number, direction: number, solids: readonly Solid[], targets: readonly CombatTarget[], barriers: readonly Barrier[]): void {
+  update(delta: number, x: number, y: number, direction: number, solids: readonly Solid[], targets: readonly CombatTarget[], fuses: readonly Fuse[]): void {
     this.age += delta;
     if (this.age > BEAM.duration + FADE_TIME) return;
     const limit = this.findWall(x, y, direction, solids);
@@ -77,7 +77,7 @@ export class SonicBeam {
     this.uniforms.uEnd.value.set(x + direction * this.reach, y, 0.12);
     if (this.age > BEAM.duration) return;
     this.pulse(delta);
-    this.strike(x, y, direction, targets, barriers);
+    this.strike(x, y, direction, targets, fuses);
     this.sparkClock -= delta;
     if (this.reach < limit || limit >= BEAM.length || this.sparkClock > 0) return;
     this.sparkClock = 0.06;
@@ -114,7 +114,7 @@ export class SonicBeam {
     return nearest;
   }
 
-  private strike(x: number, y: number, direction: number, targets: readonly CombatTarget[], barriers: readonly Barrier[]): void {
+  private strike(x: number, y: number, direction: number, targets: readonly CombatTarget[], fuses: readonly Fuse[]): void {
     const halfWidth = this.uniforms.uWidth.value;
     for (const target of targets) {
       const ahead = (target.x - x) * direction;
@@ -125,13 +125,13 @@ export class SonicBeam {
       this.events.emit('shotHit', target.x, y);
       target.takeDamage(this.damage);
     }
-    for (const barrier of barriers) {
-      const { fuseBox } = barrier;
+    for (const fuse of fuses) {
+      const { fuseBox } = fuse;
       const ahead = ((fuseBox.minX + fuseBox.maxX) / 2 - x) * direction;
-      if (!barrier.active || this.struck.has(barrier) || ahead < 0 || ahead > this.reach) continue;
+      if (!fuse.active || this.struck.has(fuse) || ahead < 0 || ahead > this.reach) continue;
       if (y + halfWidth < fuseBox.minY || y - halfWidth > fuseBox.maxY) continue;
-      this.struck.add(barrier);
-      barrier.hitFuse(this.damage);
+      this.struck.add(fuse);
+      fuse.hitFuse(this.damage);
     }
   }
 }

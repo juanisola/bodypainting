@@ -10,6 +10,8 @@ export interface Box {
 export interface Solid extends Box {
   /** si es verdadero solo sostiene desde arriba. */
   readonly oneWay: boolean;
+  /** suelo al que se puede volver despues de caer. */
+  readonly firm: boolean;
   active: boolean;
   /** desplazamiento del ultimo paso, para arrastrar a quien este encima. */
   deltaX: number;
@@ -29,8 +31,8 @@ export interface Body {
 
 const SKIN = 0.001;
 
-export const createSolid = (minX: number, top: number, width: number, height: number, oneWay: boolean): Solid => ({
-  minX, maxX: minX + width, minY: top - height, maxY: top, oneWay, active: true, deltaX: 0, deltaY: 0,
+export const createSolid = (minX: number, top: number, width: number, height: number, oneWay: boolean, firm = !oneWay): Solid => ({
+  minX, maxX: minX + width, minY: top - height, maxY: top, oneWay, firm, active: true, deltaX: 0, deltaY: 0,
 });
 
 /** indica si un cuerpo toca una caja. */

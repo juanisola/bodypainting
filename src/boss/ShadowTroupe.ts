@@ -11,6 +11,8 @@ const YAW = 0.98;
 /** algo mas alta que la protagonista: impone y se distingue en pantallas chicas. */
 const SCALE = 1.14;
 const ECHO_LIFE = 2.5;
+/** la aparicion queda detras del plano de juego: asusta, pero no choca. */
+const HAUNT = { life: 3.4, z: -2.1 } as const;
 /** segundos que espera cada reflejo antes de atacar: nunca los dos a la vez. */
 const ECHO_DELAYS = [0.85, 1.75] as const;
 
@@ -33,6 +35,8 @@ export class ShadowTroupe {
   private readonly echoes: readonly Echo[];
   private yaw = -YAW;
   private seenCalls = 0;
+  /** aparicion fuera de la pelea: solo se asoma y mira. */
+  private hauntAge = Infinity;
 
   constructor(assets: CharacterAssets, private readonly boss: ShadowBoss, private readonly arena: ArenaSpec) {
     this.body = new CharacterModel(assets, 'shadow');
@@ -50,6 +54,7 @@ export class ShadowTroupe {
 
   reset(): void {
     this.seenCalls = this.boss.echoCalls;
+    this.hauntAge = Infinity;
     this.body.group.visible = false;
     for (const echo of this.echoes) {
       echo.age = Infinity;
@@ -57,13 +62,29 @@ export class ShadowTroupe {
     }
   }
 
+  /** se asoma detras de un balcon y se deshace. */
+  haunt(x: number, y: number): void {
+    this.hauntAge = 0;
+    this.body.group.position.set(x, y, HAUNT.z);
+  }
+
   update(delta: number, time: number, shots: EnemyShots): void {
-    this.updateBody(delta, time);
+    if (this.hauntAge < HAUNT.life) this.updateHaunt(delta, time);
+    else this.updateBody(delta, time);
     if (this.boss.echoCalls !== this.seenCalls) {
       this.seenCalls = this.boss.echoCalls;
       for (const echo of this.echoes) Object.assign(echo, { age: 0, fired: false });
     }
     for (const echo of this.echoes) this.updateEcho(echo, delta, time, shots);
+  }
+
+  private updateHaunt(delta: number, time: number): void {
+    const { body, motion } = this;
+    this.hauntAge += delta;
+    body.group.visible = true;
+    body.group.rotation.y = damp(body.group.rotation.y, 0.2, 3, delta);
+    body.fade = Math.min(1, this.hauntAge * 2, (HAUNT.life - this.hauntAge) * 1.6);
+    body.update(motion, false, delta, time, 0);
   }
 
   private updateBody(delta: number, time: number): void {
