@@ -156,7 +156,7 @@ export class World {
     const { player, level, boss } = this;
     for (const drone of this.drones) drone.attack(delta, player.body, this.enemyShots, this.sight);
     if (!boss.isFighting && !boss.isDefeated && player.body.x > LEVEL.arena.trigger) {
-      level.gate.setClosed(true);
+      level.closeArena(true);
       boss.awaken();
     }
     boss.update(delta, player);
@@ -165,7 +165,7 @@ export class World {
 
   /** la sombra vencida libera la azotea y el ascensor. */
   private openExit(): void {
-    this.level.gate.setClosed(false);
+    this.level.closeArena(false);
     this.level.elevator.unlock();
     this.enemyShots.reset();
   }

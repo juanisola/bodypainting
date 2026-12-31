@@ -32,6 +32,8 @@ export interface ShadowMove {
   readonly windup: number;
   readonly recover: number;
   readonly gesture: ShadowGesture;
+  /** la lleva hasta donde esta el jugador. */
+  readonly closesIn?: true;
   start(actor: ShadowActor): void;
   /** devuelve verdadero al terminar; time cuenta desde start. */
   tick(actor: ShadowActor, delta: number, time: number): boolean;
@@ -58,6 +60,7 @@ const dash: ShadowMove = {
   windup: 0.55,
   recover: 0.7,
   gesture: 'lean',
+  closesIn: true,
   start: (actor) => {
     actor.velocityX = actor.facing * SHADOW.dashSpeed;
   },
@@ -72,6 +75,7 @@ const slam: ShadowMove = {
   windup: 0.35,
   recover: 0.85,
   gesture: 'gather',
+  closesIn: true,
   start: (actor) => {
     const landing = clamp(actor.targetX, actor.left, actor.right);
     actor.velocityX = (landing - actor.x) / LEAP_TIME;

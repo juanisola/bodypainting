@@ -11,13 +11,19 @@ export class TouchControls {
   private readonly root = requireElement('touch');
   private readonly stick = requireElement('stick');
   private readonly knob = requireElement('stick-knob');
+  private readonly zone = requireElement('stick-zone');
+  private readonly buttons = [...this.root.querySelectorAll<HTMLElement>('[data-touch]')];
   private stickPointer: number | null = null;
   private stickOriginX = 0;
   private visible = false;
 
   constructor(private readonly input: Input) {
     this.bindStick();
-    for (const button of this.root.querySelectorAll<HTMLElement>('[data-touch]')) this.bindButton(button);
+    for (const button of this.buttons) this.bindButton(button);
+    // ios a veces no avisa que el dedo se levanto: la lista de toques activos dice la verdad.
+    for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) {
+      window.addEventListener(type, ({ touches }) => this.releaseMissing(touches), { capture: true, passive: true });
+    }
     // cubre portatiles hibridos: el primer toque real activa los controles.
     window.addEventListener('pointerdown', (event) => {
       if (event.pointerType !== 'touch' || this.isTouchDevice) return;
@@ -29,13 +35,21 @@ export class TouchControls {
   setVisible(visible: boolean): void {
     this.visible = visible;
     this.root.hidden = !(visible && this.isTouchDevice);
-    if (!visible) this.releaseStick();
+    if (!visible) this.releaseMissing([]);
+  }
+
+  /** suelta los controles que ya no tienen un dedo encima. */
+  private releaseMissing(touches: ArrayLike<Touch>): void {
+    const targets = Array.from(touches, ({ target }) => target as Node);
+    const isTouched = (control: HTMLElement): boolean => targets.some((target) => control.contains(target));
+    if (!isTouched(this.zone)) this.releaseStick();
+    for (const button of this.buttons) if (!isTouched(button)) this.releaseButton(button);
   }
 
   private bindStick(): void {
-    const zone = requireElement('stick-zone');
+    const { zone } = this;
     zone.addEventListener('pointerdown', (event) => {
-      if (this.stickPointer !== null) return;
+      // el ultimo dedo manda: si el anterior quedo colgado, el control vuelve a responder.
       this.stickPointer = event.pointerId;
       zone.setPointerCapture(event.pointerId);
       const bounds = this.stick.getBoundingClientRect();
@@ -74,10 +88,12 @@ export class TouchControls {
       this.input.press(action);
     });
     for (const type of ['pointerup', 'pointercancel'] as const) {
-      button.addEventListener(type, () => {
-        button.classList.remove('is-pressed');
-        this.input.release(action);
-      });
+      button.addEventListener(type, () => this.releaseButton(button));
     }
+  }
+
+  private releaseButton(button: HTMLElement): void {
+    button.classList.remove('is-pressed');
+    this.input.release(button.dataset.touch as Action);
   }
 }

@@ -65,19 +65,20 @@ export class Drone implements CombatTarget {
 
   /**
    * apunta con un destello y tira hacia el pecho; quien se mueve a tiempo lo esquiva.
-   * solo ataca a la vista: un disparo desde fuera de la pantalla no se puede anticipar.
+   * espera a que se lo vea por primera vez; despues sigue atacando aunque quede fuera de la pantalla.
    */
   attack(delta: number, target: Body, shots: EnemyShots, sight: Sight): void {
     if (!this.alive) return;
     this.cooldown -= delta;
-    if (!sight.sees(this.x, this.y, DRONE_ATTACK.margin)) {
-      this.aim = this.seenTime = 0;
+    const isSpotted = this.seenTime >= DRONE_ATTACK.noticeTime;
+    if (!isSpotted) {
+      // asomarse apenas un instante no cuenta: hay que llegar a verlo.
+      this.seenTime = sight.sees(this.x, this.y, DRONE_ATTACK.margin) ? this.seenTime + delta : 0;
       return;
     }
-    this.seenTime += delta;
     const distance = Math.abs(target.x - this.x);
     if (this.aim <= 0) {
-      if (this.cooldown > 0 || this.seenTime < DRONE_ATTACK.noticeTime || distance > DRONE_ATTACK.range || distance < DRONE_ATTACK.blindSpot) return;
+      if (this.cooldown > 0 || distance > DRONE_ATTACK.range || distance < DRONE_ATTACK.blindSpot) return;
       this.aim = DRONE_ATTACK.aimTime;
       this.events.emit('droneAim', this.x, this.y);
       return;

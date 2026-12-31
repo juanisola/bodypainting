@@ -119,6 +119,9 @@ export const SHADOW = {
   halfWidth: 0.4,
   height: 1.9,
   walkSpeed: 3.4,
+  /** mas lejos que esto no entra en un telefono parado: corre y ataca con lo que la trae de vuelta. */
+  reach: 6.5,
+  runSpeed: 6.4,
   dashSpeed: 17,
   gravity: 38,
   introTime: 1.9,

@@ -1,3 +1,19 @@
+# Versión 7.6.3
+
+- Drones: esperan a que se los vea por primera vez y después siguen atacando aunque queden fuera de la pantalla, dentro de su alcance (`Drone.ts`).
+- Jefa: también ataca cuando queda lejos o fuera de la pantalla. Desde ahí usa la embestida y el salto, que la traen de vuelta, así no se pierde de vista (`ShadowBoss.ts`, `shadowMoves.ts`).
+- Sin archivos agregados, borrados ni renombrados.
+
+# Versión 7.6.2
+
+Dos errores de la pelea final que aparecían en el teléfono.
+
+- La jefa desaparecía: la arena no tenía cierre del lado derecho y se podía pasar de largo hasta el borde de la azotea, lejos de ella. Ahora la pelea se cierra con una cortina de rayos de cada lado, que se apagan al ganar (`ArenaGate.ts`, `Level.ts`, `World.ts`).
+- Encuadre: con el teléfono parado, la cámara reparte la pantalla entre las dos (`CameraRig.ts`, `Game.ts`).
+- La jefa corre si queda lejos y recién ataca cuando se la ve (`reach` y `runSpeed` en `gameConfig.ts`, `ShadowBoss.ts`).
+- Control trabado: si el teléfono no avisaba que el dedo se levantó, la palanca quedaba apretada y no aceptaba otro dedo. Ahora se suelta sola y siempre manda el último toque; los botones también (`TouchControls.ts`).
+- Sin archivos agregados, borrados ni renombrados.
+
 # Versión 7.6.1
 
 El pelo largo se mueve sin tirones. La forma del pelo, los modelos y las texturas no cambian.

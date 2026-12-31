@@ -33,7 +33,7 @@ export class Level {
   readonly lightning: LightningHazard[];
   /** rayos que solo caen cuando la jefa los pide; tambien figuran en lightning. */
   readonly storm: LightningHazard[];
-  readonly gate: ArenaGate;
+  private readonly gates: readonly ArenaGate[];
   readonly barriers: Barrier[];
   readonly elevator: Elevator;
   private readonly movers: Mover[] = [];
@@ -43,7 +43,7 @@ export class Level {
   constructor(readonly spec: LevelSpec, look: LevelLook, events: EventBus) {
     this.buildSolids(dressWorld(look.scene, look.level));
     this.group.add(look.scene);
-    const { storm, floor } = spec.arena;
+    const { storm, floor, left, right } = spec.arena;
     this.storm = storm.map((x) => new LightningHazard({ x, groundY: floor, period: STORM_CYCLE, delay: 0 }, events, true));
     this.lightning = [...spec.lightning.map((item) => new LightningHazard(item, events)), ...this.storm];
     this.barriers = spec.barriers.map((item) => new Barrier(item, events));
@@ -53,9 +53,10 @@ export class Level {
       this.group.add(barrier.group);
       this.solids.push(barrier.solid);
     }
-    this.gate = new ArenaGate(spec.arena.left - 0.4, spec.arena.floor);
-    this.solids.push(this.gate.solid);
-    this.group.add(this.elevator.group, this.gate.group, ...this.stages.map(({ mesh }) => mesh));
+    // una de cada lado: sin la derecha se podia dejar atras a la jefa y quedar contra el borde de la azotea.
+    this.gates = [left - 0.4, right + 0.6].map((x) => new ArenaGate(x, floor));
+    this.solids.push(...this.gates.map(({ solid }) => solid));
+    this.group.add(this.elevator.group, ...this.gates.map(({ group }) => group), ...this.stages.map(({ mesh }) => mesh));
   }
 
   /** altura del piso reflectante mas cercano: el departamento o una azotea. */
@@ -75,17 +76,22 @@ export class Level {
   reset(): void {
     this.clock = 0;
     this.elevator.reset();
-    this.gate.setClosed(false);
+    this.closeArena(false);
     for (const hazard of this.storm) hazard.reset();
     for (const barrier of this.barriers) barrier.reset();
+  }
+
+  /** sube o baja las dos cortinas que encierran la pelea final. */
+  closeArena(closed: boolean): void {
+    for (const gate of this.gates) gate.setClosed(closed);
   }
 
   update(delta: number, time: number, focusX: number): void {
     this.clock += delta;
     this.updateMovers();
     for (const stage of this.stages) stage.update(time);
-    this.stages[1].setBlaze(Number(this.gate.solid.active), delta);
-    this.gate.update(delta);
+    this.stages[1].setBlaze(Number(this.gates[0].solid.active), delta);
+    for (const gate of this.gates) gate.update(delta);
     this.elevator.update(delta, time);
     for (const barrier of this.barriers) barrier.update(delta);
     for (const hazard of this.lightning) hazard.update(delta, Math.abs(hazard.x - focusX) < 10);

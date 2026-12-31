@@ -270,7 +270,7 @@ export class Game {
   }
 
   private updatePresentation(delta: number): void {
-    const { player, level } = this.world;
+    const { player, level, boss } = this.world;
     const isTitle = this.state === 'title';
     const isOnStage = isTitle || this.state === 'briefing';
     if (isOnStage) {
@@ -286,7 +286,7 @@ export class Game {
     this.effects.update(delta);
     // el viaje en ascensor se mira de cerca, como el plano de la cabina en el videoclip.
     this.cameraRig.offCenter = isTitle;
-    this.cameraRig.isDuel = this.world.boss.isFighting && !this.world.boss.isDefeated;
+    this.cameraRig.rivalX = boss.isFighting && !boss.isDefeated ? boss.x : null;
     const closeness = Number(isOnStage || this.state === 'riding' || this.state === 'victory');
     this.followPlayer(closeness, delta);
     const { x, y } = this.cameraRig;
@@ -295,6 +295,6 @@ export class Game {
     this.reflection.follow(level.roofHeightNear(x), delta, this.time);
     this.paintMood = damp(this.paintMood, (isOnStage ? this.menuStage : player).isPainted ? 1 : 0, 5, delta);
     this.renderer.setMood(this.time, this.effects.hurt, this.paintMood);
-    this.hud.update(player, this.world.boss);
+    this.hud.update(player, boss);
   }
 }

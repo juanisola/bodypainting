@@ -194,9 +194,10 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
     const gap = this.targetX - this.x;
     this.facing = gap < 0 ? -1 : 1;
     const wanted = Math.abs(gap) > 6 ? this.facing : Math.abs(gap) < 3.5 ? -this.facing : 0;
-    this.velocityX = approach(this.velocityX, wanted * SHADOW.walkSpeed, 20 * delta);
+    const isFar = Math.abs(gap) > SHADOW.reach;
+    this.velocityX = approach(this.velocityX, wanted * (isFar ? SHADOW.runSpeed : SHADOW.walkSpeed), 20 * delta);
     if (this.clock < SHADOW.phases[this.phase].rest) return;
-    const options = PHASE_MOVES[this.phase].filter((move) => move !== this.lastMove);
+    const options = PHASE_MOVES[this.phase].filter((move) => move !== this.lastMove && (!isFar || move.closesIn));
     this.begin(options[Math.floor(Math.random() * options.length)]);
   }
 

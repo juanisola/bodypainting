@@ -5,7 +5,7 @@ import { createSolid, type Solid } from '../physics/collision';
 const HEIGHT = 7;
 const RESHAPE_INTERVAL = 0.06;
 
-/** cortina de rayos que encierra la pelea final; aparece detras del jugador. */
+/** cortina de rayos que cierra un lado de la pelea final. */
 export class ArenaGate {
   readonly group = new THREE.Group();
   readonly solid: Solid;

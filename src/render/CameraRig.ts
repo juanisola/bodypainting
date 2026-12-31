@@ -22,8 +22,8 @@ export class CameraRig {
   offCenter = false;
   private side = 1;
   private menuFrame: (typeof MENU_FRAME)[keyof typeof MENU_FRAME] = MENU_FRAME.wide;
-  /** en la pelea final con el telefono parado se aleja: la jefa ataca desde mas lejos de lo que se veria. */
-  isDuel = false;
+  /** donde esta la jefa durante la pelea; con el telefono parado se aleja y las encuadra a las dos. */
+  rivalX: number | null = null;
   private duel = 0;
   /** preferencias de la persona sobre el encuadre recomendado. */
   settings: CameraSettings = CAMERA_DEFAULTS;
@@ -71,14 +71,13 @@ export class CameraRig {
   /** close en uno encuadra al personaje de cerca, como en la portada. */
   update(x: number, y: number, facing: number, close: number, delta: number, time: number): void {
     const shape = this.camera.aspect < 1 ? 'tall' : 'wide';
-    this.look = damp(this.look, facing * CAMERA.lookAhead[shape] * this.settings.lead, 2.6, delta);
     this.focus.x = damp(this.focus.x, x, 9 * this.settings.follow, delta);
     this.focus.y = damp(this.focus.y, y, 5 * this.settings.follow, delta);
     this.closeness = damp(this.closeness, close, 3.2, delta);
     this.bust = damp(this.bust, Number(this.closeUp && close > 0), 3.4, delta);
     this.side = damp(this.side, Number(this.offCenter), 3.2, delta);
     this.shake = damp(this.shake, 0, 7, delta);
-    this.duel = damp(this.duel, Number(this.isDuel && shape === 'tall'), 1.8, delta);
+    this.duel = damp(this.duel, Number(this.rivalX !== null && shape === 'tall'), 1.8, delta);
     const distance = this.distance * this.settings.distance * lerp(1, CAMERA.duelZoom, this.duel);
     const amount = smoothstep(0, 1, this.closeness);
     const isPortrait = shape === 'tall';
@@ -94,6 +93,9 @@ export class CameraRig {
     const leftmost = CAMERA.minX + halfWidth;
     // con cualquier ajuste y en cualquier caida el personaje queda entero dentro de la pantalla.
     const slack = Math.max(0, halfWidth - SUBJECT.side);
+    // adelantarse hacia donde mira escondia a la jefa cuando quedaba de espaldas.
+    const ahead = lerp(facing * CAMERA.lookAhead[shape] * this.settings.lead, clamp(((this.rivalX ?? x) - x) / 2, -slack, slack), this.duel);
+    this.look = damp(this.look, ahead, lerp(2.6, 4, this.duel), delta);
     const followX = clamp(this.focus.x + this.look, x - slack, x + slack);
     const followY = clamp(this.focus.y + CAMERA.heightOffset[shape] + this.settings.height, y + SUBJECT.above - halfHeight, y + halfHeight - SUBJECT.below);
     const target = Math.max(lerp(followX, this.focus.x + closeX, amount), lerp(leftmost, this.focus.x + closeX, amount));
