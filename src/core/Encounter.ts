@@ -39,7 +39,7 @@ export class Encounter {
     this.enter(cast);
   }
 
-  /** cambia de nivel; cada pelea se arma la primera vez que hace falta. */
+  /** cambia de nivel; cada pelea se arma cuando hace falta. */
   enter(cast: LevelCast): void {
     this.cast = cast;
     const { arena, id } = cast.spec;
@@ -48,6 +48,11 @@ export class Encounter {
     this.boss = fight?.boss ?? null;
     this.stage = fight?.stage ?? null;
     this.troupe.follow(this.boss instanceof ShadowBoss ? this.boss : null, arena ?? null);
+  }
+
+  /** suelta la pelea de un nivel que se desarma: si no, lo mantendria vivo en memoria. */
+  forget(id: LevelId): void {
+    this.fights.delete(id);
   }
 
   private build(cast: LevelCast): { boss: Boss; stage: ArenaStage } {

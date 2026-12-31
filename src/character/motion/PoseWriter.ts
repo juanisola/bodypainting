@@ -33,7 +33,7 @@ export interface HandGoal {
   facing: number;
 }
 
-export const REST_FEET: readonly Readonly<FootSpot>[] = [
+const REST_FEET: readonly Readonly<FootSpot>[] = [
   { x: 0.085, z: 0.02, yaw: 0.16, heel: 0 },
   { x: -0.085, z: -0.02, yaw: -0.16, heel: 0 },
 ];

@@ -91,15 +91,19 @@ export class EnemyShots {
 
   private sync(time: number): void {
     this.time.value = time;
+    let used = 0;
     this.shots.forEach((shot, index) => {
+      if (shot.life <= 0) return;
       const { width, height, life } = ENEMY_SHOTS[shot.kind];
       // nace y muere con un cambio de escala breve en lugar de aparecer de golpe.
-      const grow = shot.life <= 0 ? 0 : Math.min(1, (life - shot.life) * 9 + 0.25, shot.life * 6);
+      const grow = Math.min(1, (life - shot.life) * 9 + 0.25, shot.life * 6);
       this.place.set(shot.x, shot.y, 0.15);
       this.size.set(width * grow * (shot.velocityX < 0 ? -1 : 1), height * grow, 1);
-      this.mesh.setMatrixAt(index, this.matrix.compose(this.place, this.turn, this.size));
-      this.styles.setXY(index, STYLES.indexOf(shot.kind), index * 1.7);
+      this.mesh.setMatrixAt(used, this.matrix.compose(this.place, this.turn, this.size));
+      this.styles.setXY(used++, STYLES.indexOf(shot.kind), index * 1.7);
     });
+    this.mesh.count = used;
+    if (used === 0) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.styles.needsUpdate = true;
   }

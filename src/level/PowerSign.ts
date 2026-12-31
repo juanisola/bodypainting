@@ -25,7 +25,7 @@ function paintText(text: string, width: number): THREE.CanvasTexture {
   context.lineJoin = 'round';
   context.lineWidth = 4;
   context.strokeRect(9, 9, canvas.width - 18, canvas.height - 18);
-  context.font = '66px Michroma, sans-serif';
+  context.font = '66px sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.lineWidth = 5;

@@ -5,7 +5,7 @@ type BasicMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
 const createGlowMaterial = (color: number, opacity: number): THREE.MeshBasicMaterial =>
   new THREE.MeshBasicMaterial({
-    color, opacity, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    color, opacity, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, forceSinglePass: true,
   });
 
 /** haz tenue que marca la zona exacta de la proxima descarga. */

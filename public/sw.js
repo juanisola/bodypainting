@@ -1,5 +1,5 @@
 /* la version forma parte del nombre para descartar caches viejas al publicar. */
-const CACHE_NAME = 'emilia-v96';
+const CACHE_NAME = 'emilia-v97';
 
 /** guarda la portada y los archivos con hash que ella menciona. */
 async function precacheShell() {

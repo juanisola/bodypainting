@@ -19,7 +19,7 @@ export interface SurfaceMaps {
   readonly wear: THREE.Texture;
 }
 
-export type SurfaceName = 'concrete' | 'metal' | 'fabric' | 'plaster';
+type SurfaceName = 'concrete' | 'metal' | 'fabric' | 'plaster';
 
 export interface WorldAssets {
   readonly scene: THREE.Group;

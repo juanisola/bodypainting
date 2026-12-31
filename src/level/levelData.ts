@@ -65,7 +65,7 @@ export interface PickupSpec {
   readonly y: number;
 }
 
-export type BossId = 'sombraDebil' | 'marana' | 'sombra';
+type BossId = 'sombraDebil' | 'marana' | 'sombra';
 
 /** escenario de una pelea, entre dos cortinas de rayos. */
 export interface ArenaSpec {
@@ -105,7 +105,7 @@ export interface PanelSpec {
 }
 
 /** tramo de la marea: despierta cuando el personaje pasa trigger y sube de from a until. */
-export interface TideLeg {
+interface TideLeg {
   readonly trigger: number;
   readonly from: number;
   readonly until: number;
@@ -134,7 +134,7 @@ export interface SoloSpec {
 }
 
 /** ayuda corta que aparece al entrar en una zona. */
-export interface TipSpec {
+interface TipSpec {
   readonly minX: number;
   readonly maxX: number;
   readonly minY: number;

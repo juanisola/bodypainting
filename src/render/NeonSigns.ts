@@ -90,7 +90,7 @@ function createAtlas(): THREE.CanvasTexture {
   if (!context) throw new Error('no hay contexto 2d para dibujar los carteles');
   context.fillStyle = '#04040a';
   context.fillRect(0, 0, ATLAS, ATLAS);
-  context.font = '112px Michroma, sans-serif';
+  context.font = '112px sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.lineJoin = 'round';

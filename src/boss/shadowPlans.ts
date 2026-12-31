@@ -1,6 +1,6 @@
 import { MOVES, type ShadowMove } from './shadowMoves';
 
-export interface ShadowPhase {
+interface ShadowPhase {
   /** parte de la vida con la que termina. */
   readonly until: number;
   /** segundos entre un ataque y el siguiente. */

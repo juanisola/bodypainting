@@ -58,10 +58,14 @@ export class Projectiles {
     }));
     const material = new THREE.MeshBasicMaterial({
       vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      // sin esto three dibuja cada cara por separado y rearma el material en todos los cuadros.
+      forceSinglePass: true,
     });
     this.mesh = new THREE.InstancedMesh(createRingGeometry(), material, CAPACITY * RINGS_PER_SHOT);
     this.mesh.frustumCulled = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // el color por anillo cambia el sombreador: si nace con el primer disparo, compila en plena partida.
+    this.mesh.setColorAt(0, this.color);
     this.reset();
   }
 
@@ -123,23 +127,24 @@ export class Projectiles {
     if (!shot.stats.piercing) shot.active = false;
   }
 
+  /** junta los anillos en vuelo al principio: los libres no llegan a la placa de video. */
   private syncMesh(): void {
-    let instance = 0;
+    let used = 0;
     for (const shot of this.shots) {
-      for (let i = 0; i < RINGS_PER_SHOT; i++) this.placeRing(shot, i, instance++);
+      if (!shot.active) continue;
+      for (let i = 0; i < RINGS_PER_SHOT; i++) if (this.placeRing(shot, i, used)) used++;
     }
+    this.mesh.count = used;
+    if (used === 0) return;
     this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    this.mesh.instanceColor!.needsUpdate = true;
   }
 
-  /** cada anillo sale de su cono con el tamano del cono y se une al otro en el camino. */
-  private placeRing(shot: Shot, index: number, instance: number): void {
+  /** cada anillo sale de su cono con el tamano del cono y se une al otro en el camino; responde si ya salio. */
+  private placeRing(shot: Shot, index: number, instance: number): boolean {
     const order = index % RINGS_PER_EMITTER;
     const age = shot.age - order * 0.035;
-    if (!shot.active || age < 0) {
-      this.mesh.setMatrixAt(instance, this.matrix.makeScale(0, 0, 0));
-      return;
-    }
+    if (age < 0) return false;
     const merge = Math.min(1, age * 4.5);
     const offset = shot.offsets[Math.floor(index / RINGS_PER_EMITTER)];
     this.place.copy(offset).multiplyScalar(1 - merge);
@@ -152,5 +157,6 @@ export class Projectiles {
     const fade = (1 - (shot.age / shot.stats.life) ** 2) * (1 - order * 0.25) * (1.7 - merge);
     const base = shot.stats === PAINT_SHOT ? this.paintColor : this.normalColor;
     this.mesh.setColorAt(instance, this.color.copy(base).multiplyScalar(fade));
+    return true;
   }
 }

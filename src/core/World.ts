@@ -15,6 +15,7 @@ import { findLevel, MAIN_LEVEL } from '../level/levels';
 import { ModuleKit } from '../level/ModuleKit';
 import { bodyTouchesBox, circleTouchesBody } from '../physics/collision';
 import type { MirrorUniforms } from '../render/Reflection';
+import { releaseGroup } from '../render/release';
 import { ShieldBubble } from '../render/ShieldBubble';
 import { SpeakerGlow } from '../render/SpeakerGlow';
 import { createLevelMaterials, createWorldMaterials } from '../render/worldMaterials';
@@ -42,7 +43,8 @@ export class World {
   private readonly enemyShots: EnemyShots;
   private readonly melee: MeleeStrike;
   private readonly finale: Finale;
-  private readonly casts = new Map<LevelId, LevelCast>();
+  /** el principal queda siempre armado: es el fondo del menu y su malla no se puede volver a armar. */
+  private readonly main: LevelCast;
   private readonly look: Omit<LevelLook, 'scene'>;
   private readonly kit: ModuleKit;
   private cast: LevelCast;
@@ -51,7 +53,7 @@ export class World {
   constructor(assets: GameAssets, mirror: MirrorUniforms, private readonly events: EventBus, private readonly sight: Sight) {
     this.look = { level: createLevelMaterials(assets.world, assets.cast.player.cards, mirror), parts: createWorldMaterials(assets.world) };
     this.kit = new ModuleKit(assets.world.modules);
-    this.cast = this.build(MAIN_LEVEL, assets.world.scene);
+    this.cast = this.main = this.build(MAIN_LEVEL, assets.world.scene);
     this.projectiles = new Projectiles(events);
     this.beam = new SonicBeam(events);
     this.enemyShots = new EnemyShots(events);
@@ -60,7 +62,7 @@ export class World {
     this.player = new Player(assets.cast.player, events, { projectiles: this.projectiles, beam: this.beam, melee: this.melee });
     this.finale = new Finale(this.player);
     this.bubble = new ShieldBubble(events);
-    this.group.add(this.projectiles.mesh, this.enemyShots.mesh, this.encounter.group, this.beam.mesh, this.glow.group, this.bubble.group, this.player.model.group);
+    this.group.add(this.cast.group, this.projectiles.mesh, this.enemyShots.mesh, this.encounter.group, this.beam.mesh, this.glow.group, this.bubble.group, this.player.model.group);
     events.on('droneDestroyed', () => this.player.gainEnergy(PAINT.droneGain));
     events.on('paintStart', (x, y) => this.burstDrones(x, y));
     this.reset();
@@ -100,24 +102,27 @@ export class World {
     return this.checkpoint ? 'checkpoint' : 'start';
   }
 
-  /** los niveles extra se arman la primera vez que se eligen y despues quedan listos. */
+  /** los niveles extra se arman al elegirlos y se sueltan al salir: guardarlos todos llenaba la memoria del telefono. */
   load(id: LevelId): void {
     if (id === this.spec.id) return;
-    this.cast.group.visible = false;
+    const previous = this.cast;
+    // fuera de la escena, no solo oculto: three recorre tambien lo que no se ve.
+    this.group.remove(previous.group);
     const spec = findLevel(id);
-    this.cast = this.casts.get(id) ?? this.build(spec, this.kit.assemble(spec));
-    this.cast.group.visible = true;
+    this.cast = id === MAIN_LEVEL.id ? this.main : this.build(spec, this.kit.assemble(spec));
+    this.group.add(this.cast.group);
     this.melee.field = this.cast;
     this.encounter.enter(this.cast);
+    if (previous !== this.main) {
+      this.encounter.forget(previous.spec.id);
+      releaseGroup(previous.group);
+    }
     this.checkpoint = null;
     this.reset();
   }
 
   private build(spec: LevelSpec, scene: THREE.Group): LevelCast {
-    const cast = new LevelCast(spec, { ...this.look, scene }, this.events);
-    this.casts.set(spec.id, cast);
-    this.group.add(cast.group);
-    return cast;
+    return new LevelCast(spec, { ...this.look, scene }, this.events);
   }
 
   reset(entry: Entry = 'start'): void {

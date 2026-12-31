@@ -110,7 +110,9 @@ function joinPieces(pieces: readonly { geometry: THREE.BufferGeometry; x: number
     }
     joined.setAttribute(name, target);
   }
-  const indices = new Uint32Array(pieces.reduce((sum, { geometry }) => sum + geometry.index!.count, 0));
+  // con pocos vertices alcanzan dos bytes por indice: es lo que mas pesa de un nivel armado.
+  const Index = total <= 0xffff ? Uint16Array : Uint32Array;
+  const indices = new Index(pieces.reduce((sum, { geometry }) => sum + geometry.index!.count, 0));
   let cursor = 0;
   let base = 0;
   for (const { geometry } of pieces) {

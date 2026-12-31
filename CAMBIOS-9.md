@@ -1,3 +1,25 @@
+# Versión 9.2.2
+
+Auditoría de código sin uso, memoria y costo de dibujo. No cambia nada de lo que se ve ni de cómo se juega.
+
+**Memoria**
+
+- Cada nivel extra visitado quedaba armado para siempre. Ahora se suelta al salir, junto con su pelea y su memoria de video (`World.ts`, `Encounter.ts`, `src/render/release.ts`, archivo nuevo). Tras visitar los cuatro, el juego llegaba a 82 MB y ahora queda entre 54 y 60 según el nivel; al volver al principal, 46 (antes seguía en 82). Volver a armar un nivel lleva unos 50 ms en la computadora de prueba.
+- Los índices de los niveles armados usan la mitad de memoria cuando alcanza (`ModuleKit.ts`).
+
+**Dibujo**
+
+- Las ondas sónicas libres se mandaban igual a la placa de video: 80.640 triángulos por cuadro aunque no hubiera ningún disparo. Ahora solo van las que están en vuelo (`Projectiles.ts`, `EnemyShots.ts`).
+- Los materiales transparentes de dos caras de disparos y peligros se rearmaban en todos los cuadros (`forceSinglePass`).
+- El color de los disparos se prepara en la carga y no con el primer tiro.
+- El nivel que no se juega sale de la escena: ya no se recorren sus objetos.
+
+**Código sin uso**
+
+- Dos constantes y seis tipos que se exportaban sin que nadie los usara afuera dejan de exportarse.
+- Los carteles pedían la fuente Michroma, que el juego nunca incluyó. Se quita el nombre.
+- Sin archivos, recursos, estilos, eventos ni materiales sobrantes, y sin bloques repetidos.
+
 # Versión 9.2.1
 
 Título del menú (`src/menu/MenuTitle.ts`): en el iPhone podía aparecer con la letra con remates del sistema. El título se pinta una sola vez y Safari a veces avisa que la fuente está lista antes de poder usarla. Ahora el juego carga la fuente por su cuenta, comprueba que esté en uso antes de pintar y reintenta si falla. Sin archivos agregados, borrados ni renombrados.

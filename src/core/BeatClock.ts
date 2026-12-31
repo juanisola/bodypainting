@@ -1,7 +1,7 @@
 import { clamp } from './math';
 
 /** pulsos de un compas. */
-export const BAR = 4;
+const BAR = 4;
 /** cuanto puede apurar o demorar el reloj para alcanzar a la musica sin que se note un salto. */
 const MAX_NUDGE = 0.12;
 /** con mas diferencia que esta, en pulsos, conviene saltar: la musica recien empieza o cambio. */
