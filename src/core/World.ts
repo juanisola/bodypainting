@@ -127,7 +127,7 @@ export class World {
     this.beam.reset();
     this.enemyShots.reset();
     this.encounter.reset();
-    this.player.vitality.regenDelay = DIFFICULTY[this.spec.id].regenDelay;
+    this.player.vitality.pace = DIFFICULTY[this.spec.id];
     if (entry === 'start') this.checkpoint = null;
     const { arena, startX, startY } = this.spec;
     if (entry === 'arena' && arena) this.player.spawn(arena.left - 4.6, arena.floor);

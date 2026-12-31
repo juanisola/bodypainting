@@ -102,7 +102,10 @@ export class Game {
 
   /** aplica todo lo elegido; se llama al abrir el juego y con cada cambio. */
   private applySettings(settings: GameSettings): void {
-    const { graphics, custom, camera, sound, shake } = settings;
+    const { graphics, custom, camera, sound, shake, difficulty } = settings;
+    this.run.useMode(difficulty);
+    this.panel.show(settings);
+    this.menu.updateRecord();
     this.audio.setMuted(!sound);
     this.cameraRig.shakeEnabled = shake;
     this.cameraRig.settings = camera;
@@ -181,7 +184,6 @@ export class Game {
 
   private begin(): void {
     this.settings.update({ showControls: false });
-    this.panel.show(this.settings.value);
     this.start(this.run.level, this.run.entry);
   }
 
@@ -210,7 +212,7 @@ export class Game {
       title: 'title', briefing: 'controls', paused: 'pause', victory: 'victory', gameOver: 'gameOver',
     };
     this.screens.show(screens[state] ?? null, {
-      playTime: this.run.time, isRecord: this.run.isRecord, lostTo: this.world.boss?.isFighting ? this.world.boss : null, level: this.world.spec,
+      playTime: this.run.time, isRecord: this.run.isRecord, mode: this.run.mode, lostTo: this.world.boss?.isFighting ? this.world.boss : null, level: this.world.spec,
     });
     const isPlaying = state === 'playing';
     this.audio.setPlaying(isPlaying);
@@ -243,10 +245,7 @@ export class Game {
   }
 
   private handleSystemInput(): void {
-    if (this.input.consumePress('mute')) {
-      this.settings.update({ sound: !this.settings.value.sound });
-      this.panel.show(this.settings.value);
-    }
+    if (this.input.consumePress('mute')) this.settings.update({ sound: !this.settings.value.sound });
     if (!this.input.consumePress('pause')) return;
     if (this.state === 'playing') this.pause();
     else if (this.state === 'paused') this.resume();

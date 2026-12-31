@@ -2,7 +2,7 @@
 export const PLAYER = {
   halfWidth: 0.34,
   height: 1.7,
-  runSpeed: 7.2,
+  runSpeed: 6,
   groundAcceleration: 40,
   groundBrake: 46,
   groundTurn: 62,
@@ -15,7 +15,6 @@ export const PLAYER = {
   coyoteTime: 0.1,
   jumpBufferTime: 0.12,
   maxHealth: 100,
-  invincibleTime: 1.4,
   hurtLockTime: 0.28,
   knockbackX: 7,
   knockbackY: 8,
@@ -35,9 +34,6 @@ export const PAINT = {
   pickupGain: 34,
   burstRadius: 5,
 } as const;
-
-/** vida que vuelve sola, por segundo; la espera depende de cada nivel y esta en difficulty.ts. */
-export const REGEN = { rate: 6 } as const;
 
 /** escudo sonoro: gasta la misma energia que la pintura, asi hay que elegir entre los dos. */
 export const SHIELD = {
@@ -131,7 +127,7 @@ export const SHADOW = {
   walkSpeed: 3.4,
   /** mas lejos que esto no entra en un telefono parado: corre y ataca con lo que la trae de vuelta. */
   reach: 6.5,
-  runSpeed: 6.4,
+  runSpeed: 5.4,
   dashSpeed: 17,
   gravity: 38,
   introTime: 1.9,

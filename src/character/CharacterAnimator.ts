@@ -1,3 +1,4 @@
+import { PLAYER } from '../config/gameConfig';
 import * as THREE from 'three';
 import { clamp, damp, lerp, smoothstep } from '../core/math';
 import { MotionClip } from './MotionClip';
@@ -20,7 +21,6 @@ import type { MotionState } from './motionState';
 import { SpringChains } from './SpringChains';
 import { BONE_NAMES, boneIndex, collectBones, type BoneMap, type BoneName } from './skeletonSpec';
 
-const TOP_SPEED = 7.2;
 /** metros que avanza un ciclo completo de cada marcha. */
 const STRIDE = { walk: 1.7, run: 3.18 } as const;
 /** punta y talon respecto del tobillo, para apoyar el zapato y no el hueso. */
@@ -141,7 +141,7 @@ export class CharacterAnimator {
     const { pose, clips, scratch } = this;
     const { speed } = state;
     const running = smoothstep(0.3, 0.72, speed);
-    this.stride += (speed * TOP_SPEED * delta) / lerp(STRIDE.walk, STRIDE.run, running);
+    this.stride += (speed * PLAYER.runSpeed * delta) / lerp(STRIDE.walk, STRIDE.run, running);
     const moving = smoothstep(0.03, 0.19, speed);
     // al frenar la marcha se apaga mas lento que la velocidad: las piernas todavia tienen que ceder.
     this.gait = damp(this.gait, moving, moving > this.gait ? 13 : 8, delta);

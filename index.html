@@ -64,26 +64,21 @@
     <div id="touch" class="touch" hidden>
       <div id="stick-zone" class="stick-zone">
         <div id="stick" class="stick">
-          <svg class="stick-arrows" viewBox="0 0 120 40" aria-hidden="true"><path d="M14 8 4 20l10 12M106 8l10 12-10 12" /></svg>
-          <div id="stick-knob" class="stick-knob"></div>
+          <svg class="stick-arrows" viewBox="0 0 120 40" aria-hidden="true"><path d="M14 8 4 20l10 12M106 8l10 12-10 12" /></svg><div id="stick-knob" class="stick-knob"></div>
         </div>
       </div>
       <div class="touch-actions">
         <button class="touch-button touch-transform" id="touch-transform" data-touch="transform" type="button">
-          <svg aria-hidden="true"><use href="#icon-transform" /></svg>
-          <span>Pintura</span>
+          <svg aria-hidden="true"><use href="#icon-transform" /></svg><span>Pintura</span>
         </button>
         <button class="touch-button touch-shield" id="touch-shield" data-touch="shield" type="button">
-          <svg aria-hidden="true"><use href="#icon-shield" /></svg>
-          <span>Escudo</span>
+          <svg aria-hidden="true"><use href="#icon-shield" /></svg><span>Escudo</span>
         </button>
         <button class="touch-button touch-shoot" data-touch="shoot" type="button">
-          <svg aria-hidden="true"><use href="#icon-shoot" /></svg>
-          <span>Atacar</span>
+          <svg aria-hidden="true"><use href="#icon-shoot" /></svg><span>Atacar</span>
         </button>
         <button class="touch-button touch-jump" data-touch="jump" type="button">
-          <svg aria-hidden="true"><use href="#icon-jump" /></svg>
-          <span>Saltar</span>
+          <svg aria-hidden="true"><use href="#icon-jump" /></svg><span>Saltar</span>
         </button>
       </div>
     </div>
@@ -103,7 +98,7 @@
             <button class="menu-item" type="button" data-open="levels" data-hint="Cuatro azoteas distintas y la pelea final"><svg aria-hidden="true"><use href="#icon-levels" /></svg><span>Niveles</span></button>
             <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><svg aria-hidden="true"><use href="#icon-look" /></svg><span>Tu look</span></button>
             <button class="menu-item" type="button" data-drawer="guide" data-hint="Objetivo, controles y mecánicas"><svg aria-hidden="true"><use href="#icon-guide" /></svg><span>Cómo jugar</span></button>
-            <button class="menu-item" type="button" data-drawer="settings" data-hint="Cámara, gráficos y sonido"><svg aria-hidden="true"><use href="#icon-settings" /></svg><span>Ajustes</span></button>
+            <button class="menu-item" type="button" data-drawer="settings" data-hint="Dificultad, cámara, gráficos y sonido"><svg aria-hidden="true"><use href="#icon-settings" /></svg><span>Ajustes</span></button>
             <button class="menu-item" type="button" data-drawer="install" data-hint="En el inicio de tu teléfono o computadora" hidden><svg aria-hidden="true"><use href="#icon-install" /></svg><span>Instalar</span></button>
           </div>
 
@@ -208,12 +203,17 @@
     <section id="drawer-settings" class="drawer" role="dialog" aria-label="Ajustes" hidden>
       <header><h2>Ajustes</h2><button data-close type="button">Listo</button></header>
       <div class="drawer-tabs" role="group" aria-label="Secciones">
-        <button type="button" data-tab="camera" aria-pressed="true">Cámara</button>
+        <button type="button" data-tab="difficulty" aria-pressed="true">Dificultad</button>
+        <button type="button" data-tab="camera" aria-pressed="false">Cámara</button>
         <button type="button" data-tab="graphics" aria-pressed="false">Gráficos</button>
         <button type="button" data-tab="general" aria-pressed="false">General</button>
       </div>
       <div class="drawer-body">
-        <div data-page="camera">
+        <div data-page="difficulty">
+          <p>Puedes cambiarla en plena partida. Cada modo guarda sus marcas.</p>
+          <fieldset class="drawer-modes" id="difficulty-modes"><legend class="visually-hidden">Dificultad</legend></fieldset>
+        </div>
+        <div data-page="camera" hidden>
           <p>El 100 % es lo recomendado para tu pantalla. Abre estos ajustes desde la pausa para ver cada cambio sobre la partida.</p>
           <label class="drawer-range">Distancia<output></output><input type="range" data-camera="distance" min="0.85" max="1.4" step="0.05" /></label>
           <label class="drawer-range">Altura<output></output><input type="range" data-camera="height" min="-0.8" max="1.2" step="0.1" /></label>

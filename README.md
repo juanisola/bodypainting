@@ -44,7 +44,7 @@ Después de la primera carga funciona sin conexión. `emilia-jugable.html` no se
 
 ## Mecánicas
 
-- La vida se recupera sola después de unos segundos sin recibir golpes: cuatro en Azoteas, cinco en Marea negra y Apagón, siete en Ensayo general. La velocidad está en `REGEN` y la espera en `src/level/difficulty.ts`.
+- La vida se recupera sola después de unos segundos sin recibir golpes: cuatro en Azoteas, cinco en Marea negra y Apagón, siete en Ensayo general. La espera está en `src/level/difficulty.ts` y la velocidad en `src/level/modes.ts`.
 - El escudo gasta energía de pintura mientras está encendido y con cada golpe que frena. Alarga el golpe cercano. Los valores están en `SHIELD` y `MELEE`.
 - Los drones comparten la visión de quien juega: solo atacan si están en pantalla. Los tiempos están en `DRONE_ATTACK`.
 - Antes de la primera partida una pantalla muestra todos los controles. Se puede volver a activar en Ajustes, General.
@@ -75,6 +75,10 @@ Las fases están en `src/boss/shadowPlans.ts`, los ataques en `shadowMoves.ts`, 
 Cada uno es un archivo de datos en `src/level/levels/` con sus plataformas, peligros y su `bpm`. `BeatClock.ts` lleva ese pulso y lo toma de la música cuando suena. Para usar otra canción en Ensayo general alcanza con reemplazar la pista y poner su tempo en `bpm`; hoy es 120.
 
 La dificultad de cada nivel (rayos, drones y espera de la vida) está en `src/level/difficulty.ts`. El aviso de un rayo no debe bajar de 0,6 segundos.
+
+### Modos de dificultad
+
+Historia, Fácil, Medio y Difícil se eligen en Ajustes, desde el menú o la pausa. Son factores sobre los valores de cada nivel y están en `src/level/modes.ts`; Medio es siempre uno. Para agregar un modo alcanza con sumarlo a esa tabla. Cada modo guarda sus marcas, y si se cambia a mitad de partida cuenta para el más fácil que se usó.
 
 Medidas para que un salto obligatorio sea cómodo en el teléfono: hasta 3 m de hueco y 2,5 m de altura.
 

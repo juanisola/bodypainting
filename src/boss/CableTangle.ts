@@ -4,6 +4,7 @@ import type { EventBus } from '../core/EventBus';
 import { clamp, damp } from '../core/math';
 import type { Player } from '../entities/Player';
 import type { Fuse } from '../hazards/Fuse';
+import { rules } from '../level/difficulty';
 import type { ArenaSpec } from '../level/levelData';
 import type { Box } from '../physics/collision';
 import type { Boss, BossStage } from './Boss';
@@ -17,6 +18,8 @@ const MAX_HEALTH = 30;
 const ROUND_HEALTH = 10;
 const ROUNDS = [{ lashes: 2, gap: 1.15 }, { lashes: 3, gap: 1 }, { lashes: 4, gap: 0.85 }] as const;
 const TIME = { intro: 2, flood: 2.6, floodMove: 4.6, plug: 8, plugLash: 2.4, strike: 0.75, open: 5, death: 2.2 } as const;
+/** menos que esto entre dos cables no alcanza para caer y volver a saltar. */
+const MIN_GAP = 0.85;
 const FUSE_HEALTH = 4;
 const HIT_INTERVAL = 0.1;
 const RADIUS = 0.95;
@@ -42,6 +45,7 @@ export class CableTangle implements Boss, Fuse {
   private clock = 0;
   private height: number = KNOT.high;
   private lashCount = 0;
+  private strikeDelay: number = TIME.strike;
   private roundLife = 0;
   private fuseLife = 0;
   private rest = 0;
@@ -120,9 +124,11 @@ export class CableTangle implements Boss, Fuse {
     // un rayo sostenido late varias veces y vale por cinco ondas en total.
     if (isBeam) this.beamRest = BEAM.duration + 0.1;
     this.rest = HIT_INTERVAL;
-    const hit = Math.min(isBeam ? 5 : Math.min(amount, 2), this.roundLife);
+    const hit = Math.min((isBeam ? 5 : Math.min(amount, 2)) * rules.bossDamage, this.roundLife);
     this.life -= hit;
     this.roundLife -= hit;
+    // las fracciones de un modo no pueden dejar una ronda a medio cerrar.
+    if (this.roundLife <= 0) this.life = Math.round(this.life);
     this.flash = 1;
     if (this.life <= 0) this.collapse();
     else if (this.roundLife <= 0) this.climb();
@@ -133,7 +139,7 @@ export class CableTangle implements Boss, Fuse {
     if (this.fuseLife > 0) return;
     this.events.emit('fuseBroken', this.x, this.floor + 1.35);
     // la descarga que ella estaba juntando le cae encima.
-    this.stageSet.storm[0]?.strikeIn(TIME.strike);
+    this.strikeDelay = this.stageSet.storm[0]?.strikeIn(TIME.strike) ?? TIME.strike;
     this.enter('struck');
   }
 
@@ -171,7 +177,8 @@ export class CableTangle implements Boss, Fuse {
     switch (this.stage) {
       case 'intro': if (clock > TIME.intro) this.enter('lash'); break;
       case 'lash': {
-        const { lashes, gap } = this.round;
+        const { lashes } = this.round;
+        const gap = Math.max(MIN_GAP, this.round.gap * rules.bossRest);
         if (this.lashCount < lashes && clock > 0.5 + this.lashCount * gap) this.whip();
         if (clock > 0.9 + lashes * gap) this.rain();
         break;
@@ -181,7 +188,7 @@ export class CableTangle implements Boss, Fuse {
         if (clock > (this.lashCount + 1) * TIME.plugLash) this.whip();
         if (clock > TIME.plug) this.enter('lash');
         break;
-      case 'struck': if (clock > TIME.strike) this.fall(); break;
+      case 'struck': if (clock > this.strikeDelay) this.fall(); break;
       case 'open': if (clock > TIME.open) this.climb(); break;
       case 'dying': if (clock > TIME.death) this.enter('gone'); break;
     }

@@ -5,6 +5,7 @@ import { createMotion } from '../character/motionState';
 import { BEAM, BOUNCE, LOOP, MELEE, NORMAL_SHOT, PAINT, PAINT_SHOT, PLAYER, SHIELD, SHOT_WINDUP, TOUCH } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import type { Input } from '../core/Input';
+import { rules } from '../level/difficulty';
 import { approach, clamp } from '../core/math';
 import { followGround, moveBody, type Body, type Solid } from '../physics/collision';
 import { groundAcceleration } from './groundAcceleration';
@@ -157,7 +158,7 @@ export class Player implements WeaponCarrier {
     if (vitality.invincible > 0) return;
     const chest = body.y + 1;
     if (this.isPainted) {
-      vitality.invincible = PLAYER.invincibleTime;
+      vitality.invincible = rules.mercy;
       this.events.emit('paintBlock', body.x, chest);
       return;
     }
@@ -214,7 +215,7 @@ export class Player implements WeaponCarrier {
   private handleActions(delta: number, input: Input): void {
     // el rayo queda fijo hacia un lado: girar con el encendido barreria toda la pantalla.
     if (input.axis !== 0 && !this.weapon.isBeaming) this.facing = input.axis > 0 ? 1 : -1;
-    if (input.consumePress('jump')) this.jumpBuffer = (input.isTouch ? TOUCH : PLAYER).jumpBufferTime;
+    if (input.consumePress('jump')) this.jumpBuffer = (input.isTouch ? TOUCH : PLAYER).jumpBufferTime + rules.jumpGrace;
     if (input.consumePress('transform') && this.canTransform) this.startPaint();
     if (input.consumePress('shield') && !this.isPainted) this.shield.toggle(this.body.x, this.body.y + 1);
     this.weapon.handle(delta, input, this.body.x, this.body.y + PLAYER.muzzleHeight);
@@ -273,7 +274,7 @@ export class Player implements WeaponCarrier {
     const gravity = (body.velocityY > 0 ? PLAYER.gravityRising : PLAYER.gravityFalling) * pull;
     body.velocityY = Math.max(body.velocityY - gravity * delta, -PLAYER.maxFallSpeed);
     moveBody(body, solids, delta);
-    if (body.ground) this.coyote = (input.isTouch ? TOUCH : PLAYER).coyoteTime;
+    if (body.ground) this.coyote = (input.isTouch ? TOUCH : PLAYER).coyoteTime + rules.jumpGrace;
   }
 
   private jump(): void {
@@ -287,8 +288,7 @@ export class Player implements WeaponCarrier {
     const { ground } = this.body;
     if (ground && !this.wasGrounded) this.events.emit('land', this.body.x, this.body.y);
     this.wasGrounded = ground !== null;
-    const isStable = ground?.firm
-      && this.body.x > ground.minX + 0.6 && this.body.x < ground.maxX - 0.6;
+    const isStable = ground?.firm && this.body.x > ground.minX + 0.6 && this.body.x < ground.maxX - 0.6;
     // solo se guarda suelo firme: reaparecer sobre una plataforma movil seria injusto.
     if (isStable) Object.assign(this.safePoint, { x: this.body.x, y: this.body.y });
   }

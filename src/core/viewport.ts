@@ -26,3 +26,33 @@ export function preventPageZoom(): void {
     document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
   }
 }
+
+/** lo unico que puede desplazarse: las listas mas altas que la pantalla, y los deslizadores. */
+function canScroll(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest('input, select')) return true;
+  const list = target.closest('.drawer-body, .screen');
+  return list !== null && list.scrollHeight > list.clientHeight + 1;
+}
+
+/**
+ * instalado en iphone, un dedo que se deslizaba podia arrastrar la pagina entera y dejar la pantalla negra.
+ * touch-action no alcanza ahi: safari a veces decide el arrastre antes de leerlo, y solo cancelar el toque lo evita.
+ */
+export function preventPageDrag(): void {
+  const cancel = (event: TouchEvent): void => {
+    if (event.cancelable && !canScroll(event.target)) event.preventDefault();
+  };
+  document.addEventListener('touchmove', cancel, { passive: false });
+  // en la partida se corta desde el primer contacto; en los menus eso anularia los toques.
+  document.addEventListener('touchstart', (event) => {
+    if (event.target instanceof Element && event.target.closest('#touch, #game')) cancel(event);
+  }, { passive: false });
+  // si algo la corrio igual, vuelve sola a su lugar.
+  const restore = (): void => {
+    if (window.scrollX !== 0 || window.scrollY !== 0 || (window.visualViewport?.offsetTop ?? 0) > 0) window.scrollTo(0, 0);
+  };
+  window.addEventListener('scroll', restore, { passive: true });
+  window.visualViewport?.addEventListener('scroll', restore);
+  for (const type of ['touchend', 'touchcancel']) window.addEventListener(type, restore, { passive: true });
+}

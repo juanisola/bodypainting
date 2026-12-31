@@ -1,5 +1,6 @@
 import { CAMERA_DEFAULTS, type CameraSettings, type GameSettings, type GraphicsMode, type SettingsStore } from '../core/settings';
 import { PROFILES, type GraphicsDevice, type GraphicsSettings, type ProfileName } from '../render/graphics';
+import { DifficultyPicker } from './DifficultyPicker';
 import { requireElement } from './dom';
 
 /** como esta dibujando el juego en este momento. */
@@ -24,6 +25,7 @@ export class SettingsPanel {
   private readonly root = requireElement('drawer-settings');
   private readonly status = requireElement('graphics-status');
   private readonly custom = requireElement('graphics-custom');
+  private readonly difficulty = new DifficultyPicker((difficulty) => this.store.update({ difficulty }));
   private readonly cameras = [...this.root.querySelectorAll<HTMLInputElement>('[data-camera]')];
   private readonly effects = [...this.root.querySelectorAll<HTMLSelectElement>('[data-effect]')];
   private readonly modes = [...this.root.querySelectorAll<HTMLInputElement>('[name="graphics"]')];
@@ -45,6 +47,7 @@ export class SettingsPanel {
   /** pone los controles en el valor guardado. */
   show(settings: GameSettings): void {
     for (const flag of FLAGS) this.flag(flag).checked = settings[flag];
+    this.difficulty.show(settings.difficulty);
     for (const input of this.cameras) {
       input.value = String(settings.camera[this.cameraKey(input)]);
       this.describe(input);

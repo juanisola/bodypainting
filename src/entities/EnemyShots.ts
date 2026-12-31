@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ENEMY_SHOTS, type EnemyShotKind } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
+import { rules } from '../level/difficulty';
 import { circleTouchesBody, circleTouchesBox, type Solid } from '../physics/collision';
 import { SHOT_FRAGMENT, SHOT_VERTEX } from './enemyShotShader';
 import type { Player } from './Player';
@@ -52,7 +53,8 @@ export class EnemyShots {
   fire(kind: EnemyShotKind, x: number, y: number, directionX: number, directionY = 0): void {
     const shot = this.shots.find(({ life }) => life <= 0);
     if (!shot) return;
-    const { speed, life } = ENEMY_SHOTS[kind];
+    const { speed: base, life } = ENEMY_SHOTS[kind];
+    const speed = base * rules.shotSpeed;
     Object.assign(shot, { kind, x, y, velocityX: directionX * speed, velocityY: directionY * speed, life });
     this.events.emit(kind === 'orb' ? 'droneShot' : 'shadowShot', x, y);
   }

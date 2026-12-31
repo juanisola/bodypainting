@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import type { EventBus } from '../core/EventBus';
 import type { LightningHazard } from '../hazards/LightningHazard';
 import type { Solid } from '../physics/collision';
+import { rules } from './difficulty';
 import type { LevelSpec } from './levelData';
 import { PowerPanel } from './PowerPanel';
 import { PowerSign } from './PowerSign';
 
-/** segundos de corriente que deja un rayo, contados desde que termina la descarga. */
-const ROD_CHARGE = 2;
+/** segundos de corriente que deja un rayo, contados desde que termina la descarga. alcanza justo para cruzarlo: ningun modo lo acorta. */
+const ROD_CHARGE = 2.3;
 
 /** red electrica del nivel: reparte la corriente de los tableros y de los rayos entre los carteles. */
 export class PowerGrid {
@@ -53,7 +54,7 @@ export class PowerGrid {
   update(delta: number, time: number, focusX: number): void {
     for (const sign of this.signs) {
       const { rod, x } = sign.spec;
-      if (rod !== undefined && this.lightning[rod].phase === 'strike') sign.powerOn(ROD_CHARGE);
+      if (rod !== undefined && this.lightning[rod].phase === 'strike') sign.powerOn(ROD_CHARGE * Math.max(1, rules.signHold));
       const wasFading = sign.isFading;
       sign.update(delta, time);
       if (!wasFading && sign.isFading && Math.abs(x - focusX) < 8) this.events.emit('powerFade', x, sign.spec.top);

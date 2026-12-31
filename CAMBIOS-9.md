@@ -1,3 +1,29 @@
+# Versión 9.2.0
+
+## Modos de dificultad
+
+Historia, Fácil, Medio y Difícil, en la primera sección de Ajustes, desde el menú y desde la pausa. Medio usa los mismos valores de la 9.1.0 y viene elegido.
+
+- La tabla está en `src/level/modes.ts` y `difficulty.ts` la aplica sobre los valores de cada nivel, sin reiniciar la partida.
+- Cambian: daño recibido y a los jefes, recuperación de la vida, invencibilidad tras un golpe, aviso y ritmo de los rayos, puntería y pausa de los drones, velocidad de los disparos y de la marea, pausas de los jefes, duración de los carteles y margen para saltar.
+- En cualquier modo el rayo avisa al menos 0,6 segundos y el dron apunta al menos 0,35. En La Maraña, dos cables nunca salen con menos de 0,85 segundos entre sí.
+- Las marcas se guardan por modo. Las de antes quedan en Medio.
+- Ensayo general conserva el pulso de la música en todos los modos.
+
+## Velocidad de Emilia
+
+Corre a 6 metros por segundo en lugar de 7,2, en todos los modos. El salto sube lo mismo y llega algo menos lejos. Por eso:
+
+- La primera fila de rayos de Ensayo general se junta: sigue avanzando al paso de la carrera.
+- La corriente que deja un rayo en Apagón dura 2,3 segundos en lugar de 2.
+- La sombra corre a 5,4 en lugar de 6,4.
+
+## Pantalla que se deslizaba en el iPhone
+
+Un dedo podía arrastrar la página entera hacia arriba y dejar la pantalla negra. Ahora el arrastre se cancela en la partida y en los menús; solo se deslizan las listas largas. Si la página se corre igual, vuelve sola (`src/core/viewport.ts`).
+
+Archivos agregados: `src/level/modes.ts` y `src/ui/DifficultyPicker.ts`. Ninguno borrado ni renombrado.
+
 # Versión 9.1.0
 
 Rodete nuevo para "Pintura negra", hecho según las fotos de referencia.

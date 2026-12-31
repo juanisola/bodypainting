@@ -5,6 +5,7 @@ import { clamp } from '../core/math';
 import type { Sight } from '../entities/Drone';
 import type { EnemyShots } from '../entities/EnemyShots';
 import type { EventBus } from '../core/EventBus';
+import { rules } from '../level/difficulty';
 import type { ChaseSpec } from '../level/levelData';
 import type { Body } from '../physics/collision';
 
@@ -51,7 +52,7 @@ export class ShadowStalker {
     if (!chase) return;
     this.clock += delta;
     if (this.hasFired) {
-      if (this.clock > chase.every && body.y > chase.from && body.y < chase.until) this.appear(body, chase);
+      if (this.clock > chase.every * rules.bossRest && body.y > chase.from && body.y < chase.until) this.appear(body, chase);
       return;
     }
     if (this.clock < TIME.charge - LOCK_TIME) this.y = body.y;

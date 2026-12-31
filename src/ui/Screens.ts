@@ -2,6 +2,7 @@ import type { Boss } from '../boss/Boss';
 import { formatTime } from '../core/preferences';
 import type { LevelSpec } from '../level/levelData';
 import { nextLevel } from '../level/levels';
+import { MODES, type ModeId } from '../level/modes';
 import { requireElement } from './dom';
 
 export type ScreenName = 'title' | 'controls' | 'pause' | 'victory' | 'gameOver';
@@ -11,10 +12,14 @@ export type ScreenAction = 'start' | 'begin' | 'resume' | 'practice' | 'retry' |
 export interface ScreenReport {
   readonly playTime: number;
   readonly isRecord: boolean;
+  readonly mode: ModeId;
   /** con quien se estaba peleando al perder. */
   readonly lostTo: Boss | null;
   readonly level: LevelSpec;
 }
+
+/** medio es lo normal y no hace falta aclararlo. */
+export const inMode = (mode: ModeId): string => (mode === 'medio' ? '' : ` en ${MODES[mode].name}`);
 
 /** muestra una pantalla por vez y conecta sus botones. */
 export class Screens {
@@ -61,8 +66,8 @@ export class Screens {
     if (name) this.screens[name].querySelector<HTMLButtonElement>('[data-focus], .button:not([hidden])')?.focus({ preventScroll: true });
   }
 
-  private describeVictory({ playTime, isRecord, level }: ScreenReport): void {
-    this.victoryText.textContent = `${level.victory} en ${formatTime(playTime)}.${isRecord ? ' Es tu mejor marca.' : ''}`;
+  private describeVictory({ playTime, isRecord, mode, level }: ScreenReport): void {
+    this.victoryText.textContent = `${level.victory} en ${formatTime(playTime)}.${isRecord ? ` Es tu mejor marca${inMode(mode)}.` : ''}`;
     const next = nextLevel(level.id);
     this.nextButton.hidden = !next;
     if (next) this.nextButton.textContent = `Seguir: ${next.name}`;

@@ -3,6 +3,7 @@ import { PALETTE } from '../config/palette';
 import type { EventBus } from '../core/EventBus';
 import type { Fuse } from '../hazards/Fuse';
 import type { Box } from '../physics/collision';
+import { rules } from './difficulty';
 import type { PanelSpec } from './levelData';
 import type { PowerSign } from './PowerSign';
 
@@ -59,7 +60,7 @@ export class PowerPanel implements Fuse {
 
   hitFuse(): void {
     this.rest = REST;
-    for (const sign of this.signs) sign.powerOn(sign.spec.hold ?? Infinity);
+    for (const sign of this.signs) sign.powerOn((sign.spec.hold ?? Infinity) * rules.signHold);
     for (const sign of this.cuts) sign.cut();
     this.events.emit('powerOn', this.spec.x, this.spec.groundY + 1.35);
   }

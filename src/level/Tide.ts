@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { damp } from '../core/math';
 import type { EventBus } from '../core/EventBus';
+import { rules } from './difficulty';
 import type { TideSpec } from './levelData';
 import { createTideMaterial } from './tideShader';
 
@@ -67,7 +68,7 @@ export class Tide {
       this.events.emit('tideWake', playerX, this.y);
     }
     const isBehind = playerY - this.y > MAX_GAP;
-    this.y = Math.min(until, this.y + (isBehind ? CATCH_UP : speed * this.rush) * delta);
+    this.y = Math.min(until, this.y + (isBehind ? CATCH_UP : speed * this.rush * rules.tideSpeed) * delta);
     if (this.y >= until) {
       this.isAwake = false;
       if (this.leg < legs.length - 1) this.leg++;

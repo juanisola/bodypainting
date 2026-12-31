@@ -1,7 +1,9 @@
 import type { LevelId } from '../level/levelData';
+import type { ModeId } from '../level/modes';
 
-/** el nivel principal conserva la clave de siempre para no perder marcas viejas. */
-const recordKey = (level: LevelId): string => (level === 'azoteas' ? 'emilia-record' : `emilia-record-${level}`);
+/** el nivel principal y el modo medio conservan la clave de siempre para no perder marcas viejas. */
+const recordKey = (level: LevelId, mode: ModeId): string =>
+  ['emilia-record', level !== 'azoteas' && level, mode !== 'medio' && mode].filter(Boolean).join('-');
 
 /** el almacenamiento puede estar bloqueado en ventanas privadas; el juego sigue sin recordar. */
 export function readText(key: string): string | null {
@@ -23,16 +25,16 @@ export function saveText(key: string, value: string): boolean {
 }
 
 /** mejor tiempo en segundos, o nulo si nunca se completo el nivel. */
-export function readRecord(level: LevelId): number | null {
-  const value = Number(readText(recordKey(level)));
+export function readRecord(level: LevelId, mode: ModeId): number | null {
+  const value = Number(readText(recordKey(level, mode)));
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 /** guarda el tiempo solo si mejora; devuelve verdadero cuando es un record nuevo. */
-export function saveRecord(level: LevelId, seconds: number): boolean {
-  const best = readRecord(level);
+export function saveRecord(level: LevelId, mode: ModeId, seconds: number): boolean {
+  const best = readRecord(level, mode);
   if (best !== null && best <= seconds) return false;
-  return saveText(recordKey(level), seconds.toFixed(2));
+  return saveText(recordKey(level, mode), seconds.toFixed(2));
 }
 
 export function formatTime(seconds: number): string {

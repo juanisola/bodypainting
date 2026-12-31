@@ -66,7 +66,7 @@ export class Level {
     this.buildSolids(dressWorld(look.scene, look.level));
     const { arena } = spec;
     const { lightning } = DIFFICULTY[spec.id];
-    this.storm = (arena?.storm ?? []).map((x) => new LightningHazard({ x, groundY: arena!.floor, period: STORM_CYCLE, delay: 0 }, { ...lightning, pace: 1 }, events, true));
+    this.storm = (arena?.storm ?? []).map((x) => new LightningHazard({ x, groundY: arena!.floor, period: STORM_CYCLE, delay: 0 }, { pace: 1, get warn() { return lightning.warn; } }, events, true));
     this.lightning = [...spec.lightning.map((item) => new LightningHazard(item, lightning, events)), ...this.storm];
     this.barriers = spec.barriers.map((item) => new Barrier(item, events));
     this.exit = spec.spotlight ? new SpotMark(spec.elevatorX, spec.elevatorY) : new Elevator(spec.elevatorX, spec.elevatorY, look.parts);

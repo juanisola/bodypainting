@@ -1,6 +1,8 @@
 import { formatTime, readRecord } from '../core/preferences';
+import { currentMode } from '../level/difficulty';
 import type { LevelId } from '../level/levelData';
 import { requireElement } from './dom';
+import { inMode } from './Screens';
 
 export interface MenuActions {
   readonly play: (level: LevelId) => void;
@@ -22,6 +24,7 @@ export class MainMenu {
   private readonly items = [...this.root.querySelectorAll<HTMLButtonElement>('.menu-item')];
   private readonly panels = [...this.root.querySelectorAll<HTMLElement>('[data-panel]')];
   private panel: PanelName = 'main';
+  private level: LevelId = 'azoteas';
 
   constructor(private readonly actions: MenuActions) {
     this.bindSelection();
@@ -56,13 +59,15 @@ export class MainMenu {
   private mark(current: HTMLElement): void {
     for (const item of this.items) item.classList.toggle('is-current', item === current);
     this.hint.textContent = current.dataset.hint ?? '';
-    this.showRecord((current.dataset.level ?? 'azoteas') as LevelId);
+    this.level = (current.dataset.level ?? 'azoteas') as LevelId;
+    this.updateRecord();
   }
 
-  /** la marca acompana al nivel senalado; fuera de esa lista es la del principal. */
-  private showRecord(level: LevelId): void {
-    const best = readRecord(level);
-    this.record.textContent = best === null ? 'Sin marca todavía' : formatTime(best);
+  /** la marca acompana al nivel senalado y al modo elegido; fuera de esa lista es la del principal. */
+  updateRecord(): void {
+    const mode = currentMode();
+    const best = readRecord(this.level, mode);
+    this.record.textContent = best === null ? `Sin marca${inMode(mode) || ' todavía'}` : formatTime(best) + inMode(mode);
   }
 
   private bindLevels(): void {

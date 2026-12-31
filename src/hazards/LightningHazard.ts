@@ -22,8 +22,6 @@ export class LightningHazard {
   private readonly column: ReturnType<typeof createWarningColumn>;
   private readonly disc = createWarningDisc(LIGHTNING.halfWidth);
   private readonly coil: ReturnType<typeof createCoil>;
-  private readonly period: number;
-  private readonly delay: number;
   private clock: number;
   private running: boolean;
   private reshapeTimer = 0;
@@ -36,8 +34,6 @@ export class LightningHazard {
     // con poco alto la bobina cuelga del balcon de arriba y no lleva mastil.
     this.coil = createCoil(spec.height === undefined);
     this.running = !onDemand;
-    this.period = spec.period * timing.pace;
-    this.delay = spec.delay * timing.pace;
     this.clock = this.period - this.delay;
     this.damageBox = {
       minX: spec.x - LIGHTNING.halfWidth, maxX: spec.x + LIGHTNING.halfWidth,
@@ -47,6 +43,14 @@ export class LightningHazard {
     this.coil.group.position.y = height;
     this.group.add(this.bolt.mesh, this.column, this.disc, this.coil.group);
     this.applyPhase(0);
+  }
+
+  private get period(): number {
+    return this.spec.period * this.timing.pace;
+  }
+
+  private get delay(): number {
+    return this.spec.delay * this.timing.pace;
   }
 
   get x(): number {
@@ -63,10 +67,12 @@ export class LightningHazard {
     return this.phase === 'warn' ? 0.12 : 0;
   }
 
-  /** pide una sola descarga dentro de esos segundos; el aviso va incluido y nunca se recorta. */
-  strikeIn(seconds: number): void {
+  /** pide una sola descarga dentro de esos segundos; el aviso va incluido y nunca se recorta. devuelve los segundos que va a tardar. */
+  strikeIn(seconds: number): number {
     this.running = true;
-    this.clock = this.period - LIGHTNING.strikeTime - Math.max(seconds, this.timing.warn);
+    const wait = Math.max(seconds, this.timing.warn);
+    this.clock = this.period - LIGHTNING.strikeTime - wait;
+    return wait;
   }
 
   reset(): void {

@@ -1,9 +1,10 @@
 import type { MotionState } from '../character/motionState';
-import { SHADOW } from '../config/gameConfig';
+import { PLAYER, SHADOW } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import { approach, clamp } from '../core/math';
 import type { EnemyShots } from '../entities/EnemyShots';
 import type { Player } from '../entities/Player';
+import { rules } from '../level/difficulty';
 import type { ArenaSpec } from '../level/levelData';
 import type { Boss, BossStage } from './Boss';
 import type { ShadowActor, ShadowGesture, ShadowMove } from './shadowMoves';
@@ -128,7 +129,7 @@ export class ShadowBoss implements Boss, ShadowActor {
     this.hitTimer = SHADOW.hitInterval;
     this.flash = 1;
     // los ataques fuertes rinden mas, pero no borran una fase entera de un golpe.
-    this.health = Math.max(0, this.health - Math.min(amount, SHADOW.maxHealth) ** 0.72);
+    this.health = Math.max(0, this.health - Math.min(amount, SHADOW.maxHealth) ** 0.72 * rules.bossDamage);
     if (this.health / SHADOW.maxHealth > this.plan.phases[this.phase].until) return;
     if (this.phase < this.plan.phases.length - 1) this.advancePhase();
     else this.collapse();
@@ -152,7 +153,7 @@ export class ShadowBoss implements Boss, ShadowActor {
   describe(motion: MotionState): void {
     const gesture: ShadowGesture = this.stage === 'windup' || this.stage === 'attack' ? this.move.gesture : 'none';
     motion.grounded = this.y <= this.floor + 0.02;
-    motion.speed = clamp(Math.abs(this.velocityX) / 7.2, 0, 1);
+    motion.speed = clamp(Math.abs(this.velocityX) / PLAYER.runSpeed, 0, 1);
     motion.thrust = gesture === 'lean' ? 1 : 0;
     motion.velocityY = this.velocityY;
     motion.charge = this.stage === 'windup' && gesture === 'gather' ? clamp(this.clock / this.move.windup, 0, 1) : 0;
@@ -187,9 +188,16 @@ export class ShadowBoss implements Boss, ShadowActor {
     this.stageSet.setPanels(false);
   }
 
-  /** detecta el cuadro en que cae el pulso; en la ultima fase tambien vale el medio pulso. */
+  /** pausa entre ataques segun el modo; a tempo se redondea al medio pulso. */
+  private get rest(): number {
+    const seconds = this.plan.phases[this.phase].rest * rules.bossRest;
+    const half = this.beat / 2;
+    return this.plan.isOnBeat ? Math.max(1, Math.round(seconds / half)) * half : seconds;
+  }
+
+  /** detecta el cuadro en que cae el pulso; con pausas mas finas tambien vale el medio pulso. */
   private followPulse(): void {
-    const now = Math.floor(this.stageSet.clock.beat * (this.stage === 'rest' && this.plan.phases[this.phase].rest < this.beat ? 2 : 1));
+    const now = Math.floor(this.stageSet.clock.beat * (this.stage === 'rest' && this.rest % this.beat > 0.01 ? 2 : 1));
     this.isOnPulse = now !== this.pulse;
     this.pulse = now;
   }
@@ -248,8 +256,8 @@ export class ShadowBoss implements Boss, ShadowActor {
     const wanted = Math.abs(gap) > 6 ? this.facing : Math.abs(gap) < 3.5 ? -this.facing : 0;
     const isFar = Math.abs(gap) > SHADOW.reach;
     this.velocityX = approach(this.velocityX, wanted * (isFar ? SHADOW.runSpeed : SHADOW.walkSpeed), 20 * delta);
-    const { rest, moves } = this.plan.phases[this.phase];
-    if (!this.isDue(rest)) return;
+    if (!this.isDue(this.rest)) return;
+    const { moves } = this.plan.phases[this.phase];
     const options = moves.filter((move) => move !== this.lastMove && (!isFar || move.closesIn));
     this.begin(options[Math.floor(Math.random() * options.length)]);
   }

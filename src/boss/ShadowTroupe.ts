@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CharacterModel } from '../character/CharacterModel';
 import { cloneCharacter, type CharacterAssets } from '../character/characterAssets';
+import { PLAYER } from '../config/gameConfig';
 import { createMotion } from '../character/motionState';
 import { damp } from '../core/math';
 import type { EnemyShots } from '../entities/EnemyShots';
@@ -88,7 +89,7 @@ export class ShadowTroupe {
     this.hauntAge += delta;
     body.group.visible = true;
     body.group.position.x += this.hauntDrift * delta;
-    motion.speed = Math.abs(this.hauntDrift) / 7.2;
+    motion.speed = Math.abs(this.hauntDrift) / PLAYER.runSpeed;
     body.group.rotation.y = damp(body.group.rotation.y, this.hauntDrift ? Math.sign(this.hauntDrift) * YAW : 0.2, 3, delta);
     body.fade = Math.min(1, this.hauntAge * 2, (HAUNT.life - this.hauntAge) * 1.6);
     body.update(motion, false, delta, time, 0);

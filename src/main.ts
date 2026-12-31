@@ -13,7 +13,7 @@ import './styles/touch.css';
 import { loadGameAssets } from './core/assets';
 import { Game } from './core/Game';
 import { registerServiceWorker } from './core/pwa';
-import { preventPageZoom } from './core/viewport';
+import { preventPageDrag, preventPageZoom } from './core/viewport';
 import { requireElement } from './ui/dom';
 import { InstallOffer } from './ui/InstallOffer';
 
@@ -32,6 +32,7 @@ async function boot(): Promise<void> {
 }
 
 preventPageZoom();
+preventPageDrag();
 // el navegador avisa que se puede instalar una sola vez, a veces antes de terminar la carga.
 new InstallOffer();
 // despues de cargar: descargar todo para jugar sin conexion competia con los mismos archivos.

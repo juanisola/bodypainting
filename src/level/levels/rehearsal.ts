@@ -38,7 +38,7 @@ export const REHEARSAL: LevelSpec = {
     { kind: 'gantry', x: 116.4, top: 12, width: 4, height: 0.6 },
     { kind: 'roof', x: 127.6, top: 8, width: 26, height: 20 },
   ],
-  lightning: [stageBolt(36, 0), stageBolt(39.6, 1), stageBolt(43.2, 2), stageBolt(46.8, 3), stageBolt(50.4, 0), lowBolt(110.6, 0), lowBolt(118.4, 1), lowBolt(122.4, 2)],
+  lightning: [stageBolt(37, 0), stageBolt(40, 1), stageBolt(43, 2), stageBolt(46, 3), stageBolt(49, 0), lowBolt(110.6, 0), lowBolt(118.4, 1), lowBolt(122.4, 2)],
   barriers: [],
   drones: [
     { x: 91.6, y: 7.6, range: 0.6, beats: OFFBEATS }, { x: 107.4, y: 11.4, range: 0.8, beats: OFFBEATS },
