@@ -12,6 +12,10 @@ const MAX_WIND = 1.5;
 const MAX_SWING = 2.2;
 /** lo mas rapido que un tope o un choque puede correr una punta, en metros por segundo. */
 const MAX_SHOVE = 1.2;
+/** el pelo sale mas rapido: los brazos lo cruzan de golpe y con el otro valor quedaria adentro. */
+const HAIR_SHOVE = 1.6;
+/** rapidez con que el mechon dibujado alcanza al calculado: borra el tiron de un choque y atrasa el pelo dos cuadros. */
+const HAIR_EASE = 28;
 /** parte del traslado y del giro del cuerpo que lo colgado acompana sin retraso; el resto es su inercia. */
 const FOLLOW_MOVE = 0.94;
 const FOLLOW_TURN = 0.7;
@@ -148,6 +152,8 @@ export class SpringChains {
     this.rest.copy(axis).applyQuaternion(this.parentTurn).lerp(this.guide, STYLE).setLength(length).add(this.head);
     const calm = Math.exp(-spec.drag * step);
     const give = 1 - Math.exp(-PUSH_RATE * step);
+    const isHair = spec.side !== undefined;
+    const shove = (isHair ? HAIR_SHOVE : MAX_SHOVE) * step;
     const flutter = 1 + Math.sin(time * 6 + this.head.y * 9) * 0.5;
     for (let i = 0; i < steps; i++) {
       this.push.copy(this.rest).sub(tail).multiplyScalar(spec.stiffness);
@@ -156,10 +162,11 @@ export class SpringChains {
       tail.addScaledVector(velocity, step);
       this.before.copy(tail);
       this.constrain(link, spec, step, give);
-      tail.sub(this.before).clampLength(0, MAX_SHOVE * step).add(this.before);
+      tail.sub(this.before).clampLength(0, shove).add(this.before);
     }
     this.push.copy(tail).sub(this.head).applyQuaternion(this.parentTurn.invert()).normalize();
-    bone.quaternion.setFromUnitVectors(axis, this.push);
+    this.swing.setFromUnitVectors(axis, this.push);
+    bone.quaternion.slerp(this.swing, isHair ? 1 - Math.exp(-HAIR_EASE * step * steps) : 1);
     bone.updateWorldMatrix(false, false);
   }
 

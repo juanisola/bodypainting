@@ -1,3 +1,11 @@
+# Versión 7.6.1
+
+El pelo largo se mueve sin tirones. La forma del pelo, los modelos y las texturas no cambian.
+
+- Mechones de adelante: al bailar, girar o rozar los brazos cambiaban de velocidad de golpe. Ahora cada mechón alcanza su lugar con una curva suave (`SpringChains.ts`).
+- Choques: el pelo sale un poco más rápido de los brazos, para compensar ese retraso. La falda y los flecos se mueven igual que antes.
+- Sin archivos agregados, borrados ni renombrados.
+
 # Versión 7.6.0
 
 Pelo largo y lacio nuevo para el look del videoclip. La cara, el cuerpo, la ropa y el rodete de "Pintura negra" no cambian.
