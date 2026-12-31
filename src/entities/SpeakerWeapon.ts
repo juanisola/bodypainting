@@ -1,4 +1,4 @@
-import { BEAM, CHARGE, NORMAL_SHOT, SHOT_WINDUP } from '../config/gameConfig';
+import { BEAM, CHARGE, NORMAL_SHOT, SHOT_WINDUP, TOUCH } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import type { Input } from '../core/Input';
 
@@ -59,14 +59,14 @@ export class SpeakerWeapon {
     if (input.consumePress('shoot')) this.buffer = CHARGE.tapMemory;
     if (this.isBeaming) return;
     if (this.pending > 0) this.countDown(delta);
-    else if (this.buffer > 0 && this.cooldown <= 0) this.prepare();
+    else if (this.buffer > 0 && this.cooldown <= 0) this.prepare(input.isTouch);
     if (input.isHeld('shoot')) this.accumulate(delta, x, y);
     else this.release(x, y);
   }
 
-  private prepare(): void {
+  private prepare(isTouch: boolean): void {
     this.buffer = 0;
-    this.pending = SHOT_WINDUP;
+    this.pending = isTouch ? TOUCH.shotWindup : SHOT_WINDUP;
   }
 
   private countDown(delta: number): void {

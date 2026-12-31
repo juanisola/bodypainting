@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CharacterModel } from '../character/CharacterModel';
 import type { CharacterAssets } from '../character/characterAssets';
 import { createMotion } from '../character/motionState';
-import { BEAM, BOUNCE, LOOP, MELEE, NORMAL_SHOT, PAINT, PAINT_SHOT, PLAYER, SHIELD, SHOT_WINDUP } from '../config/gameConfig';
+import { BEAM, BOUNCE, LOOP, MELEE, NORMAL_SHOT, PAINT, PAINT_SHOT, PLAYER, SHIELD, SHOT_WINDUP, TOUCH } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import type { Input } from '../core/Input';
 import { approach, clamp } from '../core/math';
@@ -214,7 +214,7 @@ export class Player implements WeaponCarrier {
   private handleActions(delta: number, input: Input): void {
     // el rayo queda fijo hacia un lado: girar con el encendido barreria toda la pantalla.
     if (input.axis !== 0 && !this.weapon.isBeaming) this.facing = input.axis > 0 ? 1 : -1;
-    if (input.consumePress('jump')) this.jumpBuffer = PLAYER.jumpBufferTime;
+    if (input.consumePress('jump')) this.jumpBuffer = (input.isTouch ? TOUCH : PLAYER).jumpBufferTime;
     if (input.consumePress('transform') && this.canTransform) this.startPaint();
     if (input.consumePress('shield') && !this.isPainted) this.shield.toggle(this.body.x, this.body.y + 1);
     this.weapon.handle(delta, input, this.body.x, this.body.y + PLAYER.muzzleHeight);
@@ -258,7 +258,7 @@ export class Player implements WeaponCarrier {
 
   private stepPhysics(delta: number, axis: number, input: Input, solids: readonly Solid[]): void {
     const { body } = this;
-    const acceleration = body.ground ? groundAcceleration(axis, body.velocityX) : PLAYER.airAcceleration;
+    const acceleration = (body.ground ? groundAcceleration(axis, body.velocityX) : PLAYER.airAcceleration) * (input.isTouch ? TOUCH.grip : 1);
     if (this.hurtLock <= 0) {
       body.velocityX = approach(body.velocityX, axis * PLAYER.runSpeed, acceleration * delta);
     }
@@ -273,7 +273,7 @@ export class Player implements WeaponCarrier {
     const gravity = (body.velocityY > 0 ? PLAYER.gravityRising : PLAYER.gravityFalling) * pull;
     body.velocityY = Math.max(body.velocityY - gravity * delta, -PLAYER.maxFallSpeed);
     moveBody(body, solids, delta);
-    if (body.ground) this.coyote = PLAYER.coyoteTime;
+    if (body.ground) this.coyote = (input.isTouch ? TOUCH : PLAYER).coyoteTime;
   }
 
   private jump(): void {

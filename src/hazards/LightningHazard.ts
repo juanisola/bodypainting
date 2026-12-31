@@ -3,6 +3,7 @@ import { LIGHTNING } from '../config/gameConfig';
 import { PALETTE } from '../config/palette';
 import type { BeatClock } from '../core/BeatClock';
 import type { EventBus } from '../core/EventBus';
+import type { LightningTiming } from '../level/difficulty';
 import type { LightningSpec } from '../level/levelData';
 import type { Box } from '../physics/collision';
 import { BoltRibbon } from './BoltRibbon';
@@ -21,19 +22,23 @@ export class LightningHazard {
   private readonly column: ReturnType<typeof createWarningColumn>;
   private readonly disc = createWarningDisc(LIGHTNING.halfWidth);
   private readonly coil: ReturnType<typeof createCoil>;
+  private readonly period: number;
+  private readonly delay: number;
   private clock: number;
   private running: boolean;
   private reshapeTimer = 0;
 
   /** en modo a pedido espera a que alguien lo llame en lugar de repetirse. */
-  constructor(private readonly spec: LightningSpec, private readonly events: EventBus, private readonly onDemand = false) {
+  constructor(private readonly spec: LightningSpec, private readonly timing: LightningTiming, private readonly events: EventBus, private readonly onDemand = false) {
     const height = spec.height ?? LIGHTNING.height;
     this.bolt = new BoltRibbon(height, 0.62, 0x4a8dff);
     this.column = createWarningColumn(height, LIGHTNING.halfWidth);
     // con poco alto la bobina cuelga del balcon de arriba y no lleva mastil.
     this.coil = createCoil(spec.height === undefined);
     this.running = !onDemand;
-    this.clock = spec.period - spec.delay;
+    this.period = spec.period * timing.pace;
+    this.delay = spec.delay * timing.pace;
+    this.clock = this.period - this.delay;
     this.damageBox = {
       minX: spec.x - LIGHTNING.halfWidth, maxX: spec.x + LIGHTNING.halfWidth,
       minY: spec.groundY, maxY: spec.groundY + height,
@@ -58,15 +63,15 @@ export class LightningHazard {
     return this.phase === 'warn' ? 0.12 : 0;
   }
 
-  /** pide una sola descarga, con su aviso completo despues de la demora. */
-  trigger(delay: number): void {
+  /** pide una sola descarga dentro de esos segundos; el aviso va incluido y nunca se recorta. */
+  strikeIn(seconds: number): void {
     this.running = true;
-    this.clock = this.spec.period - LIGHTNING.strikeTime - LIGHTNING.warnTime - delay;
+    this.clock = this.period - LIGHTNING.strikeTime - Math.max(seconds, this.timing.warn);
   }
 
   reset(): void {
     this.running = !this.onDemand;
-    this.clock = this.onDemand ? 0 : this.spec.period - this.spec.delay;
+    this.clock = this.onDemand ? 0 : this.period - this.delay;
     this.phase = 'idle';
     this.applyPhase(0);
   }
@@ -74,20 +79,20 @@ export class LightningHazard {
   /** avanza el ciclo; audible evita sonar cuando esta fuera de pantalla. los rayos a tempo siguen al reloj de la musica. */
   update(delta: number, audible: boolean, clock: BeatClock): void {
     if (!this.running) return;
-    if (this.onDemand && this.clock + delta >= this.spec.period) {
+    if (this.onDemand && this.clock + delta >= this.period) {
       this.reset();
       return;
     }
     const { beats } = this.spec;
-    const period = beats ? beats.every * clock.beatSeconds : this.spec.period;
+    const period = beats ? beats.every * clock.beatSeconds : this.period;
     const strikeStart = period - LIGHTNING.strikeTime;
     // a tempo, la descarga empieza justo en su pulso.
     if (beats) this.clock = (strikeStart - clock.secondsUntil(beats.every, beats.offset) + period) % period;
     else this.clock = (this.clock + delta) % period;
-    const warnStart = strikeStart - LIGHTNING.warnTime;
+    const warnStart = strikeStart - this.timing.warn;
     const next: Phase = this.clock >= strikeStart ? 'strike' : this.clock >= warnStart ? 'warn' : 'idle';
     if (next !== this.phase) this.enterPhase(next, audible);
-    this.applyPhase((this.clock - warnStart) / LIGHTNING.warnTime);
+    this.applyPhase((this.clock - warnStart) / this.timing.warn);
     if (this.phase === 'strike') this.animateBolt(delta);
   }
 

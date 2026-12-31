@@ -6,8 +6,10 @@ import type { Box } from '../physics/collision';
 import type { PanelSpec } from './levelData';
 import type { PowerSign } from './PowerSign';
 
-/** un rayo sostenido golpea varias veces: la pausa evita que invierta los carteles ida y vuelta. */
+/** un rayo sostenido golpea varias veces: la pausa evita que se repita el chispazo. */
 const REST = 0.6;
+/** mas lejos no responde: un disparo perdido no puede cambiar carteles que no se ven. */
+const REACH = 6;
 const METAL = new THREE.MeshStandardMaterial({ color: 0x343a55, metalness: 0.85, roughness: 0.4 });
 
 /** tablero electrico: el fusible de las barreras, pero al reves, porque dispararle da corriente. */
@@ -15,10 +17,13 @@ export class PowerPanel implements Fuse {
   readonly group = new THREE.Group();
   readonly fuseBox: Box;
   private rest = 0;
+  private isNear = false;
+  isLive: boolean;
   private readonly glow = new THREE.MeshBasicMaterial();
 
-  constructor(private readonly spec: PanelSpec, private readonly signs: readonly PowerSign[], private readonly events: EventBus) {
+  constructor(private readonly spec: PanelSpec, private readonly signs: readonly PowerSign[], private readonly cuts: readonly PowerSign[], private readonly events: EventBus) {
     const { x, groundY } = spec;
+    this.isLive = !spec.dormant;
     this.fuseBox = { minX: x - 0.45, maxX: x + 0.45, minY: groundY + 0.7, maxY: groundY + 2 };
     this.group.position.set(x, groundY, -0.75);
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.2, 0.4), METAL);
@@ -34,27 +39,35 @@ export class PowerPanel implements Fuse {
     this.group.add(icon, frame);
   }
 
-  /** solo recibe disparos si todavia tiene algo para encender. */
+  get isDormant(): boolean {
+    return this.spec.dormant === true;
+  }
+
   get active(): boolean {
-    return this.rest <= 0 && (this.spec.swaps === true || this.signs.some(({ isOn, spec }) => !isOn || spec.hold !== undefined));
+    return this.isNear && this.isWaiting;
+  }
+
+  /** solo pide un disparo si todavia tiene algo para encender: repetirlo nunca deshace lo hecho. */
+  private get isWaiting(): boolean {
+    return this.isLive && this.rest <= 0 && this.signs.some(({ isOn, spec }) => !isOn || spec.hold !== undefined);
   }
 
   reset(): void {
     this.rest = 0;
+    this.isLive = !this.spec.dormant;
   }
 
   hitFuse(): void {
     this.rest = REST;
-    for (const sign of this.signs) {
-      if (this.spec.swaps && sign.isOn && !sign.isFading) sign.cut();
-      else sign.powerOn(sign.spec.hold ?? Infinity);
-    }
+    for (const sign of this.signs) sign.powerOn(sign.spec.hold ?? Infinity);
+    for (const sign of this.cuts) sign.cut();
     this.events.emit('powerOn', this.spec.x, this.spec.groundY + 1.35);
   }
 
-  update(delta: number, time: number): void {
+  update(delta: number, time: number, focusX: number): void {
     this.rest -= delta;
-    const isCalling = this.active;
+    this.isNear = Math.abs(this.spec.x - focusX) < REACH;
+    const isCalling = this.isWaiting;
     // late mientras espera el disparo y queda fijo cuando ya no hace falta.
     this.glow.color.setHex(isCalling ? PALETTE.gold : PALETTE.electric).multiplyScalar(isCalling ? 1.2 + Math.sin(time * 5) * 0.7 : 0.7);
   }

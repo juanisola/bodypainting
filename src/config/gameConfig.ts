@@ -23,6 +23,9 @@ export const PLAYER = {
   muzzleReach: 0.35,
 } as const;
 
+/** ayudas al jugar con los dedos: sin relieve que guie, el pulgar llega unas centesimas tarde. */
+export const TOUCH = { jumpBufferTime: 0.18, coyoteTime: 0.15, grip: 1.4, shotWindup: 0.04 } as const;
+
 /** reglas de la transformacion a pintura negra. */
 export const PAINT = {
   maxEnergy: 100,
@@ -33,8 +36,8 @@ export const PAINT = {
   burstRadius: 5,
 } as const;
 
-/** vida que vuelve sola; la espera es larga para que esquivar siga siendo mejor que aguantar. */
-export const REGEN = { delay: 5, rate: 6 } as const;
+/** vida que vuelve sola, por segundo; la espera depende de cada nivel y esta en difficulty.ts. */
+export const REGEN = { rate: 6 } as const;
 
 /** escudo sonoro: gasta la misma energia que la pintura, asi hay que elegir entre los dos. */
 export const SHIELD = {
@@ -95,7 +98,7 @@ export const BEAM = {
 } as const;
 
 /** dano de cada peligro. */
-export const DAMAGE = { lightning: 25, barrier: 15, drone: 15, fall: 20, shadow: 18 } as const;
+export const DAMAGE = { lightning: 25, barrier: 15, drone: 15, fall: 20, paint: 14, lash: 14 } as const;
 
 export type EnemyShotKind = 'orb' | 'blade' | 'shock';
 
@@ -105,7 +108,7 @@ export const ENEMY_SHOTS: Readonly<Record<EnemyShotKind, {
   /** medio ancho y medio alto del dibujo. */
   readonly width: number; readonly height: number;
 }>> = {
-  orb: { speed: 6.6, life: 2.2, radius: 0.18, damage: 10, width: 0.5, height: 0.5 },
+  orb: { speed: 8.6, life: 2.2, radius: 0.18, damage: 10, width: 0.5, height: 0.5 },
   blade: { speed: 10, life: 2.1, radius: 0.42, damage: 14, width: 0.62, height: 0.78 },
   shock: { speed: 8.6, life: 1.9, radius: 0.34, damage: 14, width: 0.75, height: 0.8 },
 };
@@ -113,10 +116,14 @@ export const ENEMY_SHOTS: Readonly<Record<EnemyShotKind, {
 /**
  * disparo de los drones: apuntan con un destello antes de tirar.
  * margin es lo que tienen que asomar en pantalla, en metros, y noticeTime lo que tardan en apuntar desde que se los ve.
+ * cuanto apuntan y cuanto descansan depende del nivel.
  */
-export const DRONE_ATTACK = { margin: 0.6, noticeTime: 0.2, range: 9, blindSpot: 1.1, aimTime: 0.65, cooldown: 2.4 } as const;
+export const DRONE_ATTACK = { margin: 0.6, noticeTime: 0.1, range: 9, blindSpot: 1.1,
+  /** no ataca desde mas alto que esto: es lo que se alcanza a golpear saltando. */
+  height: 4.3,
+} as const;
 
-/** jefa final: cada fase acorta las pausas y suma un ataque. */
+/** la sombra: medidas y movimiento. las fases de cada encuentro estan en shadowPlans.ts. */
 export const SHADOW = {
   maxHealth: 100,
   halfWidth: 0.4,
@@ -131,11 +138,10 @@ export const SHADOW = {
   staggerTime: 1.1,
   /** separacion minima entre golpes recibidos, para que la rafaga no la derrita. */
   hitInterval: 0.13,
-  phases: [{ until: 0.66, rest: 0.75 }, { until: 0.33, rest: 0.55 }, { until: 0, rest: 0.4 }],
 } as const;
 
-/** tiempos del rayo: el aviso siempre precede a la descarga. */
-export const LIGHTNING = { warnTime: 0.95, strikeTime: 0.42, halfWidth: 0.55, height: 8 } as const;
+/** medidas del rayo; el aviso siempre precede a la descarga y su duracion depende del nivel. */
+export const LIGHTNING = { strikeTime: 0.42, halfWidth: 0.55, height: 8 } as const;
 
 /** limites del bucle principal. */
 export const LOOP = { maxDelta: 1 / 30, maxElapsed: 1 / 4, physicsStep: 1 / 90 } as const;

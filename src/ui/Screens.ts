@@ -1,3 +1,4 @@
+import type { Boss } from '../boss/Boss';
 import { formatTime } from '../core/preferences';
 import type { LevelSpec } from '../level/levelData';
 import { nextLevel } from '../level/levels';
@@ -10,7 +11,8 @@ export type ScreenAction = 'start' | 'begin' | 'resume' | 'practice' | 'retry' |
 export interface ScreenReport {
   readonly playTime: number;
   readonly isRecord: boolean;
-  readonly lostToShadow: boolean;
+  /** con quien se estaba peleando al perder. */
+  readonly lostTo: Boss | null;
   readonly level: LevelSpec;
 }
 
@@ -66,10 +68,8 @@ export class Screens {
     if (next) this.nextButton.textContent = `Seguir: ${next.name}`;
   }
 
-  private describeDefeat({ lostToShadow, level }: ScreenReport): void {
-    this.defeatTitle.textContent = lostToShadow ? 'Te venció la sombra' : level.tide ? 'Te alcanzó la marea' : 'Te alcanzó la tormenta';
-    this.defeatText.textContent = lostToShadow
-      ? 'Cada ataque se anuncia antes: salta las medias lunas y pégale mientras se recupera.'
-      : level.defeat;
+  private describeDefeat({ lostTo, level }: ScreenReport): void {
+    this.defeatTitle.textContent = lostTo?.defeat.title ?? (level.tide ? 'Te alcanzó la marea' : 'Te alcanzó la tormenta');
+    this.defeatText.textContent = lostTo?.defeat.advice ?? level.defeat;
   }
 }

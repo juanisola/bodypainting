@@ -17,6 +17,8 @@ export class Input {
   private readonly held = new Set<Action>();
   private readonly pressed = new Set<Action>();
   private stickAxis = 0;
+  /** con que se jugo por ultima vez: los dedos reciben un poco mas de margen que las teclas. */
+  isTouch = false;
 
   constructor() {
     window.addEventListener('keydown', (event) => this.onKeyDown(event));
@@ -69,6 +71,7 @@ export class Input {
     // con un boton enfocado, espacio debe activar ese boton y no el salto.
     if (event.code === 'Space' && event.target instanceof HTMLButtonElement) return;
     event.preventDefault();
+    this.isTouch = false;
     if (!event.repeat) this.press(action);
   }
 

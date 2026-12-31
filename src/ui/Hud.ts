@@ -1,5 +1,5 @@
-import type { ShadowBoss } from '../boss/ShadowBoss';
-import { PAINT, PLAYER, SHADOW, SHIELD } from '../config/gameConfig';
+import type { Boss } from '../boss/Boss';
+import { PAINT, PLAYER, SHIELD } from '../config/gameConfig';
 import type { Player } from '../entities/Player';
 import { requireElement } from './dom';
 
@@ -15,10 +15,12 @@ export class Hud {
   private readonly shieldButton = requireElement('touch-shield');
   private readonly bossBar = requireElement('boss-bar');
   private readonly bossFill = requireElement('boss-fill');
+  private readonly bossName = requireElement('boss-name');
   private readonly tip = requireElement('tip');
   private lastTip = '';
   private lastHealth = -1;
   private lastBoss = -1;
+  private lastTitle = '';
   private lastEnergy = -1;
   private lastStatus = '';
   private isBossShown = false;
@@ -33,7 +35,7 @@ export class Hud {
   }
 
   /** escribe en el dom solo cuando un valor cambia, para no forzar repintados. */
-  update(player: Player, boss: ShadowBoss, tip: string): void {
+  update(player: Player, boss: Boss | null, tip: string): void {
     this.updateBoss(boss);
     if (tip !== this.lastTip) {
       this.lastTip = tip;
@@ -59,17 +61,20 @@ export class Hud {
     this.updateStatus(player);
   }
 
-  private updateBoss(boss: ShadowBoss): void {
-    const isBossShown = boss.isFighting && !boss.isDefeated;
+  private updateBoss(boss: Boss | null): void {
+    const isBossShown = boss !== null && boss.isFighting && !boss.isDefeated;
     if (isBossShown !== this.isBossShown) {
       this.isBossShown = isBossShown;
       this.bossBar.hidden = !isBossShown;
+      // la ayuda baja un renglon para no taparle la barra.
+      this.tip.classList.toggle('is-below-boss', isBossShown);
     }
     if (!isBossShown) return;
+    if (boss.title !== this.lastTitle) this.bossName.textContent = this.lastTitle = boss.title;
     const health = Math.ceil(boss.health);
     if (health === this.lastBoss) return;
     this.lastBoss = health;
-    this.bossFill.style.transform = `scaleX(${health / SHADOW.maxHealth})`;
+    this.bossFill.style.transform = `scaleX(${health / 100})`;
     this.bossBar.setAttribute('aria-valuenow', String(health));
   }
 

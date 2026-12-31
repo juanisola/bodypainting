@@ -15,6 +15,7 @@ export class SpotMark implements Exit {
   readonly lift = 0;
   private level = 0;
   private isLeaving = false;
+  private isOpen = false;
   private readonly veil: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   /** se dibuja solo la mitad de atras del cono: la de adelante lavaria a quien baila. */
   private readonly cone: THREE.Mesh<THREE.CylinderGeometry, THREE.ShaderMaterial>;
@@ -60,18 +61,20 @@ void main() {
   }
 
   contains(x: number, y: number): boolean {
-    return Math.abs(x - this.x) < 0.5 && Math.abs(y - this.y) < 0.6;
+    return this.isOpen && Math.abs(x - this.x) < 0.5 && Math.abs(y - this.y) < 0.6;
   }
 
-  /** nadie la cierra: se llega caminando. */
-  unlock(): void {}
+  /** mientras dura la pelea pisar la marca no termina nada. */
+  unlock(): void {
+    this.isOpen = true;
+  }
 
   leave(): void {
     this.isLeaving = true;
   }
 
   reset(): void {
-    this.isLeaving = false;
+    this.isLeaving = this.isOpen = false;
     this.level = 0;
     this.present();
   }

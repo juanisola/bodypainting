@@ -12,7 +12,6 @@ import headFineUrl from '../assets/character/head-fine.webp?url';
 import headFinishUrl from '../assets/character/head-finish.webp?url';
 import headPaintUrl from '../assets/character/head-paint.webp?url';
 import headStageUrl from '../assets/character/head-stage.webp?url';
-import hairUrl from '../assets/character/hair.webp?url';
 import longHairUrl from '../assets/character/melena.webp?url';
 import longHairFineUrl from '../assets/character/melena-fine.webp?url';
 import longHairReliefUrl from '../assets/character/melena-normal.webp?url';
@@ -37,7 +36,6 @@ export interface CharacterAssets {
   readonly cards: THREE.Texture;
   readonly iris: THREE.Texture;
   /** fibras del pelo recortadas, de la raiz arriba a la punta abajo. */
-  readonly hair: THREE.Texture;
   /** melena suelta: arriba la superficie desplegada y abajo las hebras sueltas. */
   readonly longHair: THREE.Texture;
   readonly longHairRelief: THREE.Texture;
@@ -66,7 +64,7 @@ export const cloneCharacter = (assets: CharacterAssets): CharacterAssets => ({ .
 
 /** detailed agrega el modelo del menu; en equipos moviles se reutiliza el de juego para cuidar la memoria. */
 export async function loadCast(detailed: boolean): Promise<CastAssets> {
-  const [model, shadow, portrait, head, body, cards, iris, hair, longHair, longHairRelief, fineStage, dance] = await Promise.all([
+  const [model, shadow, portrait, head, body, cards, iris, longHair, longHairRelief, fineStage, dance] = await Promise.all([
     loadModel(modelUrl),
     loadModel(shadowUrl),
     detailed ? loadModel(portraitUrl) : null,
@@ -74,13 +72,12 @@ export async function loadCast(detailed: boolean): Promise<CastAssets> {
     loadSkin(bodyStageUrl, bodyPaintUrl, bodyFinishUrl),
     loadColorMap(cardsUrl),
     loadColorMap(irisUrl),
-    loadColorMap(hairUrl),
     loadColorMap(detailed ? longHairFineUrl : longHairUrl),
     loadDataMap(longHairReliefUrl),
     detailed ? loadColorMap(headFineUrl) : null,
     loadDance(danceUrl),
   ]);
-  const shared = { head, body, cards, iris, hair, longHair, longHairRelief };
+  const shared = { head, body, cards, iris, longHair, longHairRelief };
   const player = { ...shared, scene: model.scene, clips: [...model.animations, dance] };
   return {
     player,

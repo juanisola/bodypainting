@@ -16,7 +16,7 @@ export const MAIN_LEVEL: LevelSpec = {
   // la segunda mitad esta mas alta, por eso el limite de caida sube con ella.
   falls: [{ x: -Infinity, y: -9 }, { x: 100, y: -1 }],
   screens: [{ x: 65, y: 0.1, width: 15, height: 6.2 }, { x: 143.5, y: 8.9, width: 15, height: 6 }],
-  victory: 'Venciste a la sombra y llegaste al ascensor',
+  victory: 'La sombra escapó y llegaste al ascensor',
   defeat: 'Espera el aviso naranja antes de cruzar cada rayo.',
 };
 

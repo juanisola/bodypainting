@@ -1,3 +1,31 @@
+# Versión 8.2.3
+
+Drones (`gameConfig.ts`, `Drone.ts`, `AudioEngine.ts`):
+
+- Disparan cada 1,7 segundos en lugar de cada 3. Apuntan 0,42 segundos en lugar de 0,65 y el disparo viaja un 30 % más rápido.
+- Siguen esperando a que se los vea por primera vez. En Ensayo general conservan el pulso de la música: solo cambian el aviso y la velocidad del disparo.
+- Sin archivos agregados, borrados ni renombrados.
+
+# Versión 8.2.2
+
+Apagón (`blackout.ts`, `PowerPanel.ts`, `PowerGrid.ts`, `PowerSign.ts`):
+
+- Corregido el tramo de CINE y TEATRO. El único tablero estaba a más de diez metros de la azotea y con el teléfono parado no se veía; además, cada disparo de más deshacía el anterior. Ahora hay uno por cartel, pegado al borde: el primero enciende CINE y apaga TEATRO, el segundo hace lo contrario. Insistir no cambia nada.
+- Los tableros de RADIO, HOTEL y DISCO también se acercan al borde.
+- Un tablero responde a menos de seis metros. Cuando apaga un cartel, el aviso dura 1,4 segundos en lugar de 0,8.
+- El contorno de los carteles apagados se ve más.
+
+Controles táctiles (`TouchControls.ts`, `touch.css`, `Input.ts`, `Player.ts`, `SpeakerWeapon.ts`); el teclado no cambia:
+
+- Palanca: para darse vuelta alcanza con volver el dedo 29 píxeles desde cualquier lugar.
+- Botones: responden 9 píxeles más allá del dibujo.
+- Un toque nuevo cuenta siempre, aunque el teléfono no haya avisado que el anterior terminó.
+- Arranque, giro y disparo más rápidos, y más margen para saltar apenas antes de caer o apenas después de dejar el borde.
+
+Rayos (`gameConfig.ts`, `LightningHazard.ts`): caen un 25 % más seguido y el aviso baja de 0,95 a 0,7 segundos. En Ensayo general conservan el pulso de la música y solo se acorta el aviso. En Apagón la corriente que dejan dura 2,3 segundos en lugar de 2,6.
+
+- Sin archivos agregados, borrados ni renombrados.
+
 # Versión 8.2.1
 
 - Menú con el teléfono acostado: sin la franja violeta. Las bocinas quedan sobre la escena, con una sombra suave para que se lean los nombres (`menu-small.css`). Parado no cambia.

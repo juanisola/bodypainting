@@ -31,8 +31,8 @@
         <p class="hud-status" id="status"></p>
       </div>
       <p class="hud-tip" id="tip" role="status"></p>
-      <div class="boss-bar" id="boss-bar" role="progressbar" aria-label="Vida de la sombra" aria-valuemin="0" aria-valuemax="100" hidden>
-        <span>La sombra</span>
+      <div class="boss-bar" id="boss-bar" role="progressbar" aria-label="Vida del jefe" aria-valuemin="0" aria-valuemax="100" hidden>
+        <span id="boss-name">La sombra</span>
         <span class="boss-track"><span class="boss-fill" id="boss-fill"></span></span>
       </div>
       <button class="hud-pause" id="pause-button" type="button" aria-label="Pausar">
@@ -108,11 +108,11 @@
           </div>
 
           <div class="menu-list menu-levels" data-panel="levels" role="group" aria-label="Niveles" hidden>
-            <button class="menu-item" type="button" data-level="azoteas" data-hint="Bajo la tormenta, hasta la jefa"><svg aria-hidden="true"><use href="#icon-city" /></svg><span>Azoteas</span></button>
+            <button class="menu-item" type="button" data-level="azoteas" data-hint="Bajo la tormenta, el primer cruce con la sombra"><svg aria-hidden="true"><use href="#icon-city" /></svg><span>Azoteas</span></button>
             <button class="menu-item" type="button" data-level="marea" data-hint="Sube antes que la pintura"><svg aria-hidden="true"><use href="#icon-tide" /></svg><span>Marea negra</span></button>
             <button class="menu-item" type="button" data-level="apagon" data-hint="Los carteles son tu camino"><svg aria-hidden="true"><use href="#icon-power" /></svg><span>Apagón</span></button>
             <button class="menu-item" type="button" data-level="ensayo" data-hint="Todo cae con la música"><svg aria-hidden="true"><use href="#icon-beat" /></svg><span>Ensayo general</span></button>
-            <button class="menu-item" type="button" data-action="practice" data-hint="Practica la pelea contra la sombra"><svg aria-hidden="true"><use href="#icon-boss" /></svg><span>Jefa final</span></button>
+            <button class="menu-item" type="button" data-action="practice" data-hint="La pelea completa, en Ensayo general"><svg aria-hidden="true"><use href="#icon-boss" /></svg><span>Jefa final</span></button>
             <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><svg aria-hidden="true"><use href="#icon-back" /></svg><span>Volver</span></button>
           </div>
 
@@ -252,7 +252,7 @@
     <section id="drawer-guide" class="drawer" role="dialog" aria-label="Cómo jugar" hidden>
       <header><h2>Cómo jugar</h2><button data-close type="button">Listo</button></header>
       <div class="drawer-body">
-        <p>Cruza las azoteas, vence a la sombra y sube al ascensor.</p>
+        <p>Cruza las azoteas, haz huir a la sombra y sube al ascensor. La pelea final te espera en Ensayo general.</p>
         <table>
           <thead><tr><th>Acción</th><th>Teclado</th><th>Táctil</th></tr></thead>
           <tbody>
@@ -274,7 +274,7 @@
         <h3>Escudo sonoro</h3>
         <p>Gasta esa misma energía mientras está encendido y con cada golpe que frena. También alarga el ataque de cerca. Se apaga solo al vaciarse.</p>
         <h3>Vida</h3>
-        <p>Después de cinco segundos sin recibir golpes empieza a volver de a poco. Otro golpe corta la recuperación.</p>
+        <p>Después de unos segundos sin recibir golpes empieza a volver de a poco. En los niveles difíciles tarda más. Otro golpe corta la recuperación.</p>
         <h3>Aviso legal</h3>
         <p>Este juego es un proyecto de fans, no oficial, gratuito y sin fines de lucro. No está afiliado a Emilia Mernes, a su equipo ni a su sello discográfico, ni cuenta con su aprobación o patrocinio.</p>
         <p>El nombre, la imagen, las canciones, los logos y las marcas mencionados pertenecen a sus respectivos titulares.</p>

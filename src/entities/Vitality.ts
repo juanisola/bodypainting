@@ -6,12 +6,14 @@ export class Vitality {
   health: number = PLAYER.maxHealth;
   /** segundos que faltan para que otro golpe cuente. */
   invincible = 0;
+  /** segundos a salvo antes de recuperarse; lo pone cada nivel. */
+  regenDelay = 5;
   private safeTime = 0;
 
   constructor(private readonly events: EventBus) {}
 
   get isRecovering(): boolean {
-    return this.safeTime >= REGEN.delay && this.health > 0 && this.health < PLAYER.maxHealth;
+    return this.safeTime >= this.regenDelay && this.health > 0 && this.health < PLAYER.maxHealth;
   }
 
   reset(): void {

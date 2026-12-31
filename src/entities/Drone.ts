@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
 import { DRONE_ATTACK } from '../config/gameConfig';
-import { BAR, type BeatClock } from '../core/BeatClock';
+import type { BeatClock } from '../core/BeatClock';
 import { damp } from '../core/math';
 import type { EventBus } from '../core/EventBus';
+import type { DroneTiming } from '../level/difficulty';
 import type { DroneSpec } from '../level/levelData';
 import type { Body } from '../physics/collision';
 import type { CombatTarget } from './CombatTarget';
@@ -42,7 +43,7 @@ export class Drone implements CombatTarget {
   private dip = 0;
   readonly bounces: boolean;
 
-  constructor(private readonly spec: DroneSpec, private readonly events: EventBus) {
+  constructor(private readonly spec: DroneSpec, private readonly timing: DroneTiming, private readonly events: EventBus) {
     this.bounces = spec.bounces ?? false;
     this.lensColor = new THREE.Color(this.bounces ? 0x3fe6ff : 0xff2d55).multiplyScalar(2.6);
     this.buildMesh();
@@ -50,12 +51,20 @@ export class Drone implements CombatTarget {
   }
 
   reset(): void {
-    this.alive = true;
+    this.setPresent(!this.spec.dormant);
     this.health = MAX_HEALTH;
     this.hitFlash = this.aim = this.seenTime = this.dip = 0;
     // arrancar desfasados evita que dos drones vecinos disparen a la vez.
-    this.cooldown = 0.8 + (this.spec.x % 7) * 0.2;
-    this.group.visible = true;
+    this.cooldown = 0.4 + (this.spec.x % 7) * 0.1;
+  }
+
+  get isDormant(): boolean {
+    return this.spec.dormant === true;
+  }
+
+  /** los que duermen entran a escena solo cuando la pelea los necesita. */
+  setPresent(present: boolean): void {
+    this.alive = this.group.visible = present;
   }
 
   touches(x: number, y: number, radius: number): boolean {
@@ -90,14 +99,14 @@ export class Drone implements CombatTarget {
     }
     const distance = Math.abs(target.x - this.x);
     if (this.aim <= 0) {
-      if (this.isWaiting(clock) || distance > DRONE_ATTACK.range || distance < DRONE_ATTACK.blindSpot) return;
-      this.aim = DRONE_ATTACK.aimTime;
+      if (this.isWaiting(clock) || distance > DRONE_ATTACK.range || distance < DRONE_ATTACK.blindSpot || this.y - target.y > DRONE_ATTACK.height) return;
+      this.aim = this.timing.aim;
       this.events.emit('droneAim', this.x, this.y);
       return;
     }
     this.aim -= delta;
     if (this.aim > 0) return;
-    this.cooldown = DRONE_ATTACK.cooldown;
+    this.cooldown = this.timing.rest;
     this.hitFlash = 0.6;
     const offsetX = target.x - this.x;
     const offsetY = target.y + 0.95 - this.y;
@@ -107,9 +116,10 @@ export class Drone implements CombatTarget {
 
   /** a tempo no hay pausa propia: apunta justo antes de su pulso para que el tiro caiga con el. */
   private isWaiting(clock: BeatClock): boolean {
-    if (this.spec.beat === undefined) return this.cooldown > 0;
-    const left = clock.secondsUntil(BAR, this.spec.beat);
-    return left > DRONE_ATTACK.aimTime || left < DRONE_ATTACK.aimTime - 0.1;
+    const { beats } = this.spec;
+    if (!beats) return this.cooldown > 0;
+    const left = clock.secondsUntil(beats.every, beats.offset);
+    return left > this.timing.aim || left < this.timing.aim - 0.1;
   }
 
   update(delta: number, time: number, targetX: number): void {
@@ -123,7 +133,7 @@ export class Drone implements CombatTarget {
     this.group.rotation.z = -Math.cos(phase) * 0.16;
     this.dip = damp(this.dip, 0, 7, delta);
     this.hitFlash = damp(this.hitFlash, 0, 9, delta);
-    const charge = this.aim > 0 ? 1 - this.aim / DRONE_ATTACK.aimTime : 0;
+    const charge = this.aim > 0 ? 1 - this.aim / this.timing.aim : 0;
     this.lens.color.copy(this.lensColor).multiplyScalar(1 + this.hitFlash * 5 + charge * (3 + 2 * Math.sin(time * 45)));
     this.eye.scale.setScalar(1 + charge * 0.9);
     for (const rotor of this.rotors) rotor.rotation.y += delta * 38;

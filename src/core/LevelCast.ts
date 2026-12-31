@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import type { ShadowBoss } from '../boss/ShadowBoss';
+import type { Boss } from '../boss/Boss';
 import type { CombatTarget } from '../entities/CombatTarget';
 import { Drone } from '../entities/Drone';
 import type { Battlefield } from '../entities/MeleeStrike';
 import { Pickup } from '../entities/Pickup';
 import { Level, type LevelLook } from '../level/Level';
+import { DIFFICULTY } from '../level/difficulty';
 import type { LevelSpec } from '../level/levelData';
 import type { EventBus } from './EventBus';
 
@@ -15,12 +16,14 @@ export class LevelCast implements Battlefield {
   readonly drones: readonly Drone[];
   readonly pickups: readonly Pickup[];
   targets: readonly CombatTarget[];
+  fuses: Level['fuses'];
 
   constructor(readonly spec: LevelSpec, look: LevelLook, events: EventBus) {
     this.level = new Level(spec, look, events);
-    this.drones = spec.drones.map((item) => new Drone(item, events));
+    this.drones = spec.drones.map((item) => new Drone(item, DIFFICULTY[spec.id].drone, events));
     this.pickups = spec.pickups.map((item) => new Pickup(item));
     this.targets = this.drones;
+    this.fuses = this.level.fuses;
     this.group.add(this.level.group, ...[...this.drones, ...this.pickups].map(({ group }) => group));
   }
 
@@ -28,13 +31,11 @@ export class LevelCast implements Battlefield {
     return this.level.solids;
   }
 
-  get fuses(): Level['fuses'] {
-    return this.level.fuses;
-  }
-
-  /** la jefa solo pelea en el nivel que tiene arena. */
-  addBoss(boss: ShadowBoss): void {
+  /** quien cierra el nivel se puede golpear, y a veces tambien algo de lo que usa. */
+  addBoss(boss: Boss): void {
     this.targets = [...this.drones, boss];
+    this.fuses = [...this.level.fuses, ...boss.fuses ?? []];
+    if (boss.group) this.group.add(boss.group);
   }
 
   reset(): void {

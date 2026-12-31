@@ -1,52 +1,79 @@
 import type { MotionState } from '../character/motionState';
-import { DAMAGE, SHADOW } from '../config/gameConfig';
+import { SHADOW } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import { approach, clamp } from '../core/math';
-import type { CombatTarget } from '../entities/CombatTarget';
 import type { EnemyShots } from '../entities/EnemyShots';
 import type { Player } from '../entities/Player';
-import type { LightningHazard } from '../hazards/LightningHazard';
 import type { ArenaSpec } from '../level/levelData';
-import { PHASE_MOVES, type ShadowActor, type ShadowGesture, type ShadowMove } from './shadowMoves';
+import type { Boss, BossStage } from './Boss';
+import type { ShadowActor, ShadowGesture, ShadowMove } from './shadowMoves';
+import type { ShadowPlan } from './shadowPlans';
 
 type Stage = 'hidden' | 'intro' | 'rest' | 'windup' | 'attack' | 'recover' | 'stagger' | 'dying' | 'gone';
 
 const DEATH_TIME = 2.4;
 const CHEST = 1.15;
+/** segundos entre golpes de una serie cuando no hay musica que la marque. */
+const FREE_STRIDE = 0.95;
+/** lo que un anuncio puede acortarse para caer justo en el pulso. */
+const BEAT_SLACK = 0.12;
+const TIP_TIME = 5;
 
-/** reglas de la jefa final: que hace, cuanto dana y cuando es vulnerable. */
-export class ShadowBoss implements CombatTarget, ShadowActor {
+/** reglas de la sombra: que hace, cuanto dana y cuando es vulnerable. */
+export class ShadowBoss implements Boss, ShadowActor {
+  readonly title = 'La sombra';
+  readonly defeat = { title: 'Te venció la sombra', advice: 'Cada ataque se anuncia antes: salta las medias lunas y pégale mientras se recupera.' };
   x = 0;
   y = 0;
   velocityX = 0;
   velocityY = 0;
   facing: 1 | -1 = -1;
-  phase = 0;
+  private phase = 0;
   targetX = 0;
   readonly radius = 0.62;
   readonly left: number;
   readonly right: number;
   readonly floor: number;
-  /** cuantas veces pidio reflejos; quien los dibuja observa el cambio. */
-  echoCalls = 0;
   health: number = SHADOW.maxHealth;
   private stage: Stage = 'hidden';
   private clock = 0;
   private hitTimer = 0;
   private flash = 0;
-  private move: ShadowMove = PHASE_MOVES[0][0];
+  private pulse = 0;
+  private isOnPulse = false;
+  private phaseTime = 0;
+  private move: ShadowMove;
   private lastMove: ShadowMove | null = null;
 
   constructor(
+    private readonly plan: ShadowPlan,
     arena: ArenaSpec,
-    private readonly storm: readonly LightningHazard[],
+    private readonly stageSet: BossStage,
     private readonly shots: EnemyShots,
     private readonly events: EventBus,
   ) {
     this.left = arena.left + 1.4;
     this.right = arena.right - 1.4;
     this.floor = arena.floor;
+    this.move = plan.phases[0].moves[0];
     this.reset();
+  }
+
+  get beat(): number {
+    return this.stageSet.clock.beatSeconds;
+  }
+
+  get stride(): number {
+    return this.plan.isOnBeat ? this.beat * 2 : FREE_STRIDE;
+  }
+
+  get combo(): number {
+    return this.plan.phases[this.phase].combo;
+  }
+
+  /** presenta lo nuevo de cada fase y despues se calla. */
+  get tip(): string {
+    return this.alive && this.phaseTime < TIP_TIME ? this.plan.phases[this.phase].tip ?? '' : '';
   }
 
   get alive(): boolean {
@@ -79,7 +106,7 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
   reset(): void {
     this.stage = 'hidden';
     this.health = SHADOW.maxHealth;
-    this.phase = this.clock = this.velocityX = this.velocityY = this.flash = 0;
+    this.phase = this.phaseTime = this.clock = this.velocityX = this.velocityY = this.flash = 0;
     this.x = this.right - 3;
     this.y = this.floor;
     this.facing = -1;
@@ -102,20 +129,23 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
     this.flash = 1;
     // los ataques fuertes rinden mas, pero no borran una fase entera de un golpe.
     this.health = Math.max(0, this.health - Math.min(amount, SHADOW.maxHealth) ** 0.72);
-    if (this.health <= 0) this.collapse();
-    else if (this.health / SHADOW.maxHealth <= SHADOW.phases[this.phase].until) this.advancePhase();
+    if (this.health / SHADOW.maxHealth > this.plan.phases[this.phase].until) return;
+    if (this.phase < this.plan.phases.length - 1) this.advancePhase();
+    else this.collapse();
   }
 
   update(delta: number, player: Player): void {
     if (!this.isFighting) return;
     this.clock += delta;
+    this.phaseTime += delta;
+    this.followPulse();
     this.hitTimer -= delta;
     this.flash = Math.max(0, this.flash - delta * 7);
     this.targetX = player.body.x;
     this.step(delta);
     this.x = clamp(this.x + this.velocityX * delta, this.left, this.right);
     this.y = Math.max(this.floor, this.y + this.velocityY * delta);
-    if (this.alive && this.stage !== 'stagger' && this.overlaps(player)) player.takeDamage(DAMAGE.shadow, this.x);
+    if (this.alive && this.stage !== 'stagger' && this.overlaps(player)) player.takeDamage(this.plan.touchDamage, this.x);
   }
 
   /** traduce el estado a la pose del modelo compartido. */
@@ -140,12 +170,33 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
     for (const side of [-1, 1]) this.shots.fire('shock', this.x + side * 0.6, this.floor + 0.72, side);
   }
 
-  callLightning(index: number, delay: number): void {
-    this.storm[index].trigger(delay);
+  callLightning(index: number, seconds: number): void {
+    this.stageSet.storm[index]?.strikeIn(seconds);
+  }
+
+  flood(seconds: number): void {
+    this.stageSet.flood(seconds);
   }
 
   summonEchoes(): void {
-    this.echoCalls++;
+    this.stageSet.summonEchoes();
+    this.stageSet.setPanels(true);
+  }
+
+  endEchoes(): void {
+    this.stageSet.setPanels(false);
+  }
+
+  /** detecta el cuadro en que cae el pulso; en la ultima fase tambien vale el medio pulso. */
+  private followPulse(): void {
+    const now = Math.floor(this.stageSet.clock.beat * (this.stage === 'rest' && this.plan.phases[this.phase].rest < this.beat ? 2 : 1));
+    this.isOnPulse = now !== this.pulse;
+    this.pulse = now;
+  }
+
+  /** a tempo espera al pulso mas cercano; suelta, alcanza con que pase el tiempo. */
+  private isDue(seconds: number): boolean {
+    return this.plan.isOnBeat ? this.isOnPulse && this.clock >= seconds - BEAT_SLACK : this.clock >= seconds;
   }
 
   private overlaps({ body }: Player): boolean {
@@ -167,7 +218,7 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
       case 'rest': this.stalk(delta); break;
       case 'windup':
         this.velocityX = approach(this.velocityX, 0, 40 * delta);
-        if (clock < move.windup) break;
+        if (!this.isDue(move.windup)) break;
         this.enter('attack');
         if (move.gesture === 'lean') this.events.emit('shadowDash', this.x, this.y + 0.5);
         move.start(this);
@@ -180,10 +231,11 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
         break;
       case 'stagger':
         this.settle(delta);
-        if (clock > SHADOW.staggerTime) this.begin(PHASE_MOVES[this.phase][0]);
+        if (clock > SHADOW.staggerTime) this.begin(this.plan.phases[this.phase].moves[0]);
         break;
       case 'dying':
-        this.settle(delta);
+        if (this.plan.escapes) this.velocityY = clock * 3.4;
+        else this.settle(delta);
         if (clock > DEATH_TIME) this.enter('gone');
         break;
     }
@@ -196,8 +248,9 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
     const wanted = Math.abs(gap) > 6 ? this.facing : Math.abs(gap) < 3.5 ? -this.facing : 0;
     const isFar = Math.abs(gap) > SHADOW.reach;
     this.velocityX = approach(this.velocityX, wanted * (isFar ? SHADOW.runSpeed : SHADOW.walkSpeed), 20 * delta);
-    if (this.clock < SHADOW.phases[this.phase].rest) return;
-    const options = PHASE_MOVES[this.phase].filter((move) => move !== this.lastMove && (!isFar || move.closesIn));
+    const { rest, moves } = this.plan.phases[this.phase];
+    if (!this.isDue(rest)) return;
+    const options = moves.filter((move) => move !== this.lastMove && (!isFar || move.closesIn));
     this.begin(options[Math.floor(Math.random() * options.length)]);
   }
 
@@ -216,6 +269,11 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
 
   private advancePhase(): void {
     this.phase++;
+    this.phaseTime = 0;
+    const { hasBuoys, isDark } = this.plan.phases[this.phase];
+    this.stageSet.setPanels(false);
+    this.stageSet.setBuoys(hasBuoys === true);
+    this.stageSet.setDark(isDark === true);
     this.enter('stagger');
     this.events.emit('shadowPhase', this.x, this.y + 1);
   }
@@ -223,6 +281,7 @@ export class ShadowBoss implements CombatTarget, ShadowActor {
   private collapse(): void {
     this.enter('dying');
     this.shots.reset();
-    this.events.emit('shadowDefeated', this.x, this.y + 1);
+    this.velocityX = 0;
+    this.events.emit(this.plan.escapes ? 'shadowFlee' : 'shadowDefeated', this.x, this.y + 1);
   }
 }

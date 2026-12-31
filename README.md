@@ -44,7 +44,7 @@ Después de la primera carga funciona sin conexión. `emilia-jugable.html` no se
 
 ## Mecánicas
 
-- La vida se recupera sola tras cinco segundos sin recibir golpes. Los valores están en `REGEN`.
+- La vida se recupera sola después de unos segundos sin recibir golpes: cuatro en Azoteas, cinco en Marea negra y Apagón, siete en Ensayo general. La velocidad está en `REGEN` y la espera en `src/level/difficulty.ts`.
 - El escudo gasta energía de pintura mientras está encendido y con cada golpe que frena. Alarga el golpe cercano. Los valores están en `SHIELD` y `MELEE`.
 - Los drones comparten la visión de quien juega: solo atacan si están en pantalla. Los tiempos están en `DRONE_ATTACK`.
 - Antes de la primera partida una pantalla muestra todos los controles. Se puede volver a activar en Ajustes, General.
@@ -53,9 +53,16 @@ Después de la primera carga funciona sin conexión. `emilia-jugable.html` no se
 
 La cámara (distancia, altura, adelanto y rapidez) y los gráficos (automático, bajo, medio, alto y personalizado) se cambian durante la partida desde la pausa y quedan guardados. Los perfiles están en `src/render/graphics.ts` y los límites de cámara en `src/core/settings.ts`.
 
-## Jefa final
+## Jefes
 
-La sombra aparece en la última azotea y el ascensor se abre al vencerla. Tiene tres fases: medias lunas, embestida y salto; después suma rayos; al final, reflejos que atacan desde los extremos. Sus ataques están en `src/boss/shadowMoves.ts` y sus valores en `SHADOW`, dentro de `src/config/gameConfig.ts`. Desde el menú, en Niveles, se puede practicar la pelea sin jugar el nivel.
+Cada nivel termina con un encuentro. Todos los ataques se anuncian y hay un punto de control antes de cada pelea.
+
+- Azoteas: la sombra débil. Medias lunas, embestida y salto; al perder un tercio de la vida se deshace en humo y escapa.
+- Marea negra: la sombra persigue durante el último tramo y tira medias lunas desde los costados. No tiene vida: se esquiva o se frena con el escudo.
+- Apagón: La Maraña, un nudo de cables sobre el tablero general. Hay que saltar los latigazos, subirse a un cartel cuando la pintura cubre el piso y romper el fusible cuando se enchufa; recién ahí se le puede pegar.
+- Ensayo general: la sombra completa, con cuatro fases que siguen el pulso. Cada una toma lo que enseñó un nivel.
+
+Las fases están en `src/boss/shadowPlans.ts`, los ataques en `shadowMoves.ts`, La Maraña en `CableTangle.ts` y las medidas de la sombra en `SHADOW`, dentro de `src/config/gameConfig.ts`. En Niveles, "Jefa final" abre directamente la pelea de Ensayo general.
 
 ## Niveles
 
@@ -66,6 +73,8 @@ La sombra aparece en la última azotea y el ascensor se abre al vencerla. Tiene 
 - Ensayo general: rayos, plataformas y disparos siguen el pulso de la música.
 
 Cada uno es un archivo de datos en `src/level/levels/` con sus plataformas, peligros y su `bpm`. `BeatClock.ts` lleva ese pulso y lo toma de la música cuando suena. Para usar otra canción en Ensayo general alcanza con reemplazar la pista y poner su tempo en `bpm`; hoy es 120.
+
+La dificultad de cada nivel (rayos, drones y espera de la vida) está en `src/level/difficulty.ts`. El aviso de un rayo no debe bajar de 0,6 segundos.
 
 Medidas para que un salto obligatorio sea cómodo en el teléfono: hasta 3 m de hueco y 2,5 m de altura.
 
@@ -84,7 +93,7 @@ src/
     levels/           datos de cada nivel extra
   hazards/            rayos y barreras electricas
   entities/           jugador, vida, energia, escudo, ataques, drones, disparos enemigos y objetos
-  boss/               jefa final: reglas, ataques por fase y siluetas
+  boss/               sombra, persecucion y la marana: reglas, ataques por fase y cuerpos
   character/          materiales, captura y armado de la pose de cada cuadro
     motion/           peso, apoyo de pies, inercia, plumas, ataque y baile
   menu/               personaje y titulo pintado del menu principal

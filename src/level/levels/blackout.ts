@@ -19,7 +19,7 @@ export const BLACKOUT: LevelSpec = {
   startX: 20,
   startY: 0,
   falls: [{ x: -Infinity, y: -8 }, { x: 60, y: -4 }, { x: 100, y: -2 }],
-  elevatorX: 161,
+  elevatorX: 179,
   elevatorY: 6.4,
   platforms: [
     { kind: 'roof', x: 18, top: 0, width: 20, height: 12 },
@@ -29,51 +29,66 @@ export const BLACKOUT: LevelSpec = {
     { kind: 'gantry', x: 91.4, top: 4.4, width: 6, height: 0.6 },
     { kind: 'roof', x: 99.6, top: 6.4, width: 14, height: 18 },
     { kind: 'roof', x: 128.8, top: 6.4, width: 5, height: 18 },
-    { kind: 'roof', x: 149.2, top: 6.4, width: 18, height: 18 },
+    { kind: 'roof', x: 149.2, top: 6.4, width: 36, height: 18 },
   ],
   signs: [
     // presentar: sin pozo abajo, el cartel es el escalon que falta.
     sign('bar', 'BAR', AMBER, 33.6, 2, 3.2),
     // desarrollar: tres sobre el vacio, cada uno con su tablero a la vista.
     sign('radio', 'RADIO', CYAN, 45.6, 4, 3.6), sign('hotel', 'HOTEL', PINK, 51.8, 5.2, 3.6), sign('disco', 'DISCO', VIOLET, 57.8, 5.2, 3.4),
-    // girar: un solo tablero enciende uno y apaga el otro.
+    // girar: encender uno apaga el otro.
     sign('cine', 'CINE', PINK, 71.2, 4.4, 3.6), sign('teatro', 'TEATRO', AMBER, 77.4, 5.2, 3.6, { startsOn: true }),
     // riesgo opcional: arriba, con el tiempo contado.
-    sign('tango', 'TANGO', CYAN, 90.6, 6.6, 3, { hold: 6.5 }), sign('noche', 'NOCHE', VIOLET, 95.6, 8.6, 3, { hold: 7.5 }), sign('vinilo', 'VINILO', PINK, 100.8, 10.4, 3, { hold: 8.5 }),
+    sign('tango', 'TANGO', CYAN, 90.6, 6.6, 3, { hold: 5.5 }), sign('noche', 'NOCHE', VIOLET, 95.6, 8.6, 3, { hold: 6.5 }), sign('vinilo', 'VINILO', PINK, 100.8, 10.4, 3, { hold: 7.5 }),
+    // unico lugar desde el que se alcanza el fusible de la barrera, ademas del camino alto.
+    sign('luna', 'LUNA', AMBER, 104.6, 8.9, 2.6),
     // la tormenta hace de puente.
     sign('en', 'EN', CYAN, 116, 6.4, 4, { rod: 0 }), sign('vivo', 'VIVO', PINK, 122.4, 6.8, 4, { rod: 1 }),
     sign('hoy', 'HOY', AMBER, 136.2, 6.6, 4, { rod: 2 }), sign('gratis', 'GRATIS', VIOLET, 142.6, 7, 4, { rod: 3 }),
+    // refugios de la pelea.
+    sign('luz', 'LUZ', CYAN, 156, 8.7, 3.2, { hold: 5 }), sign('club', 'CLUB', PINK, 166.8, 8.7, 3.2, { hold: 5 }),
   ],
   panels: [
     { x: 31.4, groundY: 0, signs: ['bar'] },
-    { x: 48.4, groundY: 4, signs: ['radio'] },
-    { x: 54.6, groundY: 4, signs: ['hotel'] },
-    { x: 60.4, groundY: 5.2, signs: ['disco'] },
-    { x: 79.2, groundY: 4.6, signs: ['cine', 'teatro'], swaps: true },
+    // cada tablero va en el hueco, pegado al borde anterior: con el telefono parado, mas lejos no se ve.
+    { x: 44.6, groundY: 4, signs: ['radio'] },
+    { x: 50.6, groundY: 4, signs: ['hotel'] },
+    { x: 56.8, groundY: 5.2, signs: ['disco'] },
+    { x: 70, groundY: 4.4, signs: ['cine'], cuts: ['teatro'] },
+    { x: 76, groundY: 4.4, signs: ['teatro'], cuts: ['cine'] },
     { x: 88, groundY: 4.4, signs: ['tango', 'noche', 'vinilo'] },
+    { x: 103.6, groundY: 6.4, signs: ['luna'] },
+    { x: 160.2, groundY: 6.4, signs: ['luz'], dormant: true },
+    { x: 165.8, groundY: 6.4, signs: ['club'], dormant: true },
   ],
   lightning: [rod(118, 6.4, 0), rod(124.4, 6.8, 1), rod(138.2, 6.6, 0), rod(144.6, 7, 1)],
-  barriers: [],
-  drones: [{ x: 106.6, y: 9.6, range: 1.6 }],
+  barriers: [{ x: 108.8, groundY: 6.4, fuseX: 107, fuseHeight: 5.6, height: 8 }],
+  // cada uno cuida un tablero: hay que elegir a que dispararle primero.
+  drones: [
+    { x: 48.6, y: 7.6, range: 0.9 }, { x: 60, y: 8.6, range: 1 }, { x: 79.6, y: 8.4, range: 1.1 }, { x: 87, y: 8.6, range: 1.4 }, { x: 105, y: 11.4, range: 1.2 },
+  ],
   pickups: [
     { kind: 'paint', x: 35.2, y: 3.2 }, { kind: 'paint', x: 53.6, y: 6.5 }, { kind: 'health', x: 66, y: 5.6 },
     { kind: 'paint', x: 92.1, y: 7.8 }, { kind: 'paint', x: 97.1, y: 9.8 }, { kind: 'health', x: 102.3, y: 11.6 }, { kind: 'paint', x: 101.5, y: 11.6 },
-    { kind: 'health', x: 111.6, y: 7.6 }, { kind: 'paint', x: 131.3, y: 7.6 },
+    { kind: 'health', x: 111.8, y: 7.6 }, { kind: 'paint', x: 131.3, y: 7.6 }, { kind: 'health', x: 150.6, y: 7.6 }, { kind: 'paint', x: 152, y: 7.6 },
   ],
   screens: [],
   props: [
     { kind: 'air', x: 23, y: 0 }, { kind: 'tank', x: 26.8, y: 0 }, { kind: 'antenna', x: 39.4, y: 4 }, { kind: 'air', x: 66.4, y: 4.4 },
     { kind: 'antenna', x: 85, y: 4.4 }, { kind: 'duct', x: 100.4, y: 6.4 }, { kind: 'tank', x: 109.8, y: 6.4 }, { kind: 'air', x: 131, y: 6.4 },
-    { kind: 'duct', x: 150.4, y: 6.4 }, { kind: 'antenna', x: 155.6, y: 6.4 },
+    { kind: 'duct', x: 150.4, y: 6.4 }, { kind: 'antenna', x: 173.4, y: 6.4 }, { kind: 'tank', x: 183, y: 6.4 },
   ],
-  checkpoints: [{ x: 66, y: 4.4 }, { x: 110.6, y: 6.4 }, { x: 131.3, y: 6.4 }],
+  checkpoints: [{ x: 66, y: 4.4 }, { x: 112.2, y: 6.4 }, { x: 131.3, y: 6.4 }, { x: 151.4, y: 6.4 }],
   tips: [
     { minX: 24, maxX: 33.4, minY: -1, maxY: 1.5, text: 'Dispara al tablero: le da corriente al cartel y puedes pisarlo' },
-    { minX: 63.6, maxX: 71, minY: 4, maxY: 6, text: 'Este tablero enciende un cartel y apaga el otro' },
+    { minX: 63.6, maxX: 71, minY: 4, maxY: 6, text: 'Dispara al tablero para encender CINE' },
+    { minX: 71, maxX: 75.2, minY: 4, maxY: 6, text: 'El próximo enciende TEATRO y apaga CINE: dispara y salta' },
     { minX: 84, maxX: 89.4, minY: 4, maxY: 5, text: 'Arriba hay premios, pero la luz dura poco' },
-    { minX: 109, maxX: 113.6, minY: 6, maxY: 7.4, text: 'Cada rayo enciende el cartel donde cae: cruza detrás de él' },
+    { minX: 101, maxX: 108.6, minY: 6, maxY: 9.6, text: 'El fusible está arriba: súbete a LUNA y dispara saltando' },
+    { minX: 109.4, maxX: 113.6, minY: 6, maxY: 7.4, text: 'Cada rayo enciende el cartel donde cae: cruza detrás de él' },
   ],
-  blackoutUntil: 150.5,
-  victory: 'Le devolviste la luz a la ciudad',
+  arena: { boss: 'marana', left: 154.5, right: 171.5, trigger: 157, floor: 6.4, storm: [163] },
+  blackout: true,
+  victory: 'Venciste a La Maraña y volvió la luz',
   defeat: 'Busca el tablero que late: un disparo enciende el cartel que te falta.',
 };

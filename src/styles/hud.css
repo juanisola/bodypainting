@@ -175,7 +175,7 @@
   }
 }
 
-/* ayuda corta de los niveles extra; ocupa el lugar de la barra de la jefa, que en esos niveles no existe. */
+/* ayuda corta; ocupa el lugar de la barra del jefe y durante la pelea baja un renglon. */
 .hud-tip {
   position: fixed;
   top: calc(var(--edge-top) + 4px);
@@ -198,9 +198,17 @@
   opacity: 1;
 }
 
+.hud-tip.is-below-boss {
+  top: calc(var(--edge-top) + 52px);
+}
+
 @media (orientation: portrait) {
   .hud-tip {
     top: calc(var(--edge-top) + 96px);
     max-width: 86vw;
+  }
+
+  .hud-tip.is-below-boss {
+    top: calc(var(--edge-top) + 146px);
   }
 }

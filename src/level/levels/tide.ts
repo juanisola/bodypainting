@@ -46,14 +46,18 @@ export const TIDE: LevelSpec = {
     // tres rebotes seguidos y una plataforma que sube.
     left(76.2, 4),
     { kind: 'mover', x: 25, top: 77.4, width: 2.4, height: 0.4, motion: { x: 0, y: 3.4, period: 5 } },
-    left(82.4), right(84.4), balcony(23.4, 86.6),
+    left(82.4, 2.4), right(84.4, 2.4), balcony(23.4, 86.6, 2.4),
     { kind: 'roof', x: RIGHT, top: ROOF, width: 18, height: 8 },
   ],
-  lightning: [spark('left', 49.6, 0), spark('right', 56.2, 0.8), spark('left', 62.8, 1.6)],
+  lightning: [
+    spark('left', 49.6, 0), spark('right', 51.8, 1.2), spark('right', 56.2, 0.8), spark('left', 58.4, 2), spark('left', 62.8, 1.6),
+  ],
   barriers: [],
   drones: [
+    // uno solo que ataca, antes de la marea: ensena a pegar mientras se trepa.
+    { x: 25, y: 10.2, range: 1.4 },
     { x: 24.3, y: 14.7, range: 0, bounces: true },
-    { x: 24.6, y: 30.7, range: 0, bounces: true },
+    { x: 24.6, y: 30.7, range: 0.6, bounces: true },
     { x: 24.5, y: 68.9, range: 0.3, bounces: true },
     { x: 24.2, y: 71.6, range: 0.3, bounces: true },
     { x: 24.6, y: 74.3, range: 0.3, bounces: true },
@@ -81,16 +85,18 @@ export const TIDE: LevelSpec = {
       { trigger: 21.8, from: -5, until: 29.2, speed: 0.9 },
       // entre los rayos hay que esperar: la marea da ese tiempo.
       { trigger: 47, from: 29.2, until: 57, speed: 0.75 },
-      { trigger: 65.5, from: 57, until: 85.2, speed: 1.05 },
+      { trigger: 65.5, from: 57, until: 85.2, speed: 1.15 },
     ],
   },
   checkpoints: [{ x: 22, y: 20.2 }, { x: 24.4, y: 36.4 }, { x: 26.6, y: 65 }],
-  haunt: { x: 24.6, y: 76.2 },
+  haunt: { x: 24.6, y: 67.4 },
+  chase: { from: 66.4, until: 87.5, left: LEFT, right: RIGHT, every: 2.8 },
   tips: [
     { minX: LEFT, maxX: RIGHT, minY: 9.5, maxY: 16, text: 'Salta y golpea el dron celeste en el aire: te impulsa hacia arriba' },
     { minX: LEFT, maxX: RIGHT, minY: 22, maxY: 24.4, text: 'La marea sube: no pares' },
     { minX: LEFT, maxX: RIGHT, minY: 36, maxY: 38, text: 'Aquí la marea frena: recupera el aliento' },
+    { minX: LEFT, maxX: RIGHT, minY: 64.6, maxY: 67, text: 'La sombra te sigue: esquiva sus medias lunas o frénalas con el escudo' },
   ],
-  victory: 'Saliste a la azotea antes que la marea',
+  victory: 'Escapaste de la marea y de la sombra',
   defeat: 'Golpea los drones celestes en pleno salto para subir más rápido que la pintura.',
 };

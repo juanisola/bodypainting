@@ -44,7 +44,7 @@ export class MeleeStrike {
   /** busca un dron boya cerca, sin importar hacia donde se mira. */
   tryBounce(x: number, y: number): boolean {
     for (const target of this.field.targets) {
-      if (!target.bounces || !target.touches(x, y, BOUNCE.reach)) continue;
+      if (!target.alive || !target.bounces || !target.touches(x, y, BOUNCE.reach)) continue;
       target.takeDamage(0);
       this.events.emit('meleeHit', target.x, target.y);
       this.events.emit('bounce', target.x, target.y);

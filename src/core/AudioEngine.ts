@@ -174,7 +174,7 @@ export class AudioEngine {
     });
     events.on('paintEnd', () => this.tone({ type: 'sine', from: 420, to: 90, duration: 0.5, volume: 0.18 }));
     events.on('droneDestroyed', () => this.burst(900, 0.35, 0.5));
-    events.on('droneAim', () => this.tone({ type: 'sine', from: 1250, to: 1900, duration: 0.5, volume: 0.04 }));
+    events.on('droneAim', () => this.tone({ type: 'sine', from: 1250, to: 1900, duration: 0.35, volume: 0.04 }));
     events.on('droneShot', () => this.tone({ type: 'square', from: 980, to: 240, duration: 0.16, volume: 0.07 }));
     events.on('enemyShotHit', () => this.burst(1300, 0.1, 0.18));
     events.on('shadowIntro', () => {
@@ -191,6 +191,14 @@ export class AudioEngine {
     events.on('shadowPhase', () => {
       this.tone({ type: 'sawtooth', from: 300, to: 46, duration: 0.9, volume: 0.28 });
       this.burst(800, 0.7, 0.4);
+    });
+    events.on('shadowFlee', () => {
+      this.tone({ type: 'sawtooth', from: 120, to: 620, duration: 1.2, volume: 0.22 });
+      this.burst(600, 1.3, 0.35);
+    });
+    events.on('lash', () => {
+      this.burst(2600, 0.16, 0.4);
+      this.tone({ type: 'square', from: 320, to: 60, duration: 0.3, volume: 0.12 });
     });
     events.on('shadowDefeated', () => {
       this.tone({ type: 'sawtooth', from: 520, to: 28, duration: 1.9, volume: 0.3 });

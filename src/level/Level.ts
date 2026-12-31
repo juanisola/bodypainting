@@ -11,8 +11,10 @@ import { ArenaGate } from './ArenaGate';
 import { Elevator } from './Elevator';
 import type { Exit } from './Exit';
 import { GiantSpeaker } from './GiantSpeaker';
+import { DIFFICULTY } from './difficulty';
 import type { LevelSpec, PlatformKind } from './levelData';
 import { Mover } from './Mover';
+import { PaintPool } from './PaintPool';
 import { PowerGrid } from './PowerGrid';
 import { SoloLamps } from './SoloLamps';
 import { SpotMark } from './SpotMark';
@@ -45,9 +47,11 @@ export class Level {
   readonly fuses: readonly Fuse[];
   readonly exit: Exit;
   readonly tide: Tide | null;
+  /** pintura que cubre el piso de una pelea. */
+  readonly pool: PaintPool | null;
   readonly clock: BeatClock;
   private readonly gates: readonly ArenaGate[];
-  private readonly grid: PowerGrid;
+  readonly grid: PowerGrid;
   private readonly solo: SoloLamps | null;
   private readonly movers: Mover[] = [];
   private readonly screens: readonly StageWall[];
@@ -61,8 +65,9 @@ export class Level {
     this.clock = new BeatClock(spec.bpm);
     this.buildSolids(dressWorld(look.scene, look.level));
     const { arena } = spec;
-    this.storm = (arena?.storm ?? []).map((x) => new LightningHazard({ x, groundY: arena!.floor, period: STORM_CYCLE, delay: 0 }, events, true));
-    this.lightning = [...spec.lightning.map((item) => new LightningHazard(item, events)), ...this.storm];
+    const { lightning } = DIFFICULTY[spec.id];
+    this.storm = (arena?.storm ?? []).map((x) => new LightningHazard({ x, groundY: arena!.floor, period: STORM_CYCLE, delay: 0 }, { ...lightning, pace: 1 }, events, true));
+    this.lightning = [...spec.lightning.map((item) => new LightningHazard(item, lightning, events)), ...this.storm];
     this.barriers = spec.barriers.map((item) => new Barrier(item, events));
     this.exit = spec.spotlight ? new SpotMark(spec.elevatorX, spec.elevatorY) : new Elevator(spec.elevatorX, spec.elevatorY, look.parts);
     // una de cada lado: sin la derecha se podia dejar atras a la jefa y quedar contra el borde de la azotea.
@@ -70,12 +75,13 @@ export class Level {
     this.grid = new PowerGrid(spec, this.lightning, events);
     this.solo = spec.solo ? new SoloLamps(spec.solo, events, (sign) => this.grid.open(sign)) : null;
     this.tide = spec.tide ? new Tide(spec.tide, events) : null;
+    this.pool = arena && arena.boss !== 'sombraDebil' ? new PaintPool(arena) : null;
     this.screens = spec.screens.map(({ x, y, width, height }) => new StageWall(x, y, width, height));
     this.speakers = (spec.speakers ?? []).map((place) => new GiantSpeaker(place, look.parts));
     this.fuses = [...this.barriers, ...this.grid.panels, ...(this.solo?.lamps ?? [])];
     this.solids.push(...[...this.barriers, ...this.gates].map(({ solid }) => solid), ...this.grid.solids);
     this.group.add(look.scene, this.exit.group, this.grid.group, ...this.screens.map(({ mesh }) => mesh));
-    for (const part of [...this.lightning, ...this.barriers, ...this.gates, ...this.speakers, this.solo, this.tide]) if (part) this.group.add(part.group);
+    for (const part of [...this.lightning, ...this.barriers, ...this.gates, ...this.speakers, this.solo, this.tide, this.pool]) if (part) this.group.add(part.group);
   }
 
   /** altura del piso reflectante mas cercano. */
@@ -104,7 +110,7 @@ export class Level {
   reset(): void {
     this.seconds = 0;
     this.clock.reset();
-    this.isCityLit = this.spec.blackoutUntil === undefined;
+    this.isCityLit = !this.spec.blackout;
     this.cityPower = Number(this.isCityLit);
     this.exit.reset();
     if (!this.spec.arena) this.exit.unlock();
@@ -112,6 +118,7 @@ export class Level {
     this.grid.reset();
     this.solo?.reset();
     this.tide?.rewind(-Infinity);
+    this.pool?.reset();
     for (const hazard of this.storm) hazard.reset();
     for (const barrier of this.barriers) barrier.reset();
   }
@@ -128,7 +135,7 @@ export class Level {
     const { pulse } = this.clock;
     for (const mover of this.movers) mover.update(this.seconds, this.clock);
     for (const screen of this.screens) screen.update(time);
-    if (this.gates.length > 0) this.screens[this.screens.length - 1].setBlaze(Number(this.gates[0].solid.active), delta);
+    if (this.gates.length > 0) this.screens.at(-1)?.setBlaze(Number(this.gates[0].solid.active), delta);
     for (const speaker of this.speakers) speaker.update(pulse);
     for (const gate of this.gates) gate.update(delta);
     this.exit.update(delta, time);
@@ -136,17 +143,14 @@ export class Level {
     for (const hazard of this.lightning) hazard.update(delta, Math.abs(hazard.x - focusX) < 10, this.clock);
     this.grid.update(delta, time, focusX);
     this.solo?.update(delta, pulse);
-    this.updateCity(delta, focusX);
+    this.pool?.update(delta, time);
+    this.cityPower = damp(this.cityPower, Number(this.isCityLit), 1.1, delta);
   }
 
-  /** la luz vuelve una sola vez, al llegar a la ultima azotea. */
-  private updateCity(delta: number, focusX: number): void {
-    const { blackoutUntil } = this.spec;
-    if (!this.isCityLit && blackoutUntil !== undefined && focusX >= blackoutUntil) {
-      this.isCityLit = true;
-      this.events.emit('cityLights', focusX, 0);
-    }
-    this.cityPower = damp(this.cityPower, Number(this.isCityLit), 1.1, delta);
+  /** corta o devuelve la luz de la ciudad. */
+  setCity(lit: boolean): void {
+    if (lit && !this.isCityLit) this.events.emit('cityLights', this.exit.x, this.exit.y);
+    this.isCityLit = lit;
   }
 
   private buildSolids(meshes: readonly THREE.Group[]): void {

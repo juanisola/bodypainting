@@ -79,7 +79,7 @@ export class Game {
     this.screens = new Screens({
       // en la portada es el nivel principal; en el cierre, el que se acaba de jugar.
       start: () => this.prepare(this.state === 'title' ? 'azoteas' : this.run.level),
-      practice: () => this.prepare('azoteas', 'arena'),
+      practice: () => this.prepare('ensayo', 'arena'),
       begin: () => this.begin(),
       next: () => this.prepare(this.run.next),
       retry: () => this.start(this.run.level, this.world.retryEntry),
@@ -210,7 +210,7 @@ export class Game {
       title: 'title', briefing: 'controls', paused: 'pause', victory: 'victory', gameOver: 'gameOver',
     };
     this.screens.show(screens[state] ?? null, {
-      playTime: this.run.time, isRecord: this.run.isRecord, lostToShadow: this.world.boss.isFighting, level: this.world.spec,
+      playTime: this.run.time, isRecord: this.run.isRecord, lostTo: this.world.boss?.isFighting ? this.world.boss : null, level: this.world.spec,
     });
     const isPlaying = state === 'playing';
     this.audio.setPlaying(isPlaying);
@@ -286,7 +286,7 @@ export class Game {
     this.effects.update(delta);
     // el viaje en ascensor se mira de cerca, como el plano de la cabina en el videoclip.
     this.cameraRig.offCenter = isTitle;
-    this.cameraRig.rivalX = boss.isFighting && !boss.isDefeated ? boss.x : null;
+    this.cameraRig.rivalX = boss?.isFighting && !boss.isDefeated ? boss.x : null;
     const closeness = Number(isOnStage || this.state === 'riding' || this.state === 'victory');
     this.followPlayer(closeness, delta);
     const { x, y } = this.cameraRig;

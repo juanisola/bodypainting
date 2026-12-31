@@ -154,6 +154,14 @@ export class Effects {
       this.sparks.burst(x, y + 0.1, 0.3, { count: 26, color: COLORS.violet, speed: 6, size: 0.13, life: 0.5, gravity: 14, lift: 3 });
     });
     events.on('shadowDash', (x, y) => this.shadowBurst(x, y, 16));
+    events.on('shadowFlee', (x, y) => {
+      this.startRing(x, y);
+      this.shadowBurst(x, y, 90);
+    });
+    events.on('lash', (x, y) => {
+      this.camera.addShake(0.12);
+      this.sparks.burst(x, y + 0.2, 0.4, { count: 14, color: COLORS.magenta, speed: 6, size: 0.1, life: 0.35, gravity: 10 });
+    });
     events.on('shadowDefeated', (x, y) => {
       this.startRing(x, y);
       this.shadowBurst(x, y, 110);

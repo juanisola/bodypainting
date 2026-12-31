@@ -8,8 +8,12 @@ export interface ShadowActor {
   velocityX: number;
   velocityY: number;
   facing: 1 | -1;
-  /** de cero en la primera fase a dos en la ultima. */
-  readonly phase: number;
+  /** cuantas medias lunas agrega a la primera. */
+  readonly combo: number;
+  /** segundos entre golpes de una serie, y los que tarda un salto; a tempo son dos pulsos. */
+  readonly stride: number;
+  /** segundos de un pulso. */
+  readonly beat: number;
   readonly targetX: number;
   readonly left: number;
   readonly right: number;
@@ -18,10 +22,13 @@ export interface ShadowActor {
   slash(): void;
   /** dos crestas que corren por el piso hacia ambos lados. */
   quake(): void;
-  /** cae un rayo con aviso; index elige una de las bobinas del escenario. */
-  callLightning(index: number, delay: number): void;
-  /** reflejos que atacan desde los extremos. */
+  /** pide que caiga un rayo dentro de esos segundos; index elige una de las bobinas del escenario. */
+  callLightning(index: number, seconds: number): void;
+  /** la pintura cubre el piso. */
+  flood(seconds: number): void;
+  /** reflejos que atacan desde los extremos; durante el ataque los tableros responden. */
   summonEchoes(): void;
+  endEchoes(): void;
 }
 
 /** gesto con el que se anuncia y se ejecuta cada ataque. */
@@ -39,9 +46,8 @@ export interface ShadowMove {
   tick(actor: ShadowActor, delta: number, time: number): boolean;
 }
 
-/** segundos entre medias lunas de una misma rafaga: alcanza para caer y volver a saltar. */
-const SLASH_GAP = 0.95;
-const LEAP_TIME = 0.8;
+/** segundos que la pintura queda honda. */
+const FLOOD_TIME = 2.5;
 
 const slashes: ShadowMove = {
   windup: 0.6,
@@ -49,10 +55,10 @@ const slashes: ShadowMove = {
   gesture: 'gather',
   start: (actor) => actor.slash(),
   tick: (actor, delta, time) => {
-    const before = Math.floor((time - delta) / SLASH_GAP);
-    const now = Math.floor(time / SLASH_GAP);
-    if (now > before && now <= actor.phase) actor.slash();
-    return time > actor.phase * SLASH_GAP + 0.25;
+    const before = Math.floor((time - delta) / actor.stride);
+    const now = Math.floor(time / actor.stride);
+    if (now > before && now <= actor.combo) actor.slash();
+    return time > actor.combo * actor.stride + 0.25;
   },
 };
 
@@ -78,8 +84,8 @@ const slam: ShadowMove = {
   closesIn: true,
   start: (actor) => {
     const landing = clamp(actor.targetX, actor.left, actor.right);
-    actor.velocityX = (landing - actor.x) / LEAP_TIME;
-    actor.velocityY = (SHADOW.gravity * LEAP_TIME) / 2;
+    actor.velocityX = (landing - actor.x) / actor.stride;
+    actor.velocityY = (SHADOW.gravity * actor.stride) / 2;
   },
   tick: (actor, delta) => {
     actor.velocityY -= SHADOW.gravity * delta;
@@ -91,29 +97,38 @@ const slam: ShadowMove = {
   },
 };
 
-const storm: ShadowMove = {
+const march: ShadowMove = {
   windup: 0.6,
   recover: 0.4,
   gesture: 'open',
   start: (actor) => {
-    // cae de afuera hacia adentro y deja siempre un hueco libre.
-    const skipped = Math.floor(Math.random() * 4);
-    [0, 3, 1, 2].filter((index) => index !== skipped).forEach((index, order) => actor.callLightning(index, order * 0.38));
+    // una bobina por pulso, de un extremo al otro: se cruza contando, como en la azotea de los rayos.
+    const isReversed = actor.targetX > (actor.left + actor.right) / 2;
+    for (let order = 0; order < 4; order++) actor.callLightning(isReversed ? 3 - order : order, (order + 2) * actor.beat);
   },
-  tick: (_actor, _delta, time) => time > 1.9,
+  tick: (actor, _delta, time) => time > actor.beat * 6,
 };
 
-const echoes: ShadowMove = {
-  windup: 0.7,
-  recover: 0.6,
+/** el piso deja de servir: hay que rebotar en los drones hasta que la pintura baje. */
+const flood: ShadowMove = {
+  windup: 0.6,
+  recover: 0.5,
+  gesture: 'open',
+  start: (actor) => actor.flood(FLOOD_TIME),
+  tick: (_actor, _delta, time) => time > FLOOD_TIME + 1.6,
+};
+
+/** los reflejos tiran a la vez desde los dos lados: el lugar seguro es arriba de un cartel. */
+const siege: ShadowMove = {
+  windup: 0.6,
+  recover: 0.5,
   gesture: 'open',
   start: (actor) => actor.summonEchoes(),
-  tick: (_actor, _delta, time) => time > 2.6,
+  tick: (actor, _delta, time) => {
+    if (time < 4.4) return false;
+    actor.endEchoes();
+    return true;
+  },
 };
 
-/** repertorio de cada fase; el ataque nuevo abre la fase para presentarse. */
-export const PHASE_MOVES: readonly (readonly ShadowMove[])[] = [
-  [slashes, dash, slam],
-  [storm, slashes, dash, slam],
-  [echoes, dash, storm, slam, slashes],
-];
+export const MOVES = { slashes, dash, slam, march, flood, siege } as const;

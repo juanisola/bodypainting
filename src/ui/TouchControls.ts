@@ -2,10 +2,11 @@ import type { Action, Input } from '../core/Input';
 import { clamp } from '../core/math';
 import { requireElement } from './dom';
 
-const STICK_TRAVEL = 44;
+/** el centro sigue al dedo a esta distancia: para darse vuelta alcanza con volver un poco, sin cruzar todo el aro. */
+const STICK_TRAVEL = 22;
 /** la perilla se mueve menos que el dedo para no salirse del aro. */
 const KNOB_TRAVEL = 30;
-const DEAD_ZONE = 0.22;
+const DEAD_ZONE = 0.3;
 
 /** joystick virtual y botones; aparecen solo si la pantalla es tactil. */
 export class TouchControls {
@@ -26,6 +27,7 @@ export class TouchControls {
     for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) {
       window.addEventListener(type, ({ touches }) => this.releaseMissing(touches), { capture: true, passive: true });
     }
+    this.root.addEventListener('pointerdown', () => { input.isTouch = true; }, { capture: true });
     // cubre portatiles hibridos: el primer toque real activa los controles.
     window.addEventListener('pointerdown', (event) => {
       if (event.pointerType !== 'touch' || this.isTouchDevice) return;
@@ -69,7 +71,8 @@ export class TouchControls {
   }
 
   private moveStick(clientX: number): void {
-    const offset = clamp((clientX - this.stickOriginX) / STICK_TRAVEL, -1, 1);
+    this.stickOriginX = clamp(this.stickOriginX, clientX - STICK_TRAVEL, clientX + STICK_TRAVEL);
+    const offset = (clientX - this.stickOriginX) / STICK_TRAVEL;
     this.knob.style.transform = `translateX(${offset * KNOB_TRAVEL}px)`;
     // pasado el umbral se corre a fondo: en un plataformero la media marcha molesta.
     this.input.setStickAxis(Math.abs(offset) < DEAD_ZONE ? 0 : Math.sign(offset));
@@ -87,6 +90,8 @@ export class TouchControls {
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
       button.classList.add('is-pressed');
+      // si se perdio el aviso de que el dedo anterior se levanto, este toque igual cuenta como nuevo.
+      this.input.release(action);
       this.input.press(action);
     });
     for (const type of ['pointerup', 'pointercancel'] as const) {

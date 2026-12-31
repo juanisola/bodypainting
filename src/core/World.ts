@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { ShadowBoss } from '../boss/ShadowBoss';
-import { ShadowTroupe } from '../boss/ShadowTroupe';
+import type { Boss } from '../boss/Boss';
 import type { CharacterModel } from '../character/CharacterModel';
 import { DAMAGE, PAINT, PLAYER } from '../config/gameConfig';
 import type { Sight } from '../entities/Drone';
@@ -10,6 +9,7 @@ import { Player } from '../entities/Player';
 import { Projectiles } from '../entities/Projectiles';
 import { SonicBeam } from '../entities/SonicBeam';
 import type { Level, LevelLook } from '../level/Level';
+import { DIFFICULTY } from '../level/difficulty';
 import type { LevelId, LevelSpec, Place } from '../level/levelData';
 import { findLevel, MAIN_LEVEL } from '../level/levels';
 import { ModuleKit } from '../level/ModuleKit';
@@ -19,14 +19,13 @@ import { ShieldBubble } from '../render/ShieldBubble';
 import { SpeakerGlow } from '../render/SpeakerGlow';
 import { createLevelMaterials, createWorldMaterials } from '../render/worldMaterials';
 import type { GameAssets } from './assets';
+import { Encounter } from './Encounter';
 import type { EventBus } from './EventBus';
 import { Finale } from './Finale';
 import type { Input } from './Input';
 import { LevelCast } from './LevelCast';
 
 const HEAL_AMOUNT = 35;
-/** cuanto se apura la marea cuando la sombra se asoma. */
-const HAUNT_RUSH = 1.25;
 
 /** desde donde se empieza: el principio, el ultimo descanso o la puerta de la pelea final. */
 export type Entry = 'start' | 'checkpoint' | 'arena';
@@ -35,12 +34,11 @@ export type Entry = 'start' | 'checkpoint' | 'arena';
 export class World {
   readonly group = new THREE.Group();
   readonly player: Player;
-  readonly boss: ShadowBoss;
   private readonly projectiles: Projectiles;
   private readonly beam: SonicBeam;
   private readonly glow = new SpeakerGlow();
   private readonly bubble: ShieldBubble;
-  private readonly troupe: ShadowTroupe;
+  private readonly encounter: Encounter;
   private readonly enemyShots: EnemyShots;
   private readonly melee: MeleeStrike;
   private readonly finale: Finale;
@@ -49,26 +47,21 @@ export class World {
   private readonly kit: ModuleKit;
   private cast: LevelCast;
   private checkpoint: Place | null = null;
-  private isHaunted = false;
 
   constructor(assets: GameAssets, mirror: MirrorUniforms, private readonly events: EventBus, private readonly sight: Sight) {
     this.look = { level: createLevelMaterials(assets.world, assets.cast.player.cards, mirror), parts: createWorldMaterials(assets.world) };
     this.kit = new ModuleKit(assets.world.modules);
     this.cast = this.build(MAIN_LEVEL, assets.world.scene);
-    const arena = MAIN_LEVEL.arena!;
     this.projectiles = new Projectiles(events);
     this.beam = new SonicBeam(events);
     this.enemyShots = new EnemyShots(events);
-    this.boss = new ShadowBoss(arena, this.level.storm, this.enemyShots, events);
-    this.cast.addBoss(this.boss);
-    this.troupe = new ShadowTroupe(assets.cast.shadow, this.boss, arena);
+    this.encounter = new Encounter(this.cast, assets.cast.shadow, this.enemyShots, events, sight);
     this.melee = new MeleeStrike(events, this.cast);
     this.player = new Player(assets.cast.player, events, { projectiles: this.projectiles, beam: this.beam, melee: this.melee });
     this.finale = new Finale(this.player);
     this.bubble = new ShieldBubble(events);
-    this.group.add(this.projectiles.mesh, this.enemyShots.mesh, this.troupe.group, this.beam.mesh, this.glow.group, this.bubble.group, this.player.model.group);
+    this.group.add(this.projectiles.mesh, this.enemyShots.mesh, this.encounter.group, this.beam.mesh, this.glow.group, this.bubble.group, this.player.model.group);
     events.on('droneDestroyed', () => this.player.gainEnergy(PAINT.droneGain));
-    events.on('shadowDefeated', () => this.openExit());
     events.on('paintStart', (x, y) => this.burstDrones(x, y));
     this.reset();
   }
@@ -81,8 +74,13 @@ export class World {
     return this.cast.spec;
   }
 
-  /** ayuda de la zona donde esta parada; vacia si no hay ninguna. */
+  get boss(): Boss | null {
+    return this.encounter.boss;
+  }
+
+  /** ayuda de la pelea o de la zona donde esta parada; vacia si no hay ninguna. */
   get tip(): string {
+    if (this.boss?.isFighting) return this.boss.tip;
     const { x, y } = this.player.body;
     for (const tip of this.spec.tips ?? []) {
       if (x > tip.minX && x < tip.maxX && y > tip.minY && y < tip.maxY) return tip.text;
@@ -98,7 +96,7 @@ export class World {
 
   /** desde donde conviene reintentar despues de perder. */
   get retryEntry(): Entry {
-    if (this.boss.isFighting) return 'arena';
+    if (this.boss?.isFighting) return 'arena';
     return this.checkpoint ? 'checkpoint' : 'start';
   }
 
@@ -110,6 +108,7 @@ export class World {
     this.cast = this.casts.get(id) ?? this.build(spec, this.kit.assemble(spec));
     this.cast.group.visible = true;
     this.melee.field = this.cast;
+    this.encounter.enter(this.cast);
     this.checkpoint = null;
     this.reset();
   }
@@ -127,9 +126,8 @@ export class World {
     this.projectiles.reset();
     this.beam.reset();
     this.enemyShots.reset();
-    this.boss.reset();
-    this.troupe.reset();
-    this.isHaunted = false;
+    this.encounter.reset();
+    this.player.vitality.regenDelay = DIFFICULTY[this.spec.id].regenDelay;
     if (entry === 'start') this.checkpoint = null;
     const { arena, startX, startY } = this.spec;
     if (entry === 'arena' && arena) this.player.spawn(arena.left - 4.6, arena.floor);
@@ -170,31 +168,14 @@ export class World {
 
   /** solo atacan con la partida en marcha: en la portada patrullan sin disparar. */
   private updateEnemies(delta: number, time: number): void {
-    const { player, level, boss, spec } = this;
+    const { player, level } = this;
     for (const drone of this.cast.drones) drone.attack(delta, player.body, this.enemyShots, this.sight, level.clock);
-    if (spec.arena && !boss.isFighting && !boss.isDefeated && player.body.x > spec.arena.trigger) {
-      level.closeArena(true);
-      boss.awaken();
-    }
-    boss.update(delta, player);
-    if (spec.haunt && !this.isHaunted && player.body.y >= spec.haunt.y - 1) {
-      this.isHaunted = true;
-      this.troupe.haunt(spec.haunt.x, spec.haunt.y);
-      if (level.tide) level.tide.rush = HAUNT_RUSH;
-      this.events.emit('shadowPhase', spec.haunt.x, spec.haunt.y + 1);
-    }
+    this.encounter.update(delta, player);
     this.enemyShots.update(delta, time, level.solids, player);
   }
 
-  /** la sombra vencida libera la azotea y el ascensor. */
-  private openExit(): void {
-    this.level.closeArena(false);
-    this.level.exit.unlock();
-    this.enemyShots.reset();
-  }
-
   private updateEntities(delta: number, time: number): void {
-    this.troupe.update(delta, time, this.enemyShots);
+    this.encounter.animate(delta, time);
     for (const drone of this.cast.drones) drone.update(delta, time, this.player.body.x);
     for (const pickup of this.cast.pickups) pickup.update(time);
   }
@@ -217,6 +198,7 @@ export class World {
       if (player.isPainted) drone.takeDamage(Infinity);
       else player.takeDamage(DAMAGE.drone, drone.x);
     }
+    if (level.pool?.touches(player.body)) player.takeDamage(DAMAGE.paint, player.body.x + player.facing);
     if (player.body.y < level.fallLimit(player.body.x)) player.fall(DAMAGE.fall);
   }
 

@@ -4,7 +4,7 @@ export type GameEvent =
   | 'paintBlock' | 'shieldOn' | 'shieldOff' | 'shieldEmpty' | 'shieldDenied' | 'shieldHit' | 'melee' | 'meleeHit'
   | 'warn' | 'strike' | 'paintStart' | 'paintEnd' | 'droneDestroyed'
   | 'droneAim' | 'droneShot' | 'enemyShotHit'
-  | 'shadowIntro' | 'shadowWindup' | 'shadowShot' | 'shadowDash' | 'shadowSlam' | 'shadowPhase' | 'shadowDefeated'
+  | 'shadowIntro' | 'shadowWindup' | 'shadowShot' | 'shadowDash' | 'shadowSlam' | 'shadowPhase' | 'shadowDefeated' | 'shadowFlee' | 'lash'
   | 'bounce' | 'powerOn' | 'powerFade' | 'cityLights' | 'tideWake' | 'tideCatch' | 'note' | 'noteWrong'
   | 'pickup' | 'fuseBroken' | 'elevator' | 'gameOver' | 'victory';
 

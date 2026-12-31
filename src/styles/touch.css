@@ -54,6 +54,7 @@
 
 .touch-button {
   --lit: url('../assets/ui/speaker-on.webp');
+  --reach: 9px;
 
   position: absolute;
   display: grid;
@@ -69,12 +70,15 @@
   touch-action: none;
 }
 
-/* apagada y encendida van encimadas: cambiar de imagen al tocar mostraria un hueco la primera vez. */
+/* apagada y encendida van encimadas: cambiar de imagen al tocar mostraria un hueco la primera vez.
+   el margen transparente agranda la zona que responde sin agrandar el dibujo. */
 .touch-button::before,
 .touch-button::after {
   position: absolute;
-  inset: -2px;
-  background: url('../assets/ui/speaker-off.webp') center / contain;
+  inset: calc(-2px - var(--reach));
+  padding: var(--reach);
+  border-radius: 50%;
+  background: url('../assets/ui/speaker-off.webp') center / contain content-box;
   content: '';
 }
 

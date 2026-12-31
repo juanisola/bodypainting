@@ -87,9 +87,10 @@ export class CharacterModel {
     if (painted) painted.visible = this.paint > 0;
   }
 
-  private createWardrobe({ head, body, cards, iris, hair, longHair, longHairRelief }: CharacterAssets): Readonly<Record<string, THREE.Material>> {
+  private createWardrobe({ head, body, cards, iris, longHair, longHairRelief }: CharacterAssets): Readonly<Record<string, THREE.Material>> {
     const { uniforms } = this;
-    const strands = { rim: 0.3, envMapIntensity: 0.3 } as const;
+    // melena y rodete son el mismo pelo peinado distinto: comparten dibujo y relieve.
+    const locks = { ...cutout(longHair, 0.4), normalMap: longHairRelief, rim: 0.3, envMapIntensity: 0.3 } as const;
     return {
       skinHead: createPieceMaterial(uniforms, { skin: head, features: ['SKIN'], rim: 0.16 }),
       skinBody: createPieceMaterial(uniforms, { skin: body, features: ['SKIN'], rim: 0.55 }),
@@ -97,8 +98,8 @@ export class CharacterModel {
       wear: createPieceMaterial(uniforms, { side: THREE.DoubleSide, features: ['BEADS'] }),
       stage: createPieceMaterial(uniforms, { side: THREE.DoubleSide, features: ['STAGE_ONLY', 'BEADS'] }),
       plume: createPieceMaterial(uniforms, { ...cutout(cards, 0.3), features: ['STAGE_ONLY', 'FLUTTER'], color: 0x8a7a90, rim: 0.06, envMapIntensity: 0.35 }),
-      hairlong: createPieceMaterial(uniforms, { ...cutout(longHair, 0.4), normalMap: longHairRelief, ...strands, features: ['STAGE_ONLY', 'HAIR'] }),
-      hairup: createPieceMaterial(uniforms, { ...cutout(hair, 0.4), ...strands, features: ['PAINT_ONLY', 'HAIR'] }),
+      hairlong: createPieceMaterial(uniforms, { ...locks, features: ['STAGE_ONLY', 'HAIR'] }),
+      hairup: createPieceMaterial(uniforms, { ...locks, features: ['PAINT_ONLY', 'HAIR'] }),
       lash: createPieceMaterial(uniforms, { side: THREE.DoubleSide, rim: 0 }),
       glow: this.speakerLight,
     };

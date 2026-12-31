@@ -5,6 +5,8 @@ import type { SignSpec } from './levelData';
 
 /** avisa que se queda sin corriente antes de dejar de sostener. */
 const FADE_TIME = 0.8;
+/** si lo corta un tablero el aviso dura mas: hay que verlo, decidir y saltar. */
+const CUT_TIME = 1.4;
 const FACE = { height: 1.05, z: -1.35 } as const;
 const DECK = { thickness: 0.16, depth: 2.7, front: 1.35 } as const;
 const HOUSING = new THREE.MeshStandardMaterial({ color: 0x23253a, metalness: 0.8, roughness: 0.42 });
@@ -41,6 +43,7 @@ export class PowerSign {
   isOn = false;
   /** segundos de corriente que quedan; infinito si nadie la corta. */
   private charge = 0;
+  private notice = FADE_TIME;
   private spread = 0;
   private readonly tint: THREE.Color;
   private readonly face = createGlow();
@@ -67,7 +70,7 @@ export class PowerSign {
     this.buildDeck(width);
     // el contorno apagado muestra donde va a aparecer el piso.
     const outline = new THREE.EdgesGeometry(new THREE.BoxGeometry(width, DECK.thickness, DECK.depth));
-    this.ghost = new THREE.LineSegments(outline, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.4 }));
+    this.ghost = new THREE.LineSegments(outline, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.75 }));
     this.ghost.position.set(0, -DECK.thickness / 2, DECK.front - DECK.depth / 2);
     this.group.add(this.ghost);
     this.reset();
@@ -103,17 +106,20 @@ export class PowerSign {
   powerOn(seconds: number): void {
     this.isOn = true;
     this.charge = seconds;
+    this.notice = FADE_TIME;
     this.solid.active = true;
   }
 
   /** la corriente se corta con aviso: hay tiempo de saltar. */
   cut(): void {
-    if (this.isOn) this.charge = Math.min(this.charge, FADE_TIME);
+    if (!this.isOn) return;
+    this.notice = CUT_TIME;
+    this.charge = Math.min(this.charge, CUT_TIME);
   }
 
   /** en verdadero esta por apagarse. */
   get isFading(): boolean {
-    return this.isOn && this.charge <= FADE_TIME;
+    return this.isOn && this.charge <= this.notice;
   }
 
   update(delta: number, time: number): void {

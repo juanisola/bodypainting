@@ -7,7 +7,7 @@ import { PowerPanel } from './PowerPanel';
 import { PowerSign } from './PowerSign';
 
 /** segundos de corriente que deja un rayo, contados desde que termina la descarga. */
-const ROD_CHARGE = 2.6;
+const ROD_CHARGE = 2;
 
 /** red electrica del nivel: reparte la corriente de los tableros y de los rayos entre los carteles. */
 export class PowerGrid {
@@ -18,9 +18,13 @@ export class PowerGrid {
 
   constructor({ signs = [], panels = [] }: LevelSpec, private readonly lightning: readonly LightningHazard[], private readonly events: EventBus) {
     this.signs = signs.map((spec) => new PowerSign(spec));
-    this.panels = panels.map((spec) => new PowerPanel(spec, spec.signs.map((id) => this.find(id)), events));
+    this.panels = panels.map((spec) => new PowerPanel(spec, this.pick(spec.signs), this.pick(spec.cuts), events));
     this.solids = this.signs.map(({ solid }) => solid);
     for (const part of [...this.signs, ...this.panels]) this.group.add(part.group);
+  }
+
+  private pick(ids: readonly string[] = []): PowerSign[] {
+    return ids.map((id) => this.find(id));
   }
 
   private find(id: string): PowerSign {
@@ -36,6 +40,11 @@ export class PowerGrid {
     this.events.emit('powerOn', sign.spec.x + sign.spec.width / 2, sign.spec.top);
   }
 
+  /** despierta o duerme los tableros que son parte de una pelea. */
+  setLive(live: boolean): void {
+    for (const panel of this.panels) if (panel.isDormant) panel.isLive = live;
+  }
+
   reset(): void {
     for (const sign of this.signs) sign.reset();
     for (const panel of this.panels) panel.reset();
@@ -49,6 +58,6 @@ export class PowerGrid {
       sign.update(delta, time);
       if (!wasFading && sign.isFading && Math.abs(x - focusX) < 8) this.events.emit('powerFade', x, sign.spec.top);
     }
-    for (const panel of this.panels) panel.update(delta, time);
+    for (const panel of this.panels) panel.update(delta, time, focusX);
   }
 }

@@ -41,6 +41,10 @@ export interface BarrierSpec {
   readonly x: number;
   readonly groundY: number;
   readonly fuseX: number;
+  /** altura del fusible sobre el piso; alto, obliga a subirse a algo para alcanzarlo. */
+  readonly fuseHeight?: number;
+  /** cuanto sube el muro; mas alto si cerca hay donde treparse. */
+  readonly height?: number;
 }
 
 export interface DroneSpec {
@@ -49,8 +53,10 @@ export interface DroneSpec {
   readonly range: number;
   /** no ataca ni se rompe: golpearlo en el aire impulsa hacia arriba. */
   readonly bounces?: boolean;
-  /** pulso del compas en que dispara, contado desde cero. */
-  readonly beat?: number;
+  /** cada cuantos pulsos dispara y en cual; reemplaza a la pausa del nivel. */
+  readonly beats?: { readonly every: number; readonly offset: number };
+  /** no esta hasta que una pelea lo llama. */
+  readonly dormant?: boolean;
 }
 
 export interface PickupSpec {
@@ -59,8 +65,11 @@ export interface PickupSpec {
   readonly y: number;
 }
 
-/** escenario de la jefa final, entre la cortina de rayos y el ascensor. */
+export type BossId = 'sombraDebil' | 'marana' | 'sombra';
+
+/** escenario de una pelea, entre dos cortinas de rayos. */
 export interface ArenaSpec {
+  readonly boss: BossId;
   readonly left: number;
   readonly right: number;
   /** al cruzar esta linea empieza la pelea. */
@@ -85,12 +94,14 @@ export interface SignSpec {
   readonly rod?: number;
 }
 
-/** tablero que se activa de un disparo; con swaps invierte cada cartel en vez de encenderlo. */
+/** tablero que enciende sus carteles de un disparo y les quita la corriente a los de cuts. */
 export interface PanelSpec {
   readonly x: number;
   readonly groundY: number;
   readonly signs: readonly string[];
-  readonly swaps?: boolean;
+  readonly cuts?: readonly string[];
+  /** responde solo cuando la pelea lo necesita: si no, frenaria los disparos dirigidos a la jefa. */
+  readonly dormant?: boolean;
 }
 
 /** tramo de la marea: despierta cuando el personaje pasa trigger y sube de from a until. */
@@ -105,6 +116,15 @@ export interface TideSpec {
   readonly left: number;
   readonly width: number;
   readonly legs: readonly TideLeg[];
+}
+
+/** la sombra ataca desde los costados mientras se sube entre estas dos alturas. */
+export interface ChaseSpec {
+  readonly from: number;
+  readonly until: number;
+  readonly left: number;
+  readonly right: number;
+  readonly every: number;
 }
 
 /** focos que se rompen en orden con el rayo cargado y encienden un cartel escondido. */
@@ -158,12 +178,13 @@ export interface LevelSpec {
   /** desde aca se reintenta despues de perder. */
   readonly checkpoints?: readonly Place[];
   readonly tips?: readonly TipSpec[];
-  /** la ciudad arranca sin luz y vuelve al cruzar esta x. */
-  readonly blackoutUntil?: number;
+  /** la ciudad arranca sin luz y la recupera quien gana la pelea. */
+  readonly blackout?: boolean;
   /** entre estas x la base de la musica calla. */
   readonly musicBreak?: readonly [number, number];
   /** la sombra se asoma en este punto la primera vez que se llega a su altura. */
   readonly haunt?: Place;
+  readonly chase?: ChaseSpec;
   readonly victory: string;
   readonly defeat: string;
 }
