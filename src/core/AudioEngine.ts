@@ -19,7 +19,7 @@ export class AudioEngine {
   private music: MusicLoop | null = null;
   private hum: ShieldHum | null = null;
   private muted = false;
-  private bpm = 122;
+  private bpm = 120;
 
   constructor(events: EventBus) {
     this.bindEvents(events);

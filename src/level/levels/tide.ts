@@ -21,7 +21,7 @@ const floors = (top: number): number[] => Array.from({ length: Math.ceil(top / S
 export const TIDE: LevelSpec = {
   id: 'marea',
   name: 'Marea negra',
-  bpm: 122,
+  bpm: 120,
   startX: 22,
   startY: 0,
   falls: [{ x: -Infinity, y: -6 }, { x: RIGHT + 1, y: ROOF - 9 }],

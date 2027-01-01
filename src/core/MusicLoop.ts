@@ -6,7 +6,7 @@ const BASS_NOTES: readonly number[] = [55, 0, 0, 55, 0, 0, 65.4, 0, 49, 0, 0, 49
 export class MusicLoop {
   /** en falso calla el bombo y el platillo: queda solo el bajo. */
   hasDrums = true;
-  private stepSeconds = 60 / 122 / STEPS_PER_BEAT;
+  private stepSeconds = 60 / 120 / STEPS_PER_BEAT;
   private step = 0;
   private nextTime = 0;
   private timer = 0;

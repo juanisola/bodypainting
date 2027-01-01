@@ -12,7 +12,7 @@ export const MAIN_LEVEL: LevelSpec = {
   ...(level as unknown as LevelSpec),
   id: 'azoteas',
   name: 'Azoteas',
-  bpm: 122,
+  bpm: 120,
   // la segunda mitad esta mas alta, por eso el limite de caida sube con ella.
   falls: [{ x: -Infinity, y: -9 }, { x: 100, y: -1 }],
   // al fondo del departamento, sobre la segunda pasarela y encima del pozo de la plataforma movil.

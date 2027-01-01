@@ -8,6 +8,8 @@ export interface Exit {
   /** profundidad a la que baila el personaje y altura del piso sobre y. */
   readonly depth: number;
   readonly step: number;
+  /** boca por la que se entra: profundidad del borde y lugar libre a cada lado del centro; nula si no hay paredes. */
+  readonly mouth: { readonly edge: number; readonly room: number } | null;
   /** altura recorrida durante el cierre. */
   readonly lift: number;
   /** luz propia, de cero a uno. */

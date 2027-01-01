@@ -27,14 +27,19 @@ export interface DanceKey {
 }
 
 /** el pulso es el de la musica del juego. */
-export const BEAT_SECONDS = 60 / 122;
-/** pulsos que dura la captura; el video original va a 120 y se acelero apenas para caer con la musica. */
-export const DANCE_BEATS = 29;
+export const BEAT_SECONDS = 60 / 120;
+/**
+ * pulsos que dura la captura: ocho compases y tres pulsos para volver de frente. el video original va a 120, igual que el juego;
+ * los cortes de camara y la parte del piso se reemplazaron por pasos de union de un pulso y medio.
+ */
+export const DANCE_BEATS = 35;
+/** costado y frente, en metros, donde arranca: el baile avanza hacia el publico y asi queda centrado en la cabina. */
+export const DANCE_START = [0, -0.54] as const;
 
 /** pulsos en que cada mano, izquierda y derecha, va cerrada; la captura no trae los dedos. */
 export const FISTS: readonly (readonly (readonly [number, number])[])[] = [
-  [[13.8, 18.1], [19.9, 21.7], [23.7, 25.8]],
-  [[21, 21.7], [23.7, 25.8]],
+  [[16.8, 21.1], [23.9, 25.7], [27.7, 29.8]],
+  [[25, 25.7], [27.7, 29.8]],
 ];
 
 const flip = ([x, y, z]: Triple): Triple => [-x, y, z];

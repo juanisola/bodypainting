@@ -196,7 +196,7 @@ export class CharacterAnimator {
     hips.position.copy(restHip).add(pose.hip);
     hips.position.y = state.grounded ? gaitHeight + Math.min(0, pose.hip.y) : damp(this.bones.hips.position.y, restHip.y, 12, delta);
     skeleton.locateAnkles(pose);
-    if (state.grounded) hips.position.y -= this.soleGap(state);
+    if (state.grounded) hips.position.y = lerp(hips.position.y - this.soleGap(state), this.dance.height, this.captured);
     if (standing && before < 0.02) this.stance.settle(skeleton.ankles[0].position.z > skeleton.ankles[1].position.z ? 1 : -1);
     if (before < 0.05) this.captureFeet(hips.position.y);
     else this.moveFeet(state, delta);

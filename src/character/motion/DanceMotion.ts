@@ -4,6 +4,7 @@ import { beatHit, minimumJerk } from './curves';
 import type { MotionClip } from '../MotionClip';
 import { BEAT_SECONDS, DANCE_BEATS, DANCE_KEYS, FISTS, type DanceKey, type HandKey } from './danceSteps';
 import type { PoseWriter, Side } from './PoseWriter';
+import { ShoulderRhythm } from './ShoulderRhythm';
 
 /** cuanto tarda el movimiento en subir desde la pelvis, en pulsos. */
 const TRAIL = { hips: 0, spine: 0.1, chest: 0.2, neck: 0.3, head: 0.42 } as const;
@@ -13,9 +14,13 @@ const BONES = Object.keys(TRAIL) as DanceBone[];
 const ARRIVAL = 0.74;
 /** pulsos que tarda la ultima pose de la captura en ceder al balanceo. */
 const FADE_BEATS = 1.5;
+/** segundos que se adelanta la captura: en el video cada frenada llega un poco despues del golpe, y con el bombo del juego se leia tarde. */
+const CLIP_LEAD = 0.075;
 /** parte de la capa ritmica que se suma a la captura. */
 const CAPTURE_GROOVE = 0.4;
 const LOOP_BEATS = DANCE_KEYS[DANCE_KEYS.length - 1].beat;
+/** la fase uno ya es el comienzo de otra vuelta. */
+const LAST_PHASE = 0.9999;
 const NO_WRIST = [0, 0, 0] as const;
 
 /** canal numerico de tres valores con todos los momentos ya completos. */
@@ -62,6 +67,8 @@ export class DanceMotion {
   private clock = 0;
   /** uno mientras manda la captura, que trae sus propios pies. */
   captured = 0;
+  /** altura de cadera de la captura: los pies ya vienen apoyados y volver a medirlos cuadro a cuadro daba un golpe en cada cambio de pierna. */
+  height = 0;
   private readonly hip = buildChannel((key) => key.hip);
   private readonly turns = BONES.map((bone) => buildChannel((key) => key.turns?.[bone]));
   private readonly feet = [0, 1].map((side) => buildChannel((key) => key.feet?.[side]));
@@ -69,10 +76,15 @@ export class DanceMotion {
     DANCE_KEYS.filter((key) => key.left).map((key) => ({ beat: key.beat, hand: key.left! })),
     DANCE_KEYS.filter((key) => key.right).map((key) => ({ beat: key.beat, hand: key.right! })),
   ];
+  /** lugar donde termina la captura: el balanceo sigue ahi en vez de volver patinando al centro. */
+  private readonly mark = new THREE.Vector3();
+  private readonly shoulders = new ShoulderRhythm();
   private readonly scratch = new THREE.Vector3();
   private readonly turnScratch = new THREE.Quaternion();
 
-  constructor(private readonly clip: MotionClip) {}
+  constructor(private readonly clip: MotionClip) {
+    clip.place(LAST_PHASE, this.mark).sub(sample(this.hip, 0, this.scratch));
+  }
 
   /** uno mientras esa mano marca el paso con el puno; la suavidad la ponen los dedos. */
   fist(side: Side): number {
@@ -92,10 +104,10 @@ export class DanceMotion {
   }
 
   private writeClip(pose: PoseWriter, seconds: number): void {
-    const phase = Math.min(0.9999, seconds / this.clip.duration);
+    const phase = Math.min(LAST_PHASE, (seconds + CLIP_LEAD) / this.clip.duration);
     const weight = pose.weight;
     pose.weight *= this.captured;
-    this.clip.blendInto(pose.turns, phase, pose.weight, this.turnScratch);
+    this.height = this.clip.blendInto(pose.turns, phase, pose.weight, this.turnScratch);
     this.clip.place(phase, this.scratch);
     pose.shiftHip(this.scratch.x, 0, this.scratch.z);
     pose.releaseHands();
@@ -105,14 +117,14 @@ export class DanceMotion {
   private sway(pose: PoseWriter, beat: number): void {
     const hit = this.accent;
     const hip = sample(this.hip, beat, this.scratch);
-    pose.shiftHip(hip.x, hip.y - 0.024 * hit, hip.z);
+    pose.shiftHip(hip.x + this.mark.x, hip.y - 0.024 * hit, hip.z + this.mark.z);
     BONES.forEach((bone, index) => {
       const turn = sample(this.turns[index], (beat - TRAIL[bone] + LOOP_BEATS) % LOOP_BEATS, this.scratch);
       pose.turn(bone, turn.x, turn.y, turn.z);
     });
     for (const side of [0, 1] as const) {
       const spot = sample(this.feet[side], beat, this.scratch);
-      pose.foot(side, spot.x, spot.y, spot.z, 0.05 + 0.1 * hit);
+      pose.foot(side, spot.x + this.mark.x, spot.y + this.mark.z, spot.z, 0.05 + 0.1 * hit);
       this.writeHand(pose, side, beat - 0.12);
     }
   }
@@ -131,10 +143,7 @@ export class DanceMotion {
     pose.add('chest', -0.075 * chest, 0.055 * sway, -0.025 * sway);
     pose.add('neck', 0.04 * chest, -0.03 * sway);
     pose.add('head', 0.055 * head, -0.02 * sway, 0.03 * sway);
-    for (const side of [0, 1] as const) {
-      const turn = beat * Math.PI + side * Math.PI;
-      pose.shoulder(side, 0, 0.013 * Math.sin(turn) * strength, 0.015 * Math.cos(turn) * strength);
-    }
+    this.shoulders.write(pose, beat, this.captured);
   }
 
   private writeHand(pose: PoseWriter, side: Side, beat: number): void {

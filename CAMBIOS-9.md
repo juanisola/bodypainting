@@ -1,3 +1,52 @@
+# Versión 9.5.4
+
+Todo el juego a 120 pulsos por minuto, como la canción, y salida de la estocada más natural.
+
+- Música y baile pasan de 122 a 120 en Azoteas, Marea negra y Apagón. Ensayo general ya estaba a 120, y es el único con peligros que van a tempo. El baile conserva la velocidad del video.
+- De la estocada sale girando con los dos pies apoyados: junta el izquierdo, gira, y recién entonces lo lleva atrás. Antes esa pierna quedaba colgando durante toda la vuelta.
+- La vuelta empieza antes y dura dos pulsos, con el peso pasando de un pie al otro.
+- Archivos: `dance.bin`, `danceSteps.ts`, `MusicLoop.ts`, `AudioEngine.ts` y los niveles `index.ts`, `tide.ts`, `blackout.ts`.
+
+# Versión 9.5.3
+
+Entrada al ascensor sin atravesar el marco y baile más justo con la música.
+
+- Si el cierre empieza de costado al ascensor, primero se pone enfrente y después entra. Antes iba en línea recta y cruzaba la columna.
+- Sube el escalón al pisarlo, en vez de aparecer más alta desde la azotea.
+- El baile arranca con el golpe o apenas después, nunca antes, y la captura se adelanta 0,075 segundos: las frenadas llegaban tarde respecto del bombo.
+- Archivos: `Finale.ts`, `Exit.ts`, `Elevator.ts`, `SpotMark.ts`, `DanceMotion.ts`.
+
+# Versión 9.5.2
+
+Vuelve la estocada de espaldas del video, refinada, y los hombros acompañan a los brazos.
+
+- La estocada tiene las piernas abiertas y los brazos cruzados arriba, como en el video. El pecho queda alineado con la cadera: la torsión venía de ahí.
+- Se sale con media vuelta sobre el pie derecho mientras el izquierdo pasa por detrás. El baile pasa de 34 a 35 pulsos.
+- Hombros en todo el baile: suben cuando el brazo sube, se adelantan cuando se estira al frente y marcan el pulso cuando el brazo está bajo.
+- Archivos: `dance.bin`, `danceSteps.ts`, `DanceMotion.ts` y `ShoulderRhythm.ts` (nuevo).
+
+# Versión 9.5.1
+
+La vuelta de los pulsos 12 a 14 del baile se veía torcida: el torso iba para un lado y la cadera para el otro, con las piernas cruzadas.
+
+- Ahora es un giro continuo sobre el pie derecho: el izquierdo lo rodea en dos pasos, los brazos suben y el derecho baja por el costado.
+- Se quitó la estocada de espaldas del video, que obligaba a frenar y destorcerse.
+- Al caer, la cadera acompaña a las piernas.
+- Archivos: `dance.bin`, `danceSteps.ts` (lugar de arranque).
+
+# Versión 9.5.0
+
+Baile final rehecho: pasos unidos y pies que pisan.
+
+- `dance.bin` se volvió a calcular sobre el mismo video, con las medidas actuales del cuerpo. El anterior era de antes de la 7.4, con piernas más cortas, y por eso los pies resbalaban.
+- Las uniones tienen pasos propios: abre las piernas antes de empezar, gira sobre un pie donde el video salta la parte del piso, baja la pierna de la patada y vuelve de frente al terminar. El baile pasa de 29 a 34 pulsos.
+- Los pies que viajan se levantan y los de apoyo quedan quietos. El salto a piernas abiertas despega del piso, como en el video.
+- La cabeza sigue el cabeceo del video.
+- El balanceo de cierre sigue donde terminó el baile, en vez de volver deslizándose al centro.
+- La altura de la cadera sale de la captura (`DanceMotion.height`): medirla cuadro a cuadro daba un golpe en cada cambio de pierna.
+- Si el navegador frena el audio, el baile arranca igual a los 0,7 segundos. Antes esperaba el golpe de la música sin límite propio.
+- Archivos: `dance.bin`, `danceSteps.ts`, `DanceMotion.ts`, `CharacterAnimator.ts`, `MotionClip.ts`, `Finale.ts`.
+
 # Versión 9.3.2
 
 El menú Niveles pasa a ser una lista de canciones.

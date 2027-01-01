@@ -18,6 +18,8 @@ export class Elevator implements Exit {
   readonly depth = CABIN.front - CABIN.depth * 0.42;
   /** la alfombra queda apenas mas alta que la azotea. */
   readonly step = 0.06;
+  /** el marco sobresale de la boca, y hay que pasar con los brazos sin rozarlo. */
+  readonly mouth = { edge: CABIN.front + 0.17, room: CABIN.width / 2 - 0.55 } as const;
   /** altura recorrida, para mover tambien al personaje. */
   lift = 0;
   private readonly cabin: THREE.Group;

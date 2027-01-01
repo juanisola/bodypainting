@@ -12,6 +12,7 @@ export class SpotMark implements Exit {
   readonly group = new THREE.Group();
   readonly depth = 0;
   readonly step = 0;
+  readonly mouth = null;
   readonly lift = 0;
   private level = 0;
   private isLeaving = false;

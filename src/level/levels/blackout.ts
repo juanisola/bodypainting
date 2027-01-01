@@ -18,7 +18,7 @@ const rod = (x: number, groundY: number, order: number): LightningSpec => ({ x, 
 export const BLACKOUT: LevelSpec = {
   id: 'apagon',
   name: 'Apagón',
-  bpm: 122,
+  bpm: 120,
   startX: 20,
   startY: 0,
   falls: [{ x: -Infinity, y: -8 }, { x: 60, y: -4 }, { x: 100, y: -2 }],
