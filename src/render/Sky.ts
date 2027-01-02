@@ -36,11 +36,12 @@ export class Sky {
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniforms, depthWrite: false, depthTest: false,
+        vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniforms, depthWrite: false,
       }),
     );
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = -10;
+    // despues de todo lo solido: las nubes solo se calculan en los pixeles que quedaron a la vista.
+    this.mesh.renderOrder = 10;
   }
 
   update(time: number, cameraX: number, flash: number): void {

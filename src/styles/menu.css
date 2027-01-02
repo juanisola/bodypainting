@@ -148,7 +148,7 @@
 }
 
 /* la forma elegida lleva una gota de pintura aunque no este seleccionada. */
-.menu-item[data-form][aria-pressed='true'] span::after {
+.menu-item:is(#menu-outfit, #menu-paint)[aria-pressed='true'] span::after {
   position: absolute;
   top: 0.24em;
   right: -0.9em;
@@ -156,6 +156,31 @@
   height: 0.38em;
   border-radius: 2px 50% 50%;
   background: var(--magenta);
+  content: '';
+  transform: rotate(45deg);
+}
+
+/* flechas del selector: fijas a los lados, para que no se corran con el largo del nombre. */
+.menu-picker i {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 8%;
+  display: grid;
+  place-items: center;
+  width: 2em;
+}
+
+.menu-picker i:last-child {
+  right: 8%;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.menu-picker i::before {
+  width: 0.36em;
+  height: 0.36em;
+  border: solid #ff6cc6;
+  border-width: 0 0 2px 2px;
   content: '';
   transform: rotate(45deg);
 }

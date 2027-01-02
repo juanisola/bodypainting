@@ -4,6 +4,7 @@ import { readScore } from '../core/score';
 import { currentMode } from '../level/difficulty';
 import type { LevelId } from '../level/levelData';
 import { requireElement } from './dom';
+import { OutfitPicker } from './OutfitPicker';
 import { createBadge, fillBadge } from './ScoreBadge';
 import { inMode } from './Screens';
 
@@ -124,19 +125,17 @@ export class MainMenu {
     target.focus({ preventScroll: true });
   }
 
-  private bindForms(current: MenuForm): void {
-    const forms = [...this.root.querySelectorAll<HTMLButtonElement>('[data-form]')];
-    const press = (name: MenuForm): void => {
-      for (const form of forms) form.setAttribute('aria-pressed', String(form.dataset.form === name));
+  /** el vestuario y la pintura se excluyen: queda marcado lo que lleva puesto. */
+  private bindForms(outfit: OutfitId): void {
+    const paint = requireElement('menu-paint');
+    const select = (form: MenuForm): void => {
+      paint.setAttribute('aria-pressed', String(form === 'paint'));
+      picker.button.setAttribute('aria-pressed', String(form !== 'paint'));
+      this.hint.textContent = (form === 'paint' ? paint : picker.button).dataset.hint ?? '';
+      this.actions.selectForm(form);
     };
-    for (const form of forms) {
-      form.addEventListener('click', () => {
-        const name = form.dataset.form as MenuForm;
-        press(name);
-        this.actions.selectForm(name);
-      });
-    }
-    press(current);
+    const picker = new OutfitPicker(outfit, select);
+    paint.addEventListener('click', () => select('paint'));
   }
 
   private setCloseUp(close: boolean): void {

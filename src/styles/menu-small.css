@@ -76,8 +76,28 @@
   }
 
   /* la opcion elegida se marca con su bocina encendida: la gota quedaba encima de la palabra de al lado. */
-  .menu-item[data-form][aria-pressed='true'] span::after {
+  .menu-item:is(#menu-outfit, #menu-paint)[aria-pressed='true'] span::after {
     display: none;
+  }
+
+  /* a los lados de la bocina: cada flecha toma todo el lado para el dedo. */
+  .menu-picker i {
+    inset: 0 calc(50% + 28px) 0 0;
+    align-items: start;
+    justify-items: end;
+    width: auto;
+    padding: 22px 5px 0 0;
+  }
+
+  .menu-picker i:last-child {
+    right: 0;
+    left: calc(50% + 28px);
+  }
+
+  .menu-picker i::before {
+    width: 10px;
+    height: 10px;
+    border-color: #fff;
   }
 
   #menu-play {

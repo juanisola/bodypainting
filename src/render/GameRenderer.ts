@@ -1,15 +1,11 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { AdaptiveQuality } from './AdaptiveQuality';
+import { FramePasses } from './FramePasses';
 import { inspectDevice, lighterProfile, MIN_SCALE, PROFILES, type GraphicsDevice, type GraphicsSettings, type ProfileName } from './graphics';
-import { createGradePass } from './gradePass';
 import type { GraphicsMode } from '../core/settings';
 import type { DrawingStatus } from '../ui/SettingsPanel';
 import type { Reflection } from './Reflection';
+import { skipUnlitPointLights } from './lightSkip';
 import { guardMaterialLight } from './safeLight';
 
 /** por debajo de esta calidad se apaga el reflejo, que dibuja la escena dos veces. */
@@ -20,10 +16,8 @@ const PROFILE_PIXELS = 2560 * 1440;
 /** dibuja la escena con postproceso y ajusta la resolucion segun los fps. */
 export class GameRenderer {
   readonly webgl: THREE.WebGLRenderer;
-  private readonly composer: EffectComposer;
-  private readonly grade: ShaderPass;
-  private readonly bloom: UnrealBloomPass;
   readonly device: GraphicsDevice;
+  private readonly passes = new FramePasses();
   private readonly quality = new AdaptiveQuality();
   private settings: GraphicsSettings;
   /** perfil que el juego puede alivianar por su cuenta; nulo si lo eligio la persona. */
@@ -41,23 +35,16 @@ export class GameRenderer {
     private readonly onSettings: (settings: GraphicsSettings) => void,
   ) {
     guardMaterialLight();
+    skipUnlitPointLights();
     // la escena recorre sus matrices una vez por cuadro y no una por cada dibujo.
     scene.matrixWorldAutoUpdate = false;
-    this.webgl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.webgl = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' });
     this.webgl.shadowMap.enabled = true;
     this.webgl.shadowMap.type = THREE.PCFShadowMap;
     this.webgl.toneMapping = THREE.ACESFilmicToneMapping;
     this.webgl.toneMappingExposure = 1.2;
     this.device = inspectDevice(this.webgl, isTouch);
     this.settings = PROFILES[this.device.recommended];
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.settings.samples, stencilBuffer: true });
-    this.composer = new EffectComposer(this.webgl, target);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.55, 0.92);
-    this.grade = createGradePass();
-    this.composer.addPass(new RenderPass(scene, camera));
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.composer.addPass(this.grade);
   }
 
   /**
@@ -102,14 +89,8 @@ export class GameRenderer {
     this.pixelLimit = pixelLimit;
     this.settings = settings;
     this.quality.restart(minScale);
-    this.bloom.enabled = settings.glow > 0;
     this.reflection.setScale(settings.reflection);
-    for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
-      if (target.samples === settings.samples) continue;
-      target.samples = settings.samples;
-      // la cantidad de muestras se fija al reservar memoria: hay que soltarla para que se vuelva a crear.
-      target.dispose();
-    }
+    this.passes.configure(settings.samples, settings.glow);
     this.onSettings(settings);
     this.resize();
   }
@@ -119,20 +100,14 @@ export class GameRenderer {
     const ratio = Math.min(window.devicePixelRatio, this.settings.resolution, Math.sqrt(this.pixelLimit / Math.max(1, width * height))) * this.quality.scale;
     this.reflection.enabled = this.settings.reflection > 0 && (this.automatic === null || this.quality.scale >= REFLECTION_QUALITY);
     this.reflection.resize(width, height);
-    this.composer.setPixelRatio(ratio);
-    this.composer.setSize(width, height);
-    // el resplandor es borroso por definicion: puede calcularse con menos pixeles.
-    const share = this.settings.glow || 1;
-    this.bloom.setSize(width * ratio * share, height * ratio * share);
+    this.passes.setSize(width * ratio, height * ratio);
     this.webgl.setPixelRatio(ratio);
     this.webgl.setSize(width, height, false);
   }
 
   /** define los acentos de pantalla por dano y por pintura. */
   setMood(time: number, hurt: number, paint: number): void {
-    this.grade.uniforms.uTime.value = time;
-    this.grade.uniforms.uHurt.value = hurt;
-    this.grade.uniforms.uPaint.value = paint;
+    this.passes.setMood(time, hurt, paint);
   }
 
   render(rawDelta: number): void {
@@ -142,7 +117,7 @@ export class GameRenderer {
     if (verdict === 'lighten') this.lighten();
     this.scene.updateMatrixWorld();
     this.reflection.render(this.webgl, this.scene, this.camera);
-    this.composer.render(rawDelta);
+    this.passes.render(this.webgl, this.scene, this.camera);
   }
 
   /** la resolucion ya no alcanza: se resignan efectos antes que fluidez. */
@@ -160,7 +135,7 @@ export class GameRenderer {
   async warmUp(): Promise<void> {
     const { webgl, scene, camera } = this;
     // el destino cambia el programa: tiene que ser el mismo que se usa al jugar.
-    webgl.setRenderTarget(this.composer.readBuffer);
+    webgl.setRenderTarget(this.passes.target);
     const isCompiled = webgl.compileAsync(scene, camera);
     webgl.setRenderTarget(null);
     await isCompiled;

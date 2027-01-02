@@ -24,7 +24,7 @@ export const createCharacterUniforms = (): CharacterUniforms => ({
 });
 
 /** rasgos del sombreador que activa cada pieza. */
-type Feature = 'SKIN' | 'BARE' | 'BARE_NECK' | 'HAIR' | 'EYES' | 'FLUTTER' | 'MATTE' | 'BEADS' | 'STAGE_ONLY' | 'PAINT_ONLY' | 'SHADOW';
+export type Feature = 'SKIN' | 'BARE' | 'BARE_NECK' | 'HAIR' | 'EYES' | 'FLUTTER' | 'MATTE' | 'BEADS' | 'STAGE_ONLY' | 'PAINT_ONLY' | 'SHADOW';
 
 interface PieceOptions extends THREE.MeshStandardMaterialParameters {
   readonly features?: readonly Feature[];

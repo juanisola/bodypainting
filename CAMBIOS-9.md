@@ -1,3 +1,33 @@
+# Versión 9.7.2
+
+Los dos vestuarios ocupan un solo lugar en Tu look.
+
+- Una sola opción muestra el vestuario puesto, con una flecha a cada lado. Se cambia tocándola, con las flechas de los lados, con Enter o con izquierda y derecha del teclado.
+- Con la pintura negra a la vista, tocar el nombre vuelve a ese vestuario y las flechas pasan al otro.
+- Archivo nuevo: `ui/OutfitPicker.ts`. Cambiados: `MainMenu.ts`, `index.html`, `menu.css` y `menu-small.css`.
+
+# Versión 9.7.1
+
+Segunda ronda de optimización, sobre técnicas recomendadas para WebGL en teléfonos.
+
+- Una sola pasada final suma el resplandor, ajusta el tono y termina el color (`render/FramePasses.ts` y `gradePass.ts`). Antes eran dos pasadas a pantalla completa más y una segunda imagen con suavizado en memoria de video: en un monitor 1080p con el perfil alto eran unos 110 MB, y en un teléfono unos 20 MB (cálculo, no medido).
+- La profundidad de la escena ya no se copia al resolver el suavizado, y el lienzo no reserva la suya.
+- Las luces puntuales apagadas o lejanas no se calculan en cada pixel (`render/lightSkip.ts`).
+- El cielo se dibuja después de lo sólido, así sus nubes solo se calculan donde se ven.
+- Medido sin placa de video: el cuadro tarda entre 1 % y 12 % menos según el nivel y el perfil. Las capturas antes y después difieren en menos del 0,3 % de los pixeles. Los cuadros por segundo en un equipo real no se midieron.
+- Archivos nuevos: `render/FramePasses.ts` y `render/lightSkip.ts`. Cambiados: `GameRenderer.ts`, `gradePass.ts` y `Sky.ts`.
+
+# Versión 9.7.0
+
+Vestuario y maquillaje principales rehechos desde las fotos de estudio.
+
+- El vestuario principal (Escenario) se rehizo desde las fotos de estudio: corpiño de cuero con costuras y parlantes de vinilo con centro de aluminio, correas largas con ojales y argolla, hebras de mostacilla con auriculares de cristales, collar de dos gotas, hombreras de avestruz violeta con puntas negras, faja de cuentas con flores facetadas, tiras tejidas y de lentejuela, ligas con broche, medias casi opacas, guantes de tul con recortes bordeados de cristales, uñas violetas con strass, anillos y botines abiertos.
+- Maquillaje nuevo: ahumado gris, brillo lila bajo las pestañas y en el lagrimal, rubor coral alto y labios durazno con contorno ciruela. Las facciones no cambiaron.
+- La pintura negra usa el mismo corpiño, los mismos zapatos y las mismas uñas nuevas. El aro de los parlantes queda casi apagado y se enciende al cargar, al disparar y al pintarse.
+- Los dos vestuarios comparten ahora el mismo mecanismo: `Outfit.ts` y `outfitAssets.ts` reemplazan a `GalaOutfit.ts` y `galaAssets.ts`. Cada uno vive en su carpeta, `assets/character/stage/` y `assets/character/gala/`.
+- De lejos se tallan menos cuentas: el principal dibuja lo mismo que antes y Pedrería cerca de un 9 % menos.
+- Archivos borrados: `GalaOutfit.ts`, `galaAssets.ts`, `gala/gala.glb`, `gala/plumes.webp`, `body-stage.webp`, `body-finish.webp`, `head-stage.webp` y `head-fine.webp`.
+
 # Versión 9.6.1
 
 Optimización del dibujo. La imagen principal no cambia.

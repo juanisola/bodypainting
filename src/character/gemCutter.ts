@@ -2,10 +2,11 @@ import * as THREE from 'three';
 
 /** medida que equivale a uno en los canales de tamano, en metros. */
 const SIZE_UNIT = 0.0128;
-/** por debajo de este radio la piedra es una cuenta: le alcanza con una piramide. */
-const BEAD_RADIUS = 0.0019;
-/** de lejos se talla una cuenta de cada dos y se agranda para que no queden huecos. */
-const SPARSE_GROWTH = 1.35;
+/** por debajo de este radio la piedra es una cuenta: le alcanza con una piramide. de lejos el limite sube. */
+const BEAD_RADIUS = { detailed: 0.0019, light: 0.003 } as const;
+/** de lejos se talla una cuenta de cada tres y se agranda para que no queden huecos. */
+const SPARSE_STEP = 3;
+const SPARSE_GROWTH = 1.55;
 
 /** anillo de la talla: radio relativo y altura relativa. */
 type Ring = readonly [radius: number, height: number];
@@ -37,10 +38,11 @@ export function cutGems(list: THREE.BufferGeometry, detailed: boolean): THREE.Bu
   const source = list.attributes;
   const total = source.position.count;
   const sizes = source._size;
-  const stones = Array.from({ length: total }, (_, index) => index).filter((index) => sizes.getX(index) * SIZE_UNIT >= BEAD_RADIUS);
-  const beads = Array.from({ length: total }, (_, index) => index).filter((index) => sizes.getX(index) * SIZE_UNIT < BEAD_RADIUS);
-  // la lista viene mezclada: la primera mitad de las cuentas queda repartida por toda la ropa.
-  const chosen = [...stones, ...(detailed ? beads : beads.slice(0, Math.ceil(beads.length / 2)))];
+  const limit = detailed ? BEAD_RADIUS.detailed : BEAD_RADIUS.light;
+  const isBead = (index: number): boolean => sizes.getX(index) * SIZE_UNIT < limit;
+  let skipped = 0;
+  const chosen = Array.from({ length: total }, (_, index) => index)
+    .filter((index) => detailed || !isBead(index) || skipped++ % SPARSE_STEP === 0);
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
@@ -59,9 +61,9 @@ export function cutGems(list: THREE.BufferGeometry, detailed: boolean): THREE.Bu
   };
 
   for (const owner of chosen) {
-    const isBead = sizes.getX(owner) * SIZE_UNIT < BEAD_RADIUS;
-    const { sides, rings } = isBead ? bead : stone;
-    const scale = SIZE_UNIT * (isBead && !detailed ? SPARSE_GROWTH : 1);
+    const isSmall = isBead(owner);
+    const { sides, rings } = isSmall ? bead : stone;
+    const scale = SIZE_UNIT * (isSmall && !detailed ? SPARSE_GROWTH : 1);
     center.fromBufferAttribute(source.position, owner);
     facing.fromBufferAttribute(source.normal, owner).normalize();
     up.fromBufferAttribute(source._up, owner).normalize();
