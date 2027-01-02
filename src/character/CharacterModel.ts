@@ -3,6 +3,7 @@ import { damp } from '../core/math';
 import type { CharacterAssets } from './characterAssets';
 import { CharacterAnimator } from './CharacterAnimator';
 import { createCharacterUniforms, createPieceMaterial, cutout, prepareTint } from './characterMaterials';
+import { HelperBones } from './HelperBones';
 import type { MotionState } from './motionState';
 import { Outfit, SPEAKER_OFFSET } from './Outfit';
 import type { OutfitAssets, OutfitDetail } from './outfitAssets';
@@ -46,12 +47,14 @@ export class CharacterModel {
     const { scene } = assets;
     scene.scale.setScalar(MODEL_SCALE);
     this.group.add(scene);
+    // antes que nada: cambia la malla y el esqueleto que usan los materiales y los vestuarios.
+    const helpers = new HelperBones(scene);
     this.dress(scene, look === 'emilia' ? this.createMaterials(assets) : this.createShadow(assets));
     if (look === 'emilia') {
       this.addOutfit('stage', assets.outfit.assets, assets.outfit.detail);
       this.wear('stage');
     }
-    this.animator = new CharacterAnimator(scene, assets.clips);
+    this.animator = new CharacterAnimator(scene, assets.clips, helpers);
     this.mounts = [0, 1].map(() => {
       const mount = new THREE.Object3D();
       findBone(scene, 'chest').add(mount);

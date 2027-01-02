@@ -3,6 +3,7 @@ import type { BaseSkin } from './characterAssets';
 import { createPieceMaterial, cutout, type CharacterUniforms, type Feature } from './characterMaterials';
 import type { OutfitAssets, OutfitDetail } from './outfitAssets';
 import type { OutfitId } from './outfits';
+import { shareWeights } from './HelperBones';
 import { lightenExtraPasses } from './passDetail';
 
 /** desplazamiento respecto del hueso del pecho; el del otro lado es su espejo. */
@@ -65,6 +66,7 @@ export class Outfit {
       garment.renderOrder = BEFORE_HAIR;
       lightenExtraPasses(garment);
       wear.parent!.add(garment);
+      shareWeights(geometry, wear.skeleton);
       garment.bind(wear.skeleton, wear.bindMatrix);
       return garment;
     });

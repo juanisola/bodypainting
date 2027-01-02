@@ -1,6 +1,7 @@
 import { PLAYER } from '../config/gameConfig';
 import * as THREE from 'three';
 import { clamp, damp, lerp, smoothstep } from '../core/math';
+import type { HelperBones } from './HelperBones';
 import { MotionClip } from './MotionClip';
 import { airPose, hurtPose, transformPose } from './motion/actionPoses';
 import { ArmGuard } from './motion/ArmGuard';
@@ -84,7 +85,7 @@ export class CharacterAnimator {
   private readonly plant = new Ease();
   private standHeight = 0;
 
-  constructor(root: THREE.Object3D, clips: readonly THREE.AnimationClip[]) {
+  constructor(root: THREE.Object3D, clips: readonly THREE.AnimationClip[], private readonly helpers: HelperBones) {
     const clip = (name: string, loops = true): MotionClip => {
       const found = clips.find((candidate) => candidate.name === name);
       if (!found) throw new Error(`falta la animacion ${name}`);
@@ -283,5 +284,6 @@ export class CharacterAnimator {
     BONE_NAMES.forEach((name, index) => bones[name].quaternion.copy(pose.turns[index]));
     bones.hips.position.copy(skeleton.hips.position);
     this.shoulders.forEach(({ bone, rest }, side) => bone.position.copy(rest).add(pose.shoulders[side]));
+    this.helpers.update();
   }
 }

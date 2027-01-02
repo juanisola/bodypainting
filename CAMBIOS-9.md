@@ -1,3 +1,14 @@
+# Versión 9.8.0
+
+Codos, rodillas y hombros conservan su forma al doblarse.
+
+- Cada codo, rodilla y hombro tiene un hueso intermedio que gira la mitad que la articulación (`character/HelperBones.ts`). Antes la piel se repartía directo entre dos huesos y el codo doblado se aplastaba.
+- La piel del cuerpo suma vértices solo alrededor de codos y rodillas (`character/refineJoints.ts`): la malla del juego tenía muy pocos ahí y la articulación terminaba en punta.
+- En el hombro el cambio actúa solo del lado de afuera. En la axila daba un bulto.
+- La cadera quedó como estaba: a los ángulos del juego no se deforma.
+- Se arma al cargar, así que vale para los dos vestuarios, la pintura negra, el menú y la jefa, y para cualquier vestuario nuevo. Los modelos y `dance.bin` no cambiaron.
+- Cambiados: `CharacterModel.ts`, `CharacterAnimator.ts` y `Outfit.ts`.
+
 # Versión 9.7.2
 
 Los dos vestuarios ocupan un solo lugar en Tu look.
