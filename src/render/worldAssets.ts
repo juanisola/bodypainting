@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import concreteNormalUrl from '../assets/world/concrete-normal.webp?url';
 import concreteWearUrl from '../assets/world/concrete-wear.webp?url';
 import fabricNormalUrl from '../assets/world/fabric-normal.webp?url';
@@ -11,6 +9,7 @@ import plasterNormalUrl from '../assets/world/plaster-normal.webp?url';
 import plasterWearUrl from '../assets/world/plaster-wear.webp?url';
 import modulesUrl from '../assets/world/modules.glb?url';
 import worldUrl from '../assets/world/world.glb?url';
+import { loadModel } from '../core/models';
 import { loadDataMap, tiled } from '../core/textures';
 
 /** relieve y desgaste de una superficie; el desgaste guarda tono en rojo y rugosidad en verde. */
@@ -35,10 +34,9 @@ async function loadSurface(normalUrl: string, wearUrl: string): Promise<SurfaceM
 
 /** descarga el nivel ya iluminado y las texturas de sus superficies. */
 export async function loadWorldAssets(): Promise<WorldAssets> {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [gltf, modules, concrete, metal, fabric, plaster] = await Promise.all([
-    loader.loadAsync(worldUrl),
-    loader.loadAsync(modulesUrl),
+    loadModel(worldUrl),
+    loadModel(modulesUrl),
     loadSurface(concreteNormalUrl, concreteWearUrl),
     loadSurface(metalNormalUrl, metalWearUrl),
     loadSurface(fabricNormalUrl, fabricWearUrl),

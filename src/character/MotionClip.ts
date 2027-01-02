@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lerp } from '../core/math';
 import { BONE_NAMES } from './skeletonSpec';
 
 const nearest = (turn: THREE.Quaternion, reference: THREE.Quaternion): void => {
@@ -17,6 +18,7 @@ export class MotionClip {
   readonly duration: number;
   private readonly rotations: readonly ArrayLike<number>[];
   private readonly heights: ArrayLike<number>;
+  private readonly hands: ArrayLike<number> | null;
   private readonly keys = [0, 1, 2, 3].map(() => new THREE.Quaternion());
 
   /** loops indica que el ultimo cuadro es el mismo que el primero. */
@@ -29,6 +31,7 @@ export class MotionClip {
     };
     this.rotations = BONE_NAMES.map((name) => values(`${name}.quaternion`));
     this.heights = values('hips.position');
+    this.hands = clip.tracks.find(({ name }) => name === 'hands')?.values ?? null;
   }
 
   /** recorrido de la cadera en esa fase, por la misma curva que los giros: si no, el pie de apoyo vibraria contra el piso. */
@@ -38,6 +41,18 @@ export class MotionClip {
     const frame = Math.min(Math.floor(cursor), last - 1);
     const mix = cursor - frame;
     return out.set(this.along(frame, mix, 0), this.along(frame, mix, 1), this.along(frame, mix, 2));
+  }
+
+  /** dedos de una mano en esa fase; alcanza una recta porque la lectura ya viene suavizada. */
+  readHand(phase: number, side: number, out: Float32Array): void {
+    const { hands } = this;
+    if (!hands) return;
+    const last = this.heights.length / 3 - 1;
+    const cursor = phase * last;
+    const frame = Math.min(Math.floor(cursor), last - 1);
+    const size = out.length;
+    const from = (frame * 2 + side) * size;
+    for (let i = 0; i < size; i++) out[i] = lerp(hands[from + i], hands[from + size * 2 + i], cursor - frame);
   }
 
   /** un eje de la cadera entre dos cuadros. */

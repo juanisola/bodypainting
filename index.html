@@ -54,6 +54,7 @@
       <symbol id="icon-beat" viewBox="0 0 24 24"><path d="M9 18V5l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" /></symbol>
       <symbol id="icon-boss" viewBox="0 0 24 24"><path d="M12 3c-4 0-6 3-6 7v11l3-2 3 2 3-2 3 2V10c0-4-2-7-6-7zM10 10v1M14 10v1" /></symbol>
       <symbol id="icon-look" viewBox="0 0 24 24"><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z" /></symbol>
+      <symbol id="icon-gem" viewBox="0 0 24 24"><path d="M7 4h10l4 5-9 11L3 9zM3 9h18M9.5 9 12 20l2.5-11L12 4z" /></symbol>
       <symbol id="icon-guide" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.5v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" /></symbol>
       <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" /></symbol>
       <symbol id="icon-install" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></symbol>
@@ -96,7 +97,7 @@
           <div class="menu-list" data-panel="main" role="group" aria-label="Menú principal">
             <button class="menu-item" type="button" data-action="start" data-focus data-hint="Azoteas bajo la tormenta" id="menu-play"><span>Jugar</span></button>
             <button class="menu-item" type="button" data-open="levels" data-hint="Cuatro azoteas distintas y la pelea final"><svg aria-hidden="true"><use href="#icon-levels" /></svg><span>Niveles</span></button>
-            <button class="menu-item" type="button" data-open="look" data-hint="Elige con qué forma se presenta"><svg aria-hidden="true"><use href="#icon-look" /></svg><span>Tu look</span></button>
+            <button class="menu-item" type="button" data-open="look" data-hint="Elige su vestuario y mírala de cerca"><svg aria-hidden="true"><use href="#icon-look" /></svg><span>Tu look</span></button>
             <button class="menu-item" type="button" data-drawer="guide" data-hint="Objetivo, controles y mecánicas"><svg aria-hidden="true"><use href="#icon-guide" /></svg><span>Cómo jugar</span></button>
             <button class="menu-item" type="button" data-drawer="settings" data-hint="Dificultad, cámara, gráficos y sonido"><svg aria-hidden="true"><use href="#icon-settings" /></svg><span>Ajustes</span></button>
             <button class="menu-item" type="button" data-drawer="install" data-hint="En el inicio de tu teléfono o computadora" hidden><svg aria-hidden="true"><use href="#icon-install" /></svg><span>Instalar</span></button>
@@ -113,6 +114,7 @@
 
           <div class="menu-list" data-panel="look" role="group" aria-label="Tu look" hidden>
             <button class="menu-item" type="button" data-form="stage" aria-pressed="true" data-hint="Ondas y rayo desde los parlantes"><svg aria-hidden="true"><use href="#icon-shoot" /></svg><span>Escenario</span></button>
+            <button class="menu-item" type="button" data-form="gala" aria-pressed="false" data-hint="Piedras, plumas y una nota de glitter"><svg aria-hidden="true"><use href="#icon-gem" /></svg><span>Pedrería</span></button>
             <button class="menu-item" type="button" data-form="paint" aria-pressed="false" data-hint="Diez segundos sin recibir daño"><svg aria-hidden="true"><use href="#icon-transform" /></svg><span>Pintura negra</span></button>
             <button class="menu-item" type="button" id="menu-view" aria-pressed="false" data-hint="Arrastra sobre ella para girarla"><svg aria-hidden="true"><use href="#icon-view" /></svg><span>De cerca</span></button>
             <button class="menu-item" type="button" data-open="main" data-hint="Regresa al menú principal"><svg aria-hidden="true"><use href="#icon-back" /></svg><span>Volver</span></button>
@@ -252,8 +254,7 @@
       <header><h2>Cómo jugar</h2><button data-close type="button">Listo</button></header>
       <div class="drawer-body">
         <p>Cruza las azoteas, haz huir a la sombra y sube al ascensor. La pelea final te espera en Ensayo general.</p>
-        <table>
-          <thead><tr><th>Acción</th><th>Teclado</th><th>Táctil</th></tr></thead>
+        <table><thead><tr><th>Acción</th><th>Teclado</th><th>Táctil</th></tr></thead>
           <tbody>
             <tr><td>Moverse</td><td>A D o flechas</td><td>Control izquierdo</td></tr>
             <tr><td>Saltar</td><td>Espacio, W o Z</td><td>Saltar</td></tr>
@@ -262,8 +263,7 @@
             <tr><td>Escudo sonoro</td><td>F o L</td><td>Escudo</td></tr>
             <tr><td>Pintura negra</td><td>K, C o Shift</td><td>Pintura</td></tr>
             <tr><td>Pausa y silencio</td><td>Esc y M</td><td>Botón de pausa</td></tr>
-          </tbody>
-        </table>
+          </tbody></table>
         <h3>Niveles extra</h3>
         <p>En Marea negra golpea en el aire a los drones celestes para rebotar. En Apagón dispara a los tableros para encender carteles y pisarlos. En Ensayo general los rayos caen con el pulso de la música.</p>
         <h3>Notas y coleccionables</h3>

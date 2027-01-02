@@ -78,6 +78,11 @@ export class MenuStage {
   setPainted(painted: boolean): void {
     if (painted === this.isPainted) return;
     this.isPainted = painted;
+    this.pose();
+  }
+
+  /** gesto corto con el que muestra lo que acaba de ponerse. */
+  pose(): void {
     this.poseTimer = TRANSFORM_POSE_TIME;
   }
 

@@ -4,6 +4,7 @@ import type { BoneMap } from '../skeletonSpec';
 import { findBone } from '../skeletonSpec';
 import { drift, pulse } from './curves';
 import { CLOSE_RATE, CUP, FINGERS, GRIPS, OPEN_RATE, PHALANX_DAMPING, PHALANX_FREQUENCY, PHALANX_LIMITS, PHALANX_SHARE, THUMB_SHARE, type GripName } from './gripShapes';
+import { createCapture, fanAngle, linkAngle, trust, type HandCapture } from './handCapture';
 import type { Side } from './PoseWriter';
 import { Ease, Spring } from './springs';
 
@@ -84,6 +85,8 @@ function buildHand(root: THREE.Object3D, bones: BoneMap, side: Side): Hand {
  */
 export class FingerMotion {
   readonly grips: readonly GripWeights[] = [createGrips(), createGrips()];
+  /** dedos leidos del video, que mandan sobre los gestos donde hay lectura. */
+  captures: readonly HandCapture[] = [createCapture(), createCapture()];
   private readonly hands: readonly Hand[];
   /** fase de la musica, en radianes, para la ola de dedos del baile. */
   beat = 0;
@@ -105,7 +108,10 @@ export class FingerMotion {
       this.blend(hand, this.grips[side], tension, delta);
       hand.ripple += delta;
       if (hand.ripple > 1) hand.ripple = -randomRange(3, 8);
-      for (let index = 0; index < hand.fingers.length; index++) this.move(hand, hand.fingers[index], index, this.sweeps[side], time + side * 31, tension, delta);
+      for (let index = 0; index < hand.fingers.length; index++) {
+        this.move(hand, hand.fingers[index], index, this.sweeps[side], time + side * 31, tension, delta);
+        this.pose(hand, hand.fingers[index], index, this.captures[side]);
+      }
     }
   }
 
@@ -156,13 +162,18 @@ export class FingerMotion {
         phalanges[link].spring.update(clamp(lead * share[link], range[0], range[1]), (delta / steps) * (1 + tension * 0.7));
       }
     }
-    for (let link = 0; link < phalanges.length; link++) {
-      const { bone, spring } = phalanges[link];
-      const range = PHALANX_LIMITS[link];
-      bone.quaternion.setFromAxisAngle(finger.hinge, clamp(spring.value, range[0], range[1]));
-    }
-    const { bone: base, spring: root } = phalanges[0];
-    base.position.copy(finger.knuckle).addScaledVector(hand.palm, CUP[index] * clamp(root.value, 0, 1));
-    base.quaternion.premultiply(this.fanTurn.setFromAxisAngle(finger.fan, finger.spread.value));
+  }
+
+  /** lleva los angulos a los huesos. la captura no pasa por los resortes: ya trae el tiempo de cada dedo. */
+  private pose(hand: Hand, { phalanges, hinge, fan, knuckle, spread }: Finger, index: number, capture: HandCapture): void {
+    const weight = trust(capture);
+    const angle = (link: number): number => {
+      const [low, high] = PHALANX_LIMITS[link];
+      return clamp(lerp(phalanges[link].spring.value, linkAngle(capture, index, link), weight), low, high);
+    };
+    phalanges.forEach(({ bone }, link) => bone.quaternion.setFromAxisAngle(hinge, angle(link)));
+    const base = phalanges[0].bone;
+    base.position.copy(knuckle).addScaledVector(hand.palm, CUP[index] * clamp(angle(0), 0, 1));
+    base.quaternion.premultiply(this.fanTurn.setFromAxisAngle(fan, lerp(spread.value, fanAngle(capture, index), weight)));
   }
 }

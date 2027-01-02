@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../config/palette';
 import { DRONE_ATTACK } from '../config/gameConfig';
 import type { BeatClock } from '../core/BeatClock';
@@ -16,6 +17,44 @@ const SHELL = new THREE.MeshStandardMaterial({ color: 0x2b2e42, metalness: 0.85,
 /** los que impulsan son claros y celestes: no se parecen a los que atacan. */
 const BUOY = new THREE.MeshStandardMaterial({ color: 0xb8d8e8, metalness: 0.6, roughness: 0.3 });
 const DARK = new THREE.MeshStandardMaterial({ color: 0x0a0a12, metalness: 0.5, roughness: 0.2 });
+
+const glowing = (color: number, amount: number): THREE.MeshBasicMaterial =>
+  new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(amount) });
+
+const SHELL_BAND = glowing(PALETTE.magenta, 1.6);
+const BUOY_BAND = glowing(0x3fe6ff, 1.6);
+const PAD = glowing(0x3fe6ff, 1.5);
+/** aro protector de cada helice, a un lado y al otro. */
+const GUARD = { x: 0.68, y: 0.18 } as const;
+
+interface DroneParts {
+  readonly shell: THREE.BufferGeometry;
+  readonly barrel: THREE.BufferGeometry;
+  readonly band: THREE.BufferGeometry;
+  readonly rotor: THREE.BufferGeometry;
+  readonly pad: THREE.BufferGeometry;
+}
+
+let sharedParts: DroneParts | null = null;
+
+/** las piezas quietas de un mismo material van en una sola malla: cada malla suelta era un pedido mas a la placa. */
+function droneParts(): DroneParts {
+  if (sharedParts) return sharedParts;
+  const sides = [-1, 1].flatMap((side) => [
+    new THREE.BoxGeometry(0.4, 0.05, 0.09).translate(side * 0.45, 0.12, 0),
+    new THREE.TorusGeometry(0.25, 0.022, 8, 28).rotateX(Math.PI / 2).translate(side * GUARD.x, GUARD.y, 0),
+  ]);
+  const rings = [[0.52, -0.3], [0.36, -0.42]].map(([radius, y]) =>
+    new THREE.TorusGeometry(radius, 0.02, 8, 36).rotateX(Math.PI / 2).translate(0, y, 0));
+  sharedParts = {
+    shell: mergeGeometries([new THREE.SphereGeometry(0.33, 24, 18).scale(1.05, 0.82, 1), ...sides]),
+    barrel: new THREE.CylinderGeometry(0.19, 0.23, 0.24, 20).rotateX(Math.PI / 2).translate(0, 0, 0.34),
+    band: new THREE.TorusGeometry(0.345, 0.018, 8, 32).rotateX(Math.PI / 2),
+    rotor: new THREE.BoxGeometry(0.46, 0.012, 0.05),
+    pad: mergeGeometries(rings),
+  };
+  return sharedParts;
+}
 
 /** lo que alcanza a ver la persona que juega; los drones comparten ese limite. */
 export interface Sight {
@@ -141,44 +180,21 @@ export class Drone implements CombatTarget {
 
   private buildMesh(): void {
     const skin = this.bounces ? BUOY : SHELL;
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 18), skin);
-    shell.scale.set(1.05, 0.82, 1);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.24, 20), DARK);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.z = 0.34;
+    const parts = droneParts();
+    const shell = new THREE.Mesh(parts.shell, skin);
+    const barrel = new THREE.Mesh(parts.barrel, DARK);
+    // lo demas es demasiado fino o queda dentro de la silueta: su sombra no se ve.
+    shell.castShadow = barrel.castShadow = true;
     this.eye.position.z = 0.42;
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(0.345, 0.018, 8, 32),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(this.bounces ? 0x3fe6ff : PALETTE.magenta).multiplyScalar(1.6) }),
-    );
-    band.rotation.x = Math.PI / 2;
-    this.body.add(shell, barrel, this.eye, band);
-    for (const side of [-1, 1]) this.addRotor(side, skin);
-    if (this.bounces) this.addPad();
-    this.group.add(this.body);
-    this.group.traverse((child) => { child.castShadow = child instanceof THREE.Mesh; });
-  }
-
-  /** aro de luz debajo: anticipa que se puede usar de apoyo. */
-  private addPad(): void {
-    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3fe6ff).multiplyScalar(1.5) });
-    for (const [radius, y] of [[0.52, -0.3], [0.36, -0.42]]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.02, 8, 36), material);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = y;
-      this.group.add(ring);
+    this.body.add(shell, barrel, this.eye, new THREE.Mesh(parts.band, this.bounces ? BUOY_BAND : SHELL_BAND));
+    for (const side of [-1, 1]) {
+      const rotor = new THREE.Mesh(parts.rotor, DARK);
+      rotor.position.set(side * GUARD.x, GUARD.y, 0);
+      this.rotors.push(rotor);
+      this.body.add(rotor);
     }
-  }
-
-  private addRotor(side: number, skin: THREE.Material): void {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.09), skin);
-    arm.position.set(side * 0.45, 0.12, 0);
-    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.022, 8, 28), skin);
-    guard.rotation.x = Math.PI / 2;
-    guard.position.set(side * 0.68, 0.18, 0);
-    const rotor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.012, 0.05), DARK);
-    rotor.position.copy(guard.position);
-    this.rotors.push(rotor);
-    this.body.add(arm, guard, rotor);
+    // aro de luz debajo: anticipa que se puede usar de apoyo.
+    if (this.bounces) this.group.add(new THREE.Mesh(parts.pad, PAD));
+    this.group.add(this.body);
   }
 }

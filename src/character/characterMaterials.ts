@@ -24,7 +24,7 @@ export const createCharacterUniforms = (): CharacterUniforms => ({
 });
 
 /** rasgos del sombreador que activa cada pieza. */
-type Feature = 'SKIN' | 'HAIR' | 'EYES' | 'FLUTTER' | 'BEADS' | 'STAGE_ONLY' | 'PAINT_ONLY' | 'SHADOW';
+type Feature = 'SKIN' | 'BARE' | 'BARE_NECK' | 'HAIR' | 'EYES' | 'FLUTTER' | 'MATTE' | 'BEADS' | 'STAGE_ONLY' | 'PAINT_ONLY' | 'SHADOW';
 
 interface PieceOptions extends THREE.MeshStandardMaterialParameters {
   readonly features?: readonly Feature[];
@@ -57,6 +57,17 @@ export function createPieceMaterial(uniforms: CharacterUniforms, options: PieceO
       .replace('#include <emissivemap_fragment>', EMISSIVE);
   };
   return material;
+}
+
+/**
+ * el color del vertice guarda la oclusion en alfa, que three confundiria con transparencia.
+ * las copias comparten geometria y llegan ya preparadas.
+ */
+export function prepareTint(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (geometry.hasAttribute('tint')) return geometry;
+  geometry.setAttribute('tint', geometry.getAttribute('color'));
+  geometry.setAttribute('finish', geometry.getAttribute('_finish'));
+  return geometry.deleteAttribute('color').deleteAttribute('_finish');
 }
 
 /** tarjetas recortadas: la cobertura por muestras suaviza el borde sin ordenar transparencias. */

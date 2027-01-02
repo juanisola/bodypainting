@@ -1,3 +1,4 @@
+import type { OutfitId } from '../character/outfits';
 import { formatTime, readRecord } from '../core/preferences';
 import { readScore } from '../core/score';
 import { currentMode } from '../level/difficulty';
@@ -6,9 +7,12 @@ import { requireElement } from './dom';
 import { createBadge, fillBadge } from './ScoreBadge';
 import { inMode } from './Screens';
 
+/** lo que se puede ver puesto en el menu: un vestuario o la pintura que lo cubre. */
+export type MenuForm = OutfitId | 'paint';
+
 export interface MenuActions {
   readonly play: (level: LevelId) => void;
-  readonly selectForm: (painted: boolean) => void;
+  readonly selectForm: (form: MenuForm) => void;
   readonly setCloseUp: (close: boolean) => void;
 }
 
@@ -29,10 +33,10 @@ export class MainMenu {
   private panel: PanelName = 'main';
   private level: LevelId = 'azoteas';
 
-  constructor(private readonly actions: MenuActions) {
+  constructor(private readonly actions: MenuActions, outfit: OutfitId) {
     this.bindSelection();
     this.bindPanels();
-    this.bindForms();
+    this.bindForms(outfit);
     this.bindLevels();
     this.view.addEventListener('click', () => this.setCloseUp(this.view.getAttribute('aria-pressed') !== 'true'));
   }
@@ -120,14 +124,19 @@ export class MainMenu {
     target.focus({ preventScroll: true });
   }
 
-  private bindForms(): void {
+  private bindForms(current: MenuForm): void {
     const forms = [...this.root.querySelectorAll<HTMLButtonElement>('[data-form]')];
+    const press = (name: MenuForm): void => {
+      for (const form of forms) form.setAttribute('aria-pressed', String(form.dataset.form === name));
+    };
     for (const form of forms) {
       form.addEventListener('click', () => {
-        for (const other of forms) other.setAttribute('aria-pressed', String(other === form));
-        this.actions.selectForm(form.dataset.form === 'paint');
+        const name = form.dataset.form as MenuForm;
+        press(name);
+        this.actions.selectForm(name);
       });
     }
+    press(current);
   }
 
   private setCloseUp(close: boolean): void {

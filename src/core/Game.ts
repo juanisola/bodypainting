@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { BEAT_SECONDS, DANCE_BEATS } from '../character/motion/danceSteps';
 import { CAMERA } from '../config/gameConfig';
 import { PALETTE } from '../config/palette';
 import { Atmosphere } from '../render/Atmosphere';
@@ -14,27 +13,22 @@ import { showDeviceNotice } from '../ui/DeviceNotice';
 import { Drawers } from '../ui/Drawers';
 import { Hud } from '../ui/Hud';
 import { MainMenu } from '../ui/MainMenu';
-import { Screens, type ScreenName } from '../ui/Screens';
+import { Screens } from '../ui/Screens';
 import { SettingsPanel } from '../ui/SettingsPanel';
 import { TouchControls } from '../ui/TouchControls';
 import type { GameAssets } from './assets';
 import { AudioEngine } from './AudioEngine';
 import { EventBus } from './EventBus';
 import { GameLoop } from './GameLoop';
+import { DANCE_TIME, RIDE_LIMIT, STATE_SCREENS, type GameState } from './gameStates';
 import { Input } from './Input';
 import { damp } from './math';
 import { Run } from './Run';
 import { SettingsStore, type GameSettings } from './settings';
 import { watchSize } from './viewport';
+import { Wardrobe } from './Wardrobe';
 import type { LevelId } from '../level/levelData';
 import { World, type Entry } from './World';
-
-type GameState = 'title' | 'briefing' | 'playing' | 'paused' | 'riding' | 'victory' | 'gameOver';
-
-/** la pose final se sostiene un momento antes de mostrar el resultado. */
-const DANCE_TIME = DANCE_BEATS * BEAT_SECONDS + 1.9;
-/** tope por si algo impide llegar al centro de la cabina. */
-const RIDE_LIMIT = 24;
 
 /** coordina estados, actualizacion y dibujo; las reglas viven en el mundo. */
 export class Game {
@@ -57,6 +51,7 @@ export class Game {
   private readonly screens: Screens;
   private readonly menu: MainMenu;
   private readonly menuStage: MenuStage;
+  private readonly wardrobe: Wardrobe;
   private state: GameState = 'title';
   private time = 0;
   private readonly run = new Run(this.events);
@@ -76,6 +71,7 @@ export class Game {
     });
     this.world = new World(assets, this.reflection.uniforms, this.events, this.cameraRig, this.run);
     this.menuStage = new MenuStage(assets.cast.portrait, canvas);
+    this.wardrobe = new Wardrobe(this.world.player.model, this.menuStage.model, assets.cast.detailed, () => this.menuStage.pose());
     this.screens = new Screens({
       // en la portada es el nivel principal; en el cierre, el que se acaba de jugar.
       start: () => this.prepare(this.state === 'title' ? 'azoteas' : this.run.level),
@@ -88,9 +84,12 @@ export class Game {
     });
     this.menu = new MainMenu({
       play: (level) => this.prepare(level),
-      selectForm: (painted) => this.menuStage.setPainted(painted),
+      selectForm: (form) => {
+        this.menuStage.setPainted(form === 'paint');
+        if (form !== 'paint') this.settings.update({ outfit: form });
+      },
       setCloseUp: (close) => { this.cameraRig.closeUp = close; },
-    });
+    }, this.settings.value.outfit);
     this.panel = new SettingsPanel(this.settings, this.renderer.device, () => this.renderer.status);
     this.composeScene();
     this.bindEvents();
@@ -102,8 +101,9 @@ export class Game {
 
   /** aplica todo lo elegido; se llama al abrir el juego y con cada cambio. */
   private applySettings(settings: GameSettings): void {
-    const { graphics, custom, camera, sound, shake, difficulty } = settings;
+    const { graphics, custom, camera, sound, shake, difficulty, outfit } = settings;
     this.run.useMode(difficulty);
+    this.wardrobe.choose(outfit);
     this.panel.show(settings);
     this.menu.updateRecord();
     this.audio.setMuted(!sound);
@@ -114,6 +114,7 @@ export class Game {
 
   /** arranca el bucle principal cuando la placa de video ya tiene todo preparado. */
   async launch(): Promise<void> {
+    await this.wardrobe.ready;
     await this.renderer.warmUp();
     new GameLoop((delta) => this.update(delta), (rawDelta) => {
       // en pausa la imagen no cambia: dibujarla una vez alcanza y el telefono descansa.
@@ -208,10 +209,7 @@ export class Game {
     this.state = state;
     this.needsFrame = true;
     this.input.reset();
-    const screens: Partial<Record<GameState, ScreenName>> = {
-      title: 'title', briefing: 'controls', paused: 'pause', victory: 'victory', gameOver: 'gameOver',
-    };
-    this.screens.show(screens[state] ?? null, {
+    this.screens.show(STATE_SCREENS[state] ?? null, {
       playTime: this.run.time, isRecord: this.run.isRecord, outcome: this.run.outcome, mode: this.run.mode, lostTo: this.world.boss?.isFighting ? this.world.boss : null, level: this.world.spec,
     });
     const isPlaying = state === 'playing';

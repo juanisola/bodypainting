@@ -80,9 +80,12 @@ export class Particles {
     for (let i = 0; i < count; i++) this.spawn(x, y, z, options);
   }
 
+  /** sin particulas vivas no se suben los datos a la placa ni se pide el dibujo. */
   update(delta: number): void {
+    let isAlive = false;
     for (let i = 0; i < this.capacity; i++) {
       if (this.lives[i] <= 0) continue;
+      isAlive = true;
       this.lives[i] = Math.max(0, this.lives[i] - delta);
       this.velocities[i * 3 + 1] -= this.gravities[i] * delta;
       this.positions[i * 3] += this.velocities[i * 3] * delta;
@@ -90,6 +93,8 @@ export class Particles {
       this.positions[i * 3 + 2] += this.velocities[i * 3 + 2] * delta;
       this.tints[i * 4 + 3] = Math.min(1, this.lives[i] / this.spans[i] * 1.6);
     }
+    this.points.visible = isAlive;
+    if (!isAlive) return;
     const { position, tint, size } = this.points.geometry.attributes;
     position.needsUpdate = tint.needsUpdate = size.needsUpdate = true;
   }

@@ -41,6 +41,7 @@ export class Reflection {
 
   /** hidden se omite del reflejo porque depende de la pantalla y no del espacio. */
   constructor(private readonly hidden: readonly THREE.Object3D[]) {
+    this.camera.userData.isMirror = true;
     this.uniforms = {
       uMirror: { value: this.black },
       uMirrorMatrix: { value: new THREE.Matrix4() },

@@ -1,4 +1,5 @@
 import { PROFILES, type GraphicsSettings, type ProfileName } from '../render/graphics';
+import { OUTFITS, type OutfitId } from '../character/outfits';
 import { MODES, type ModeId } from '../level/modes';
 import { readText, saveText } from './preferences';
 
@@ -20,6 +21,7 @@ export interface GameSettings {
   /** la pantalla de controles sale sola la primera vez; despues queda a eleccion. */
   readonly showControls: boolean;
   readonly difficulty: ModeId;
+  readonly outfit: OutfitId;
   readonly camera: CameraSettings;
   readonly graphics: GraphicsMode;
   readonly custom: GraphicsSettings;
@@ -27,7 +29,7 @@ export interface GameSettings {
 
 export const CAMERA_DEFAULTS: CameraSettings = { distance: 1, height: 0, lead: 1, follow: 1 };
 const DEFAULTS: GameSettings = {
-  sound: true, shake: true, showControls: true, difficulty: 'medio', camera: CAMERA_DEFAULTS, graphics: 'auto', custom: PROFILES.medium,
+  sound: true, shake: true, showControls: true, difficulty: 'medio', outfit: 'stage', camera: CAMERA_DEFAULTS, graphics: 'auto', custom: PROFILES.medium,
 };
 const STORAGE_KEY = 'emilia-ajustes';
 
@@ -50,6 +52,7 @@ function load(): GameSettings {
       ...settings,
       graphics: isKnown ? settings.graphics : 'auto',
       difficulty: settings.difficulty in MODES ? settings.difficulty : 'medio',
+      outfit: OUTFITS.includes(settings.outfit) ? settings.outfit : 'stage',
     };
   } catch {
     return DEFAULTS;

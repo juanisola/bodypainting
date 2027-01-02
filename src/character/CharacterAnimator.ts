@@ -98,6 +98,7 @@ export class CharacterAnimator {
     this.standHeight = this.skeleton.restHip.y;
     this.shoulders = [this.bones.upperArmL, this.bones.upperArmR].map((bone) => ({ bone, rest: bone.position.clone() }));
     this.fingers = new FingerMotion(root, this.bones, this.wrists.sweeps);
+    this.fingers.captures = this.dance.hands;
     this.plant.value = 1;
     this.face = new FaceMotion(root, this.bones.head);
     this.chains = new SpringChains(root, this.bones);
@@ -128,8 +129,8 @@ export class CharacterAnimator {
     this.placeFeet();
     skeleton.placeHands(pose);
     this.followThrough(ARMS, state, delta);
-    this.wrists.write(pose, delta, 1 - this.captured * 0.6);
-    this.guard.write(pose);
+    this.wrists.write(pose, delta, 1 - this.captured * 0.85);
+    this.guard.write(pose, delta);
     this.apply();
     this.writeFingers(state, delta, time);
     this.chains.update(delta, time, gust);
@@ -267,6 +268,7 @@ export class CharacterAnimator {
       grips.dance = layers.dance.weight;
       grips.fist = this.captured * this.dance.fist(side as 0 | 1);
       grips.rest = pose.contact(side as 0 | 1);
+      this.dance.hands[side].weight = this.captured;
       grips.tense = attack.fingers.tense;
       grips.burst = Math.max(attack.fingers.burst, this.combat.open);
       grips.hurt = layers.hurt.weight;

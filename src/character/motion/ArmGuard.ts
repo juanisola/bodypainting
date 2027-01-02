@@ -14,6 +14,9 @@ const TORSO = [
   { height: 0.18, wide: 0.142, deep: 0.1 }, { height: 0.45, wide: 0.17, deep: 0.135 },
 ] as const;
 
+/** rapidez con que aparece la correccion; mas lenta dejaria ver la mano adentro del cuerpo. */
+const EASE_RATE = 26;
+
 const ARMS = (['L', 'R'] as const).map((side) => ({
   side, upper: boneIndex(`upperArm${side}`), fore: boneIndex(`foreArm${side}`), hand: boneIndex(`hand${side}`),
 }));
@@ -30,6 +33,8 @@ export class ArmGuard {
   private readonly center = new THREE.Vector3();
   private readonly radii = new THREE.Vector3();
   private readonly push = new THREE.Vector3();
+  /** correccion aplicada a cada brazo: llega y se va de a poco, porque al salir de la cabeza la mano pegaba un salto. */
+  private readonly eased: readonly THREE.Vector3[] = ARMS.map(() => new THREE.Vector3());
   private readonly upper = new THREE.Quaternion();
   private readonly fore = new THREE.Quaternion();
   private readonly hand = new THREE.Quaternion();
@@ -41,7 +46,7 @@ export class ArmGuard {
     this.fingers = ARMS.map(({ side }) => skeleton.offsets[`hand${side}`].clone().normalize());
   }
 
-  write(pose: PoseWriter): void {
+  write(pose: PoseWriter, delta: number): void {
     const { chest, offsets, arms } = this.skeleton;
     const { shoulder, wrist, elbow, upper, fore, hand, push } = this;
     ARMS.forEach((bones, index) => {
@@ -53,8 +58,9 @@ export class ArmGuard {
       elbow.copy(offsets[`foreArm${bones.side}`]).applyQuaternion(upper).add(shoulder);
       wrist.copy(offsets[`hand${bones.side}`]).applyQuaternion(fore).add(elbow);
       this.measure(this.fingers[index]);
-      if (push.lengthSq() < 1e-8) return;
-      wrist.add(push);
+      const eased = this.eased[index].lerp(push, 1 - Math.exp(-EASE_RATE * delta));
+      if (eased.lengthSq() < 1e-7) return;
+      wrist.add(eased);
       const arm = arms[index];
       arm.solve(shoulder, wrist, elbow.sub(shoulder), upper);
       // lower conserva el giro propio del antebrazo porque parte de la pose que ya tenia.

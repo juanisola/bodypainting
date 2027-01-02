@@ -1,3 +1,38 @@
+# Versión 9.6.1
+
+Optimización del dibujo. La imagen principal no cambia.
+
+- La sombra y el reflejo del piso dibujan a los personajes con una malla de cerca de un tercio de los triángulos, que usa los mismos vértices (`character/passDetail.ts`). Se calcula al cargar.
+- Cada dron pasa de diez mallas a seis, y solo dos proyectan sombra. Las geometrías se comparten entre drones.
+- Sin partículas vivas no se suben sus datos a la placa ni se dibujan.
+- Medido en el contenedor contando lo que se le pide a la placa: entre 18 % y 37 % menos triángulos por cuadro según el lugar, y en Marea negra hasta 32 pedidos de dibujo menos. Los cuadros por segundo en una placa real no se midieron.
+- Archivos nuevos: `character/passDetail.ts` y `meshopt.d.ts`. Cambiados: `CharacterModel.ts`, `GalaOutfit.ts`, `assets.ts`, `Reflection.ts`, `Particles.ts` y `Drone.ts`.
+
+# Versión 9.6.0
+
+Segundo vestuario de Emilia: pedrería, boa magenta y pollera de plumas.
+
+- Se elige en el menú, en Tu look: Escenario o Pedrería. Queda guardado y se usa en los cuatro niveles y en el baile final.
+- Maquillaje propio con cristales en la cara. En el abdomen lleva la nota musical de glitter violeta, con su estrella, calcada de la foto. El pelo es el mismo.
+- Con este vestuario el ataque sale de la piedra violeta de cada copa, que se enciende al cargar el rayo.
+- Pintura negra funciona igual: la pintura baja, cubre la ropa y al terminar vuelve el vestuario elegido.
+- Las piedras se tallan al cargar a partir de una lista (`gemCutter.ts`): con más detalle en el menú de la PC y más simples en partida y en el teléfono.
+- El vestuario se descarga recién cuando se elige.
+- Las mallas del archivo único viajan con gzip para que no pase de 25 MB.
+- Archivos nuevos: `assets/character/gala/`, `GalaOutfit.ts`, `galaAssets.ts`, `gemCutter.ts`, `outfits.ts`, `Wardrobe.ts`, `gameStates.ts` y `core/models.ts`.
+- Archivos cambiados: `index.html`, `Game.ts`, `MainMenu.ts`, `MenuStage.ts`, `settings.ts`, `CharacterModel.ts`, `characterAssets.ts`, `characterMaterials.ts`, `characterShader.ts`, `worldAssets.ts` y `buildStandalone.mjs`. Ninguno borrado.
+
+# Versión 9.5.5
+
+Manos y dedos del baile calcados del video de Emilia.
+
+- Cada cuadro de `dance.bin` trae ahora los dedos de las dos manos: nudillo, falange del medio y abanico, leídos del video. También el giro de muñeca y antebrazo.
+- Puños, manos abiertas en el pecho y en los costados, y manos cruzadas en la estocada siguen el momento en que ella los hace.
+- Donde su mano queda tapada o sale movida no hay lectura: se une con lo más cercano o quedan los gestos del juego.
+- La mano que sale de al lado de la cabeza ya no pega un salto (`ArmGuard.ts`).
+- La mano izquierda del modelo está esculpida con los dedos echados hacia atrás. En el baile se compensa.
+- Archivos: `dance.bin`, `handCapture.ts` (nuevo), `danceClip.ts`, `MotionClip.ts`, `DanceMotion.ts`, `FingerMotion.ts`, `ArmGuard.ts`, `CharacterAnimator.ts`.
+
 # Versión 9.5.4
 
 Todo el juego a 120 pulsos por minuto, como la canción, y salida de la estocada más natural.

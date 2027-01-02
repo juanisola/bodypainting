@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import { damp } from '../core/math';
 import type { CharacterAssets } from './characterAssets';
 import { CharacterAnimator } from './CharacterAnimator';
-import { createCharacterUniforms, createPieceMaterial, cutout } from './characterMaterials';
+import { createCharacterUniforms, createPieceMaterial, cutout, prepareTint } from './characterMaterials';
+import type { GalaAssets, GalaDetail } from './galaAssets';
+import { GalaOutfit, GEM_OFFSET } from './GalaOutfit';
 import type { MotionState } from './motionState';
 import { PlumeDrag } from './motion/PlumeDrag';
+import { lightenExtraPasses } from './passDetail';
+import type { OutfitId } from './outfits';
 import { findBone } from './skeletonSpec';
 
 /** la malla mide un metro ochenta y cuatro; el nivel esta pensado para algo menos. */
@@ -15,7 +19,10 @@ const SPEAKER_IDLE = new THREE.Color(0x9a3dff);
 const SPEAKER_PAINTED = new THREE.Color(0xff2fa8);
 /** corrimiento del dibujo del iris por unidad de seno del angulo. */
 const IRIS_TRAVEL = 0.42;
-const STAGE_PIECES = ['stage', 'plume', 'hairlong'] as const;
+/** prendas del vestuario principal que no comparte con nadie. */
+const STAGE_PIECES = ['stage', 'plume'] as const;
+/** avance del frente de pintura con el que llega a la altura de los parlantes. */
+const SPEAKERS_PAINTED = 0.3;
 /** piezas demasiado chicas para que su sombra se note. */
 const SHADOWLESS: ReadonlySet<string> = new Set(['lash', 'glow', 'eyes']);
 
@@ -34,19 +41,29 @@ export class CharacterModel {
   readonly speakers: readonly THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
   private readonly mounts: readonly THREE.Object3D[];
   private paint = 0;
+  private gala: GalaOutfit | null = null;
 
-  constructor(assets: CharacterAssets, look: CharacterLook = 'emilia') {
+  constructor(private readonly assets: CharacterAssets, look: CharacterLook = 'emilia') {
     const { scene } = assets;
     scene.scale.setScalar(MODEL_SCALE);
     this.group.add(scene);
     this.dress(scene, look === 'emilia' ? this.createWardrobe(assets) : this.createShadow(assets));
     this.animator = new CharacterAnimator(scene, assets.clips);
-    this.mounts = [1, -1].map((side) => {
+    this.mounts = [0, 1].map(() => {
       const mount = new THREE.Object3D();
-      mount.position.set(SPEAKER_OFFSET.x * side, SPEAKER_OFFSET.y, SPEAKER_OFFSET.z);
       findBone(scene, 'chest').add(mount);
       return mount;
     });
+    this.showPieces();
+  }
+
+  /** suma las prendas del vestuario de pedreria sin ponerselas todavia. */
+  addGala(assets: GalaAssets, detail: GalaDetail): void {
+    this.gala ??= new GalaOutfit(this.pieces, this.uniforms, this.assets, assets, detail);
+  }
+
+  wear(outfit: OutfitId): void {
+    this.gala?.wear(outfit === 'gala');
     this.showPieces();
   }
 
@@ -62,7 +79,9 @@ export class CharacterModel {
     this.plumes.update(state, delta, uDrag.value);
     this.speakerLight.color.lerpColors(SPEAKER_IDLE, SPEAKER_PAINTED, this.paint)
       .multiplyScalar(1.1 + Math.sin(time * 5) * 0.15 + state.recoil * 1.6 + state.charge * (1.4 + Math.sin(time * 30) * 0.5));
+    this.gala?.light(this.speakerLight.color, state.charge * 2.5 + state.recoil * 1.5);
     this.showPieces();
+    this.placeMounts();
     this.animator.update(state, delta, time, 0);
     // el iris es un dibujo sobre el globo: mirar a un lado es correr el dibujo.
     const { x, y } = this.animator.gaze;
@@ -82,9 +101,20 @@ export class CharacterModel {
 
   /** oculta lo que el frente de pintura ya descarto por completo. */
   private showPieces(): void {
-    for (const name of STAGE_PIECES) this.pieces.get(name)!.visible = this.paint < 1;
+    const isGala = this.gala?.isWorn ?? false;
+    for (const name of STAGE_PIECES) this.pieces.get(name)!.visible = this.paint < 1 && !isGala;
+    this.pieces.get('hairlong')!.visible = this.paint < 1;
+    this.pieces.get('wear')!.visible = !isGala || this.paint > 0;
+    this.pieces.get('glow')!.visible = !isGala || this.paint > SPEAKERS_PAINTED;
+    this.gala?.show(this.paint);
     const painted = this.pieces.get('hairup');
     if (painted) painted.visible = this.paint > 0;
+  }
+
+  /** el ataque nace en los parlantes o, con la pedreria, en la piedra violeta de cada copa. */
+  private placeMounts(): void {
+    const { x, y, z } = this.gala?.isWorn && this.paint < SPEAKERS_PAINTED ? GEM_OFFSET : SPEAKER_OFFSET;
+    this.mounts.forEach((mount, index) => mount.position.set(index === 0 ? x : -x, y, z));
   }
 
   private createWardrobe({ head, body, cards, iris, longHair, longHairRelief }: CharacterAssets): Readonly<Record<string, THREE.Material>> {
@@ -120,17 +150,11 @@ export class CharacterModel {
   private dress(scene: THREE.Group, materials: Readonly<Record<string, THREE.Material>>): void {
     scene.traverse((object) => {
       if (!(object instanceof THREE.SkinnedMesh)) return;
-      const { geometry } = object;
-      // el color del vertice guarda la oclusion en alfa, que three confundiria con transparencia.
-      // las copias comparten geometria y llegan ya preparadas.
-      if (!geometry.hasAttribute('tint')) {
-        geometry.setAttribute('tint', geometry.getAttribute('color'));
-        geometry.setAttribute('finish', geometry.getAttribute('_finish'));
-        geometry.deleteAttribute('color').deleteAttribute('_finish');
-      }
+      prepareTint(object.geometry);
       object.material = materials[object.name];
       object.castShadow = !SHADOWLESS.has(object.name);
       object.receiveShadow = true;
+      lightenExtraPasses(object);
       // las poses superan la caja original y el recorte ocultaria partes visibles.
       object.frustumCulled = false;
       this.pieces.set(object.name, object);

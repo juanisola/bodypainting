@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import modelUrl from '../assets/character/emilia.glb?url';
 import bodyFinishUrl from '../assets/character/body-finish.webp?url';
 import bodyPaintUrl from '../assets/character/body-paint.webp?url';
@@ -18,6 +16,7 @@ import longHairReliefUrl from '../assets/character/melena-normal.webp?url';
 import shadowUrl from '../assets/character/shadow.glb?url';
 import irisUrl from '../assets/character/iris.webp?url';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { loadModel } from '../core/models';
 import { loadColorMap, loadDataMap } from '../core/textures';
 import { loadDance } from './danceClip';
 
@@ -54,10 +53,9 @@ export interface CastAssets {
   readonly portrait: CharacterAssets;
   /** silueta liviana de la jefa final. */
   readonly shadow: CharacterAssets;
+  /** el retrato es un modelo aparte y no una copia del de juego. */
+  readonly detailed: boolean;
 }
-
-/** las mallas viajan comprimidas con meshopt, que se decodifica al vuelo. */
-const loadModel = (url: string): Promise<GLTF> => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
 
 /** copia con esqueleto propio: dos cuerpos pueden moverse distinto con la misma malla en memoria. */
 export const cloneCharacter = (assets: CharacterAssets): CharacterAssets => ({ ...assets, scene: clone(assets.scene) as THREE.Group });
@@ -81,6 +79,7 @@ export async function loadCast(detailed: boolean): Promise<CastAssets> {
   const player = { ...shared, scene: model.scene, clips: [...model.animations, dance] };
   return {
     player,
+    detailed,
     shadow: { ...shared, scene: shadow.scene, clips: [...shadow.animations, dance] },
     portrait: portrait && fineStage
       ? { ...shared, head: { ...head, stage: fineStage }, scene: portrait.scene, clips: [...portrait.animations, dance] }

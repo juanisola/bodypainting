@@ -4,6 +4,7 @@ import { beatHit, minimumJerk } from './curves';
 import type { MotionClip } from '../MotionClip';
 import { BEAT_SECONDS, DANCE_BEATS, DANCE_KEYS, FISTS, type DanceKey, type HandKey } from './danceSteps';
 import type { PoseWriter, Side } from './PoseWriter';
+import { createCapture } from './handCapture';
 import { ShoulderRhythm } from './ShoulderRhythm';
 
 /** cuanto tarda el movimiento en subir desde la pelvis, en pulsos. */
@@ -69,10 +70,12 @@ export class DanceMotion {
   captured = 0;
   /** altura de cadera de la captura: los pies ya vienen apoyados y volver a medirlos cuadro a cuadro daba un golpe en cada cambio de pierna. */
   height = 0;
+  /** dedos del video; su peso es el de la captura. */
+  readonly hands = [createCapture(), createCapture()] as const;
   private readonly hip = buildChannel((key) => key.hip);
   private readonly turns = BONES.map((bone) => buildChannel((key) => key.turns?.[bone]));
   private readonly feet = [0, 1].map((side) => buildChannel((key) => key.feet?.[side]));
-  private readonly hands = [
+  private readonly handKeys = [
     DANCE_KEYS.filter((key) => key.left).map((key) => ({ beat: key.beat, hand: key.left! })),
     DANCE_KEYS.filter((key) => key.right).map((key) => ({ beat: key.beat, hand: key.right! })),
   ];
@@ -111,6 +114,7 @@ export class DanceMotion {
     this.clip.place(phase, this.scratch);
     pose.shiftHip(this.scratch.x, 0, this.scratch.z);
     pose.releaseHands();
+    this.hands.forEach(({ values }, side) => this.clip.readHand(phase, side, values));
     pose.weight = weight;
   }
 
@@ -147,7 +151,7 @@ export class DanceMotion {
   }
 
   private writeHand(pose: PoseWriter, side: Side, beat: number): void {
-    const keys = this.hands[side];
+    const keys = this.handKeys[side];
     let i = 0;
     while (i < keys.length - 2 && beat >= keys[i + 1].beat) i++;
     const from = keys[i];
