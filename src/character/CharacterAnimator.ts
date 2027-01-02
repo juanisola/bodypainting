@@ -11,6 +11,7 @@ import { CombatMotion } from './motion/CombatMotion';
 import { DanceMotion } from './motion/DanceMotion';
 import { FaceMotion } from './motion/FaceMotion';
 import { FingerMotion } from './motion/FingerMotion';
+import { HandActing } from './motion/HandActing';
 import { FootPlanter } from './motion/FootPlanter';
 import { PoseWriter } from './motion/PoseWriter';
 import { Skeleton } from './motion/Skeleton';
@@ -63,7 +64,7 @@ export class CharacterAnimator {
   private readonly attack = new AttackMotion();
   private readonly combat = new CombatMotion();
   private readonly dance: DanceMotion;
-  private readonly fingers: FingerMotion;
+  private readonly hands: HandActing;
   private readonly wrists = new WristMotion();
   private readonly face: FaceMotion;
   private readonly guard: ArmGuard;
@@ -98,8 +99,7 @@ export class CharacterAnimator {
     this.guard = new ArmGuard(this.skeleton);
     this.standHeight = this.skeleton.restHip.y;
     this.shoulders = [this.bones.upperArmL, this.bones.upperArmR].map((bone) => ({ bone, rest: bone.position.clone() }));
-    this.fingers = new FingerMotion(root, this.bones, this.wrists.sweeps);
-    this.fingers.captures = this.dance.hands;
+    this.hands = new HandActing(new FingerMotion(root, this.bones, this.wrists.sweeps), this.pose, this.stance, this.attack, this.combat, this.dance);
     this.plant.value = 1;
     this.face = new FaceMotion(root, this.bones.head);
     this.chains = new SpringChains(root, this.bones);
@@ -149,7 +149,7 @@ export class CharacterAnimator {
     this.gait = damp(this.gait, moving, moving > this.gait ? 13 : 8, delta);
     pose.weight = 1;
     const still = clips.idle.blendInto(pose.turns, time / clips.idle.duration, 1, scratch);
-    if (this.gait < 0.98) this.stance.write(pose, time, delta);
+    if (this.gait < 0.98) this.stance.write(pose, state.presenting, time, delta);
     const walk = clips.walk.blendInto(pose.turns, this.stride, this.gait, scratch);
     const run = clips.run.blendInto(pose.turns, this.stride, this.gait * running, scratch);
     pose.hip.multiplyScalar(1 - this.gait);
@@ -261,22 +261,11 @@ export class CharacterAnimator {
 
   /** los dedos van al final: necesitan saber donde quedo la muneca y que esta haciendo la mano. */
   private writeFingers(state: MotionState, delta: number, time: number): void {
-    const { layers, attack, fingers, pose } = this;
-    const running = this.gait * smoothstep(0.12, 0.7, state.speed);
-    fingers.grips.forEach((grips, side) => {
-      grips.run = running;
-      grips.air = layers.air.weight * 0.9;
-      grips.dance = layers.dance.weight;
-      grips.fist = this.captured * this.dance.fist(side as 0 | 1);
-      grips.rest = pose.contact(side as 0 | 1);
-      this.dance.hands[side].weight = this.captured;
-      grips.tense = attack.fingers.tense;
-      grips.burst = Math.max(attack.fingers.burst, this.combat.open);
-      grips.hurt = layers.hurt.weight;
-    });
-    fingers.beat = this.dance.beat * Math.PI;
-    fingers.accent = this.dance.accent;
-    fingers.update(Math.max(running * 0.5, attack.weight, layers.hurt.weight), delta, time);
+    const { layers, captured } = this;
+    this.hands.update(state, {
+      captured, running: this.gait * smoothstep(0.12, 0.7, state.speed), air: layers.air.weight,
+      dance: layers.dance.weight, transform: layers.transform.weight, hurt: layers.hurt.weight,
+    }, delta, time);
   }
 
   private apply(): void {

@@ -128,6 +128,7 @@ Las medidas del nivel principal están en `src/level/level.json` y el balance en
 - `CombatMotion.ts`: golpe cercano y postura con el escudo.
 - `TorsoMotion.ts`: contragiro del torso al correr y al girar.
 - `HandFacing.ts`: hacia dónde mira cada palma.
+- `HandActing.ts`: elige el gesto de cada mano según lo que hace el cuerpo; `RestingHands.ts` la acomoda mientras espera y `FingerMotion.ts` mueve las falanges.
 - `ArmGuard.ts`: último control, evita que manos y dedos entren en la cara o el cuerpo.
 - `danceSteps.ts`: balanceo de cierre del ascensor, en pulsos de la música.
 - `danceClip.ts`: lee el baile capturado (`assets/character/dance.bin`).

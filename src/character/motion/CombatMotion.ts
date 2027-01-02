@@ -16,8 +16,10 @@ export class CombatMotion {
   private lastStrike = 0;
   /** alterna el brazo para que dos golpes seguidos no se vean repetidos. */
   private arm: 1 | -1 = -1;
-  /** apertura de los dedos en el contacto. */
-  open = 0;
+  /** apertura de los dedos de cada mano: la que golpea y la que sostiene el escudo. */
+  readonly open: [number, number] = [0, 0];
+  /** la mano que no golpea se cierra floja para acompanar el giro. */
+  readonly brace: [number, number] = [0, 0];
 
   update(state: MotionState, delta: number): void {
     if (state.strike > this.lastStrike) this.arm = this.arm === 1 ? -1 : 1;
@@ -25,7 +27,11 @@ export class CombatMotion {
     this.guard = damp(this.guard, Number(state.shielding), state.shielding ? 10 : 7, delta);
     const swinging = state.strike > 0.12;
     this.strikeWeight = clamp(this.presence.update(Number(swinging), swinging ? 66 : 16, delta), 0, 1);
-    this.open = Math.max(this.strikeWeight * 0.8, this.guard * 0.6);
+    const striking = this.arm === 1 ? 0 : 1;
+    for (const side of [0, 1] as const) {
+      this.open[side] = Math.max(side === striking ? this.strikeWeight * 0.8 : 0, side === 0 ? this.guard * 0.6 : 0);
+      this.brace[side] = side === striking ? 0 : this.strikeWeight * 0.8;
+    }
   }
 
   write(pose: PoseWriter, state: MotionState, time: number): void {

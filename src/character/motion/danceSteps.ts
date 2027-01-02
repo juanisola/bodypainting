@@ -56,6 +56,9 @@ const reachOut: HandKey = { anchor: 'chest', at: [0.5, 0.16, 0.16], elbow: [0.3,
 /** los dedos apuntan arriba y atras, al costado del pelo: siguiendo el antebrazo cruzarian la cara. */
 export const atHair: HandKey = { anchor: 'head', at: [0.166, -0.019, 0.02], elbow: [1, -0.7, 0.35], fingers: [0, 0.9, -0.4], palm: [-1, 0, -0.2] };
 
+/** mano a la altura del pecho, dorso al frente y dedos hacia arriba: se mira las unas. */
+export const atNails: HandKey = { anchor: 'chest', at: [0.17, -0.005, 0.28], elbow: [0.75, -1, -0.1], fingers: [-0.3, 0.9, 0.15], palm: [-0.35, -0.1, -0.9] };
+
 /** balanceo que sigue a la captura: vuelve a empezar y puede durar lo que haga falta. */
 export const DANCE_KEYS: readonly DanceKey[] = [
   // pose de cierre: peso en una pierna, rodilla libre y el ritmo todavia en los hombros.

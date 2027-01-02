@@ -38,11 +38,12 @@ export class Wander {
     return this.clock >= this.duration;
   }
 
-  go(target: number, duration: number): void {
+  /** delay lo deja quieto un instante antes de salir. */
+  go(target: number, duration: number, delay = 0): void {
     this.from = this.value;
     this.to = target;
     this.duration = duration;
-    this.clock = 0;
+    this.clock = -delay;
   }
 
   update(delta: number): number {

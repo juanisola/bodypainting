@@ -1,14 +1,17 @@
 import { randomRange } from '../../core/math';
-import { breathe, drift, minimumJerk, Wander } from './curves';
-import { atHair, mirrored, onHip, type HandKey } from './danceSteps';
+import { breathe, drift, minimumJerk, pulse, Wander } from './curves';
+import { atHair, atNails, mirrored, onHip, type HandKey } from './danceSteps';
 import type { PoseWriter, Side } from './PoseWriter';
 
 const BREATH_PERIOD = 3.9;
 const HIP = [onHip, mirrored(onHip)] as const;
 const HAIR = [atHair, mirrored(atHair)] as const;
-type Gesture = 'none' | 'handOnHip' | 'touchHair' | 'rollShoulders';
-const GESTURE_TIME: Readonly<Record<Gesture, number>> = { none: 0, handOnHip: 5.2, touchHair: 2.7, rollShoulders: 2.4 };
+const NAILS = [atNails, mirrored(atNails)] as const;
+type Gesture = 'none' | 'handOnHip' | 'touchHair' | 'rollShoulders' | 'seeNails';
+const GESTURE_TIME: Readonly<Record<Gesture, number>> = { none: 0, handOnHip: 5.2, touchHair: 2.7, rollShoulders: 2.4, seeNails: 4.4 };
 const GESTURES: readonly Gesture[] = ['handOnHip', 'rollShoulders', 'touchHair', 'handOnHip'];
+/** en el menu se la ve de cerca y no hay apuro: suma mirarse las unas. */
+const MENU_GESTURES: readonly Gesture[] = ['handOnHip', 'seeNails', 'touchHair', 'rollShoulders'];
 
 /**
  * persona esperando: descansa sobre una pierna, cada tanto pasa el peso a la otra,
@@ -28,6 +31,15 @@ export class StanceMotion {
   /** mano del gesto en curso: se decide al empezar, porque el peso puede cambiar de pierna a mitad de camino. */
   private gestureSide: Side = 0;
   private leaning: 1 | -1 = 1;
+  /** cierre extra de los dedos de cada mano durante un gesto. */
+  readonly squeeze: [number, number] = [0, 0];
+  /** cuanto muestra la mano cada lado: los dedos se ordenan como para una foto. */
+  readonly show: [number, number] = [0, 0];
+
+  /** peso sobre cada pierna, entre menos uno y uno. */
+  get load(): number {
+    return this.side.value;
+  }
 
   /** al quedarse quieta vuelve a apoyarse sobre la pierna que freno el cuerpo. */
   settle(side: 1 | -1): void {
@@ -38,8 +50,9 @@ export class StanceMotion {
     this.gesture = 'none';
   }
 
-  write(pose: PoseWriter, time: number, delta: number): void {
-    this.schedule(delta);
+  /** presenting indica que posa en el menu. */
+  write(pose: PoseWriter, presenting: boolean, time: number, delta: number): void {
+    this.schedule(presenting ? MENU_GESTURES : GESTURES, delta);
     const w = this.side.update(delta);
     const breath = breathe(time, BREATH_PERIOD);
     const load = Math.abs(w);
@@ -55,7 +68,7 @@ export class StanceMotion {
     this.writeGesture(pose);
   }
 
-  private schedule(delta: number): void {
+  private schedule(gestures: readonly Gesture[], delta: number): void {
     this.nextShift -= delta;
     this.nextGaze -= delta;
     this.nextGesture -= delta;
@@ -75,7 +88,7 @@ export class StanceMotion {
     }
     if (this.gesture !== 'none' && this.gestureClock > GESTURE_TIME[this.gesture]) this.gesture = 'none';
     if (this.nextGesture <= 0 && this.side.settled) {
-      this.gesture = GESTURES[this.gestureCount++ % GESTURES.length];
+      this.gesture = gestures[this.gestureCount++ % gestures.length];
       this.gestureClock = 0;
       // la mano libre es la del lado que no carga peso.
       this.gestureSide = this.leaning === 1 ? 1 : 0;
@@ -115,6 +128,8 @@ export class StanceMotion {
   }
 
   private writeGesture(pose: PoseWriter): void {
+    this.squeeze.fill(0);
+    this.show.fill(0);
     if (this.gesture === 'none') return;
     const total = GESTURE_TIME[this.gesture];
     const amount = minimumJerk(this.gestureClock / 0.75) * (1 - minimumJerk((this.gestureClock - total + 0.85) / 0.85));
@@ -127,7 +142,16 @@ export class StanceMotion {
       this.rest(pose, side, HAIR[side], amount);
       const goal = pose.hands[side].position;
       goal.set(goal.x + out * 0.035 * slide, goal.y - 0.05 * slide, goal.z + 0.02 * slide);
+      // los dedos entran abiertos y se cierran sobre el mechon mientras bajan.
+      this.squeeze[side] = amount * (slide * 0.3 - 0.06);
       pose.add('head', 0.03 * amount, 0, -out * 0.09 * amount);
+    } else if (this.gesture === 'seeNails') {
+      this.rest(pose, side, NAILS[side], amount);
+      this.show[side] = amount;
+      // a mitad de camino recoge los dedos y los vuelve a abrir: asi se miran las unas.
+      this.squeeze[side] = amount * pulse(this.gestureClock, 1.1, 1.9, 3) * 0.42;
+      pose.add('neck', 0.1 * amount, out * 0.06 * amount);
+      pose.add('head', 0.17 * amount, out * 0.1 * amount, -out * 0.05 * amount);
     } else {
       const roll = this.gestureClock * 2.6;
       for (const each of [0, 1] as const) pose.shoulder(each, 0, Math.sin(roll) * 0.017 * amount, -Math.cos(roll) * 0.017 * amount);

@@ -1,3 +1,15 @@
+# Versión 9.9.0
+
+Los dedos dejan de moverse en bloque: cada mano descansa, se acomoda y actúa por su cuenta.
+
+- El pulgar descansa junto al índice. Antes salía siempre duro y en ángulo recto.
+- De pie, la mano ya no oscila todo el tiempo: se acomoda cada tanto, una mano por vez. Empieza un dedo, los vecinos lo siguen y después queda casi quieta (`motion/RestingHands.ts`). El pulgar lleva su propio reloj y la mano del lado que carga el peso cuelga más recogida.
+- Cada gesto dobla el nudillo y la falange del medio en distinta proporción: antes todos repetían la misma curva.
+- En las animaciones: puño flojo al correr, dedos recogidos al subir y abiertos al caer, rebote al aterrizar, garra al cargar, mano que se abre de sorpresa y después se encoge con el daño. En el golpe solo se abre la mano que pega.
+- En el menú hay un gesto nuevo, mostrar las uñas. Al tocarse el pelo los dedos entran abiertos y se cierran sobre el mechón.
+- Los dedos del baile calcados del video no cambiaron. Sí cambia el balanceo que sigue al final.
+- Archivos nuevos: `motion/RestingHands.ts` y `motion/HandActing.ts`. Cambiados: `CharacterAnimator.ts` y, en `motion/`, `FingerMotion.ts`, `gripShapes.ts`, `StanceMotion.ts`, `CombatMotion.ts`, `PoseWriter.ts`, `curves.ts` y `danceSteps.ts`.
+
 # Versión 9.8.0
 
 Codos, rodillas y hombros conservan su forma al doblarse.

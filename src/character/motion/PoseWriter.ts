@@ -125,6 +125,12 @@ export class PoseWriter {
     return weight * lerp(touches(anchor, position), touches(nextAnchor, next), travel);
   }
 
+  /** parte de ese contacto que es sobre la cabeza: entre el pelo los dedos peinan en vez de apoyarse. */
+  combing(side: Side): number {
+    const { anchor, nextAnchor, travel } = this.hands[side];
+    return lerp(Number(anchor === 'head'), Number(nextAnchor === 'head'), travel);
+  }
+
   /** una capa sin manos propias suelta los agarres de las capas de abajo. */
   releaseHands(): void {
     for (const goal of this.hands) goal.weight *= 1 - this.weight;
